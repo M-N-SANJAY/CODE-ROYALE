@@ -1,0 +1,397 @@
+import React, { useState, useMemo } from 'react';
+import {
+  Search,
+  CheckCircle2,
+  Circle,
+  Shuffle,
+  Sparkles,
+  Flame,
+  Plus,
+  Award,
+  Zap,
+  BarChart3,
+  Clock,
+} from 'lucide-react';
+import { useCodeRoyale } from '../context/CodeRoyaleContext';
+import { Problem, Difficulty } from '../types';
+import { AddProblemModal } from './AddProblemModal';
+
+interface ProblemListProps {
+  onSelectProblem: (problem: Problem) => void;
+}
+
+export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => {
+  const { problems, submissions, currentUser, contests } = useCodeRoyale();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('All');
+  const [selectedTag, setSelectedTag] = useState<string>('All');
+  const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved'>('All');
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    problems.forEach((p) => p.tags.forEach((t) => set.add(t)));
+    return Array.from(set);
+  }, [problems]);
+
+  const solvedProblemIds = useMemo(() => {
+    const set = new Set<string>();
+    submissions
+      .filter((s) => s.userId === currentUser.id && s.verdict === 'ACCEPTED')
+      .forEach((s) => set.add(s.problemId));
+    return set;
+  }, [submissions, currentUser]);
+
+  const filteredProblems = useMemo(() => {
+    return problems.filter((p) => {
+      const matchesSearch =
+        p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.tags.some((t) => t.toLowerCase().includes(searchTerm.toLowerCase()));
+      const matchesDiff = selectedDifficulty === 'All' || p.difficulty === selectedDifficulty;
+      const matchesTag = selectedTag === 'All' || p.tags.includes(selectedTag);
+      const isSolved = solvedProblemIds.has(p.id);
+      const matchesStatus =
+        selectedStatus === 'All' ||
+        (selectedStatus === 'Solved' && isSolved) ||
+        (selectedStatus === 'Unsolved' && !isSolved);
+      return matchesSearch && matchesDiff && matchesTag && matchesStatus;
+    });
+  }, [problems, searchTerm, selectedDifficulty, selectedTag, selectedStatus, solvedProblemIds]);
+
+  const handlePickRandom = () => {
+    if (problems.length === 0) return;
+    const random = problems[Math.floor(Math.random() * problems.length)];
+    onSelectProblem(random);
+  };
+
+  const getDifficultyBadge = (diff: Difficulty) => {
+    if (diff === 'Easy') return <span className="badge-easy">Easy</span>;
+    if (diff === 'Medium') return <span className="badge-medium">Medium</span>;
+    return <span className="badge-hard">Hard</span>;
+  };
+
+  const easyCount = problems.filter((p) => p.difficulty === 'Easy').length;
+  const mediumCount = problems.filter((p) => p.difficulty === 'Medium').length;
+  const hardCount = problems.filter((p) => p.difficulty === 'Hard').length;
+
+  const solvedEasy = problems.filter((p) => p.difficulty === 'Easy' && solvedProblemIds.has(p.id)).length;
+  const solvedMedium = problems.filter((p) => p.difficulty === 'Medium' && solvedProblemIds.has(p.id)).length;
+  const solvedHard = problems.filter((p) => p.difficulty === 'Hard' && solvedProblemIds.has(p.id)).length;
+
+  const liveContest = contests.find((c) => c.status === 'LIVE');
+
+  return (
+    <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '28px 24px' }}>
+      {/* Bento Grid Header */}
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '18px', marginBottom: '26px' }}>
+        <div
+          className="royale-card"
+          style={{
+            padding: '24px 28px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+              <span
+                style={{
+                  background: 'var(--accent-amber-bg)',
+                  color: 'var(--accent-amber)',
+                  padding: '3px 10px',
+                  borderRadius: '6px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  border: '1px solid var(--accent-amber-border)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                <Flame size={13} /> CODE ROYALE PRACTICE ARENA
+              </span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '12px', fontWeight: 600 }}>Season 2026</span>
+            </div>
+
+            <h2 style={{ fontSize: '24px', fontWeight: 900, marginBottom: '6px', color: 'var(--text-primary)', letterSpacing: '-0.4px' }}>
+              Sharpen Algorithms with Real Execution.
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', maxWidth: '560px', lineHeight: 1.55 }}>
+              Write solutions in Monaco Editor, run real stdin/stdout tests against time &amp; memory limits, and compete in proctored CODE ROYALE contests.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '18px', flexWrap: 'wrap' }}>
+            {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="btn-secondary"
+                style={{ borderColor: 'var(--accent-purple-border)', color: 'var(--accent-purple)' }}
+              >
+                <Plus size={15} /> Add Problem
+              </button>
+            )}
+
+            <button onClick={handlePickRandom} className="btn-secondary">
+              <Shuffle size={14} color="var(--accent-amber)" /> Pick Random
+            </button>
+
+            {problems.length > 0 && (
+              <button onClick={() => onSelectProblem(problems[0])} className="btn-primary">
+                <Sparkles size={15} /> Solve First Problem
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* User Progress Card */}
+        <div
+          className="royale-card"
+          style={{ padding: '22px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+        >
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)' }}>Solved Progress</span>
+              <BarChart3 size={16} color="var(--accent-amber)" />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '14px' }}>
+              <span style={{ fontSize: '30px', fontWeight: 900, color: 'var(--text-primary)' }}>
+                {solvedProblemIds.size}
+              </span>
+              <span style={{ fontSize: '13.5px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                / {problems.length} solved
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+              {[
+                { label: 'Easy', val: solvedEasy, max: easyCount, color: 'var(--status-easy)' },
+                { label: 'Medium', val: solvedMedium, max: mediumCount, color: 'var(--status-medium)' },
+                { label: 'Hard', val: solvedHard, max: hardCount, color: 'var(--status-hard)' },
+              ].map((bar) => (
+                <div key={bar.label}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: '2px' }}>
+                    <span style={{ color: bar.color, fontWeight: 700 }}>{bar.label}</span>
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      {bar.val}/{bar.max}
+                    </span>
+                  </div>
+                  <div style={{ height: '5px', background: 'var(--bg-tertiary)', borderRadius: '999px', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${bar.max ? (bar.val / bar.max) * 100 : 0}%`,
+                        background: bar.color,
+                        borderRadius: '999px',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Rating & Contest Card */}
+        <div
+          className="royale-card"
+          style={{ padding: '22px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+        >
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)' }}>Contest Rating</span>
+              <Award size={16} color="var(--accent-purple)" />
+            </div>
+
+            <div style={{ fontSize: '30px', fontWeight: 900, color: 'var(--accent-amber)', marginBottom: '4px' }}>
+              ★ {currentUser.rating}
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              Signed in as <strong>@{currentUser.username}</strong>
+            </div>
+          </div>
+
+          <div
+            style={{
+              background: 'var(--accent-purple-bg)',
+              border: '1px solid var(--accent-purple-border)',
+              padding: '9px 12px',
+              borderRadius: '8px',
+              fontSize: '12px',
+              color: 'var(--accent-purple)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontWeight: 600,
+            }}
+          >
+            <Zap size={14} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {liveContest ? liveContest.title : 'No live contest right now'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Filter Toolbar */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '16px',
+          flexWrap: 'wrap',
+          gap: '12px',
+        }}
+      >
+        <div style={{ position: 'relative', width: '320px' }}>
+          <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '11px' }} />
+          <input
+            type="text"
+            placeholder="Search problems or tags..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ width: '100%', paddingLeft: '36px', height: '38px' }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value as 'All' | 'Solved' | 'Unsolved')} style={{ height: '38px', fontWeight: 600 }}>
+            <option value="All">All Status</option>
+            <option value="Solved">Solved</option>
+            <option value="Unsolved">Unsolved</option>
+          </select>
+
+          <select value={selectedDifficulty} onChange={(e) => setSelectedDifficulty(e.target.value)} style={{ height: '38px', fontWeight: 600 }}>
+            <option value="All">All Difficulties</option>
+            <option value="Easy">Easy</option>
+            <option value="Medium">Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+
+          <select value={selectedTag} onChange={(e) => setSelectedTag(e.target.value)} style={{ height: '38px', fontWeight: 600, minWidth: '140px' }}>
+            <option value="All">All Topics</option>
+            {allTags.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Problems Table */}
+      <div
+        style={{
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '12px',
+          overflow: 'hidden',
+          boxShadow: 'var(--shadow-sm)',
+        }}
+      >
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <thead>
+            <tr
+              style={{
+                borderBottom: '1px solid var(--border-subtle)',
+                background: 'var(--bg-tertiary)',
+                color: 'var(--text-secondary)',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.4px',
+              }}
+            >
+              <th style={{ padding: '12px 16px', width: '64px', textAlign: 'center' }}>Status</th>
+              <th style={{ padding: '12px 16px' }}>Title</th>
+              <th style={{ padding: '12px 16px', width: '130px' }}>Limits</th>
+              <th style={{ padding: '12px 16px', width: '130px' }}>Acceptance</th>
+              <th style={{ padding: '12px 16px', width: '110px' }}>Difficulty</th>
+              <th style={{ padding: '12px 16px', width: '240px' }}>Tags</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredProblems.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ padding: '44px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  No problems match your current filters.
+                </td>
+              </tr>
+            ) : (
+              filteredProblems.map((prob) => {
+                const isSolved = solvedProblemIds.has(prob.id);
+                return (
+                  <tr
+                    key={prob.id}
+                    onClick={() => onSelectProblem(prob)}
+                    style={{
+                      borderBottom: '1px solid var(--border-subtle)',
+                      cursor: 'pointer',
+                      transition: 'background-color 0.12s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }}
+                  >
+                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                      {isSolved ? (
+                        <CheckCircle2 size={18} color="var(--verdict-ac)" style={{ margin: '0 auto' }} />
+                      ) : (
+                        <Circle size={17} color="var(--text-dim)" style={{ margin: '0 auto' }} />
+                      )}
+                    </td>
+                    <td style={{ padding: '14px 16px', fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+                      {prob.title}
+                    </td>
+                    <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <Clock size={12} /> {prob.timeLimitMs}ms
+                      </span>
+                    </td>
+                    <td style={{ padding: '14px 16px', fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                      {prob.acceptanceRate}%
+                    </td>
+                    <td style={{ padding: '14px 16px' }}>{getDifficultyBadge(prob.difficulty)}</td>
+                    <td style={{ padding: '14px 16px' }}>
+                      <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                        {prob.tags.slice(0, 2).map((tag) => (
+                          <span
+                            key={tag}
+                            style={{
+                              fontSize: '11px',
+                              background: 'var(--bg-tertiary)',
+                              color: 'var(--text-secondary)',
+                              padding: '2px 8px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--border-subtle)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                        {prob.tags.length > 2 && (
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>+{prob.tags.length - 2}</span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <AddProblemModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onProblemCreated={(newProb) => onSelectProblem(newProb)}
+      />
+    </div>
+  );
+};

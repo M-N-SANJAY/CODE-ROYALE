@@ -1,0 +1,217 @@
+import type {
+  AntiCheatEvent,
+  Contest,
+  ContestStanding,
+  ExecutionResult,
+  Language,
+  PlagiarismReport,
+  Problem,
+  Role,
+  RuntimeStatusResponse,
+  Submission,
+  SystemAuditLog,
+  TestCase,
+  User,
+} from '../types/index.ts';
+
+const TOKEN_KEY = 'code_royale_token';
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getAuthToken();
+  const headers = new Headers(init.headers);
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  if (!(init.body instanceof FormData) && init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    headers,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export const api = {
+  // Auth
+  login: (identifier: string, password: string) =>
+    apiFetch<{ token: string; user: User; message: string }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, password }),
+    }),
+
+  register: (payload: { name: string; username: string; email: string; password: string; country?: string }) =>
+    apiFetch<{ token: string; user: User; message: string }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  demoSwitch: (payload: { userId?: string; role?: Role }) =>
+    apiFetch<{ token: string; user: User }>('/auth/demo-switch', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  logout: () => apiFetch<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+
+  me: () => apiFetch<{ user: User }>('/auth/me'),
+
+  // Users
+  getDemoUsers: () => apiFetch<{ users: User[] }>('/users/demo'),
+  getAdminUsers: () => apiFetch<{ users: User[] }>('/admin/users'),
+  updateUserRole: (userId: string, role: Role) =>
+    apiFetch<{ user: User }>(`/owner/users/${userId}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
+  updateUserBan: (userId: string, isBanned: boolean, reason?: string) =>
+    apiFetch<{ user: User }>(`/owner/users/${userId}/ban`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isBanned, reason }),
+    }),
+  getAuditLogs: () => apiFetch<{ auditLogs: SystemAuditLog[] }>('/owner/audit-logs'),
+
+  // Problems
+  getProblems: () => apiFetch<{ problems: Problem[] }>('/problems'),
+  getProblem: (id: string) => apiFetch<{ problem: Problem }>(`/problems/${id}`),
+  createProblem: (payload: Partial<Problem>) =>
+    apiFetch<{ problem: Problem }>('/admin/problems', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateProblem: (id: string, payload: Partial<Problem>) =>
+    apiFetch<{ problem: Problem }>(`/admin/problems/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteProblem: (id: string) =>
+    apiFetch<{ ok: boolean }>(`/admin/problems/${id}`, { method: 'DELETE' }),
+
+  parseTestCaseFiles: (files: File[]) => {
+    const form = new FormData();
+    files.forEach((f) => form.append('files', f));
+    return apiFetch<{
+      testCases: Array<{ input: string; expectedOutput: string; sourceName: string }>;
+      warnings: string[];
+    }>('/admin/problems/parse-testcases', {
+      method: 'POST',
+      body: form,
+    });
+  },
+
+  // Execution
+  getRuntimes: () => apiFetch<RuntimeStatusResponse>('/execute/runtimes'),
+  runCode: (payload: {
+    problemId?: string;
+    language: Language;
+    code: string;
+    testCases: Array<{ id?: string; input: string; expectedOutput?: string }>;
+  }) =>
+    apiFetch<ExecutionResult>('/execute/run', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  submitCode: (payload: {
+    problemId: string;
+    language: Language;
+    code: string;
+    contestId?: string;
+  }) =>
+    apiFetch<ExecutionResult>('/execute/submit', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  verifyAdminSolution: (payload: {
+    language: Language;
+    code: string;
+    testCases: TestCase[];
+    timeLimitMs: number;
+    memoryLimitMb: number;
+  }) =>
+    apiFetch<ExecutionResult>('/admin/execute/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Contests
+  getContests: () => apiFetch<{ contests: Contest[] }>('/contests'),
+  createContest: (payload: Partial<Contest>) =>
+    apiFetch<{ contest: Contest }>('/admin/contests', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateContest: (id: string, payload: Partial<Contest>) =>
+    apiFetch<{ contest: Contest }>(`/admin/contests/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteContest: (id: string) =>
+    apiFetch<{ ok: boolean }>(`/admin/contests/${id}`, { method: 'DELETE' }),
+  joinContest: (contestId: string, accessCode: string) =>
+    apiFetch<{ success: boolean; message: string }>(`/contests/${contestId}/join`, {
+      method: 'POST',
+      body: JSON.stringify({ accessCode }),
+    }),
+  getContestStandings: (contestId: string) =>
+    apiFetch<{ standings: ContestStanding[] }>(`/contests/${contestId}/standings`),
+  disqualifyParticipant: (contestId: string, userId: string, reason: string) =>
+    apiFetch<{ ok: boolean }>(`/admin/contests/${contestId}/disqualify`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, reason }),
+    }),
+  pardonParticipant: (contestId: string, userId: string) =>
+    apiFetch<{ ok: boolean }>(`/admin/contests/${contestId}/pardon`, {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    }),
+
+  // Submissions & Proctoring
+  getSubmissions: (problemId?: string, contestId?: string) => {
+    const qs = new URLSearchParams();
+    if (problemId) qs.set('problemId', problemId);
+    if (contestId) qs.set('contestId', contestId);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiFetch<{ submissions: Submission[] }>(`/submissions${suffix}`);
+  },
+  getProctorEvents: () => apiFetch<{ events: AntiCheatEvent[] }>('/proctor/events'),
+  logProctorEvent: (payload: {
+    contestId: string;
+    problemId?: string;
+    type: string;
+    severity: string;
+    details: string;
+  }) =>
+    apiFetch<{ event: AntiCheatEvent }>('/proctor/events', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getPlagiarismReports: () => apiFetch<{ reports: PlagiarismReport[] }>('/admin/proctor/plagiarism'),
+  updatePlagiarismStatus: (id: string, status: PlagiarismReport['status']) =>
+    apiFetch<{ ok: boolean }>(`/admin/proctor/plagiarism/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+};

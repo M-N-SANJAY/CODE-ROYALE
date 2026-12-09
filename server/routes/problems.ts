@@ -1,0 +1,371 @@
+import { Router } from 'express';
+import multer from 'multer';
+import { getDb } from '../db.ts';
+import { AuthenticatedRequest, recordAuditLog, requireAdmin } from '../middleware/auth.ts';
+import { parseUploadedTestCaseFiles } from '../utils/testcaseParser.ts';
+
+const router = Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024, files: 100 },
+});
+
+interface ProblemRow {
+  id: string;
+  title: string;
+  slug: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  category: string;
+  tags_json: string;
+  time_limit_ms: number;
+  memory_limit_mb: number;
+  acceptance_rate: number;
+  likes: number;
+  dislikes: number;
+  description: string;
+  input_format: string;
+  output_format: string;
+  examples_json: string;
+  constraints_json: string;
+  hints_json: string;
+  boilerplate_json: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+interface TestCaseRow {
+  id: string;
+  problem_id: string;
+  input: string;
+  expected_output: string;
+  explanation: string | null;
+  is_hidden: number;
+  order_index: number;
+}
+
+function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
+  const db = getDb();
+  const cases = db
+    .prepare('SELECT * FROM test_cases WHERE problem_id = ? ORDER BY is_hidden ASC, order_index ASC')
+    .all(row.id) as unknown as TestCaseRow[];
+
+  const sampleTestCases = cases
+    .filter((c) => c.is_hidden === 0)
+    .map((c) => ({
+      id: c.id,
+      input: c.input,
+      expectedOutput: c.expected_output,
+      explanation: c.explanation || undefined,
+      isHidden: false,
+    }));
+
+  const hiddenRows = cases.filter((c) => c.is_hidden === 1);
+  const hiddenTestCases = includeHidden
+    ? hiddenRows.map((c) => ({
+        id: c.id,
+        input: c.input,
+        expectedOutput: c.expected_output,
+        isHidden: true,
+      }))
+    : [];
+
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    difficulty: row.difficulty,
+    category: row.category,
+    tags: JSON.parse(row.tags_json),
+    timeLimitMs: row.time_limit_ms,
+    memoryLimitMb: row.memory_limit_mb,
+    acceptanceRate: row.acceptance_rate,
+    likes: row.likes,
+    dislikes: row.dislikes,
+    description: row.description,
+    inputFormat: row.input_format,
+    outputFormat: row.output_format,
+    examples: JSON.parse(row.examples_json),
+    constraints: JSON.parse(row.constraints_json),
+    hints: JSON.parse(row.hints_json),
+    boilerplate: JSON.parse(row.boilerplate_json),
+    sampleTestCases,
+    hiddenTestCases,
+    hiddenTestCasesCount: hiddenRows.length,
+    createdBy: row.created_by || undefined,
+    createdAt: row.created_at,
+  };
+}
+
+router.get('/problems', (req: AuthenticatedRequest, res) => {
+  const db = getDb();
+  const includeHidden = req.user?.role === 'admin' || req.user?.role === 'owner';
+  const rows = db.prepare('SELECT * FROM problems ORDER BY created_at DESC').all() as unknown as ProblemRow[];
+  const problems = rows.map((r) => hydrateProblem(r, includeHidden));
+  res.json({ problems });
+});
+
+router.get('/problems/:id', (req: AuthenticatedRequest, res) => {
+  const db = getDb();
+  const includeHidden = req.user?.role === 'admin' || req.user?.role === 'owner';
+  const row = db.prepare('SELECT * FROM problems WHERE id = ?').get(String(req.params.id)) as ProblemRow | undefined;
+  if (!row) {
+    res.status(404).json({ error: 'Problem not found.' });
+    return;
+  }
+  res.json({ problem: hydrateProblem(row, includeHidden) });
+});
+
+router.post('/admin/problems/parse-testcases', requireAdmin, upload.array('files', 100), (req, res) => {
+  const files = req.files as Express.Multer.File[] | undefined;
+  if (!files || files.length === 0) {
+    res.status(400).json({ error: 'Please upload at least one .zip, .in/.out, or .txt file.' });
+    return;
+  }
+
+  const parsed = parseUploadedTestCaseFiles(
+    files.map((f) => ({ originalname: f.originalname, buffer: f.buffer }))
+  );
+
+  res.json(parsed);
+});
+
+router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) => {
+  const body = req.body as {
+    title?: string;
+    slug?: string;
+    difficulty?: 'Easy' | 'Medium' | 'Hard';
+    category?: string;
+    tags?: string[];
+    timeLimitMs?: number;
+    memoryLimitMb?: number;
+    description?: string;
+    inputFormat?: string;
+    outputFormat?: string;
+    examples?: Array<{ input: string; output: string; explanation?: string }>;
+    constraints?: string[];
+    hints?: string[];
+    boilerplate?: Record<string, string>;
+    sampleTestCases?: Array<{ id?: string; input: string; expectedOutput: string; explanation?: string }>;
+    hiddenTestCases?: Array<{ id?: string; input: string; expectedOutput: string }>;
+  };
+
+  if (!body.title?.trim()) {
+    res.status(400).json({ error: 'Problem title is required.' });
+    return;
+  }
+
+  const db = getDb();
+  const id = `prob-${Date.now()}`;
+  const baseSlug = (body.slug || body.title)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || id;
+
+  const existingSlug = db.prepare('SELECT id FROM problems WHERE slug = ?').get(baseSlug);
+  const slug = existingSlug ? `${baseSlug}-${Date.now().toString(36)}` : baseSlug;
+  const now = new Date().toISOString();
+
+  const samples = Array.isArray(body.sampleTestCases) ? body.sampleTestCases : [];
+  const hiddens = Array.isArray(body.hiddenTestCases) ? body.hiddenTestCases : [];
+  const examples =
+    Array.isArray(body.examples) && body.examples.length > 0
+      ? body.examples
+      : samples.map((s) => ({
+          input: s.input,
+          output: s.expectedOutput,
+          explanation: s.explanation,
+        }));
+
+  db.prepare(
+    `INSERT INTO problems (
+      id, title, slug, difficulty, category, tags_json, time_limit_ms, memory_limit_mb,
+      acceptance_rate, likes, dislikes, description, input_format, output_format,
+      examples_json, constraints_json, hints_json, boilerplate_json, created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    body.title.trim(),
+    slug,
+    body.difficulty || 'Medium',
+    body.category || 'Algorithms',
+    JSON.stringify(body.tags || []),
+    Math.max(250, Math.min(15000, Number(body.timeLimitMs) || 2000)),
+    Math.max(32, Math.min(2048, Number(body.memoryLimitMb) || 256)),
+    body.description || '',
+    body.inputFormat || '',
+    body.outputFormat || '',
+    JSON.stringify(examples),
+    JSON.stringify(body.constraints || []),
+    JSON.stringify(body.hints || []),
+    JSON.stringify(
+      body.boilerplate || {
+        javascript: '',
+        python: '',
+        cpp: '',
+        java: '',
+      }
+    ),
+    req.user!.id,
+    now
+  );
+
+  const insertTc = db.prepare(
+    `INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, order_index)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  );
+
+  samples.forEach((tc, idx) => {
+    insertTc.run(
+      tc.id || `stc-${Date.now()}-${idx}`,
+      id,
+      tc.input ?? '',
+      tc.expectedOutput ?? '',
+      tc.explanation || null,
+      0,
+      idx
+    );
+  });
+
+  hiddens.forEach((tc, idx) => {
+    insertTc.run(
+      tc.id || `htc-${Date.now()}-${idx}`,
+      id,
+      tc.input ?? '',
+      tc.expectedOutput ?? '',
+      null,
+      1,
+      idx
+    );
+  });
+
+  recordAuditLog({
+    actorId: req.user!.id,
+    actorUsername: req.user!.username,
+    actorRole: req.user!.role,
+    action: 'CREATED_PROBLEM',
+    targetId: id,
+    targetType: 'problem',
+    details: `Created problem: ${body.title.trim()} [${body.difficulty || 'Medium'}] (${samples.length} sample, ${hiddens.length} hidden cases)`,
+  });
+
+  const createdRow = db.prepare('SELECT * FROM problems WHERE id = ?').get(id) as unknown as ProblemRow;
+  res.status(201).json({ problem: hydrateProblem(createdRow, true) });
+});
+
+router.put('/admin/problems/:id', requireAdmin, (req: AuthenticatedRequest, res) => {
+  const id = String(req.params.id);
+  const db = getDb();
+  const existing = db.prepare('SELECT * FROM problems WHERE id = ?').get(id) as ProblemRow | undefined;
+  if (!existing) {
+    res.status(404).json({ error: 'Problem not found.' });
+    return;
+  }
+
+  const body = req.body as Partial<{
+    title: string;
+    difficulty: 'Easy' | 'Medium' | 'Hard';
+    category: string;
+    tags: string[];
+    timeLimitMs: number;
+    memoryLimitMb: number;
+    description: string;
+    inputFormat: string;
+    outputFormat: string;
+    examples: Array<{ input: string; output: string; explanation?: string }>;
+    constraints: string[];
+    hints: string[];
+    boilerplate: Record<string, string>;
+    sampleTestCases: Array<{ id?: string; input: string; expectedOutput: string; explanation?: string }>;
+    hiddenTestCases: Array<{ id?: string; input: string; expectedOutput: string }>;
+  }>;
+
+  const samples = body.sampleTestCases;
+  const hiddens = body.hiddenTestCases;
+  const examples =
+    body.examples ??
+    (samples
+      ? samples.map((s) => ({ input: s.input, output: s.expectedOutput, explanation: s.explanation }))
+      : JSON.parse(existing.examples_json));
+
+  db.prepare(
+    `UPDATE problems SET
+      title = ?, difficulty = ?, category = ?, tags_json = ?,
+      time_limit_ms = ?, memory_limit_mb = ?, description = ?,
+      input_format = ?, output_format = ?, examples_json = ?,
+      constraints_json = ?, hints_json = ?, boilerplate_json = ?
+     WHERE id = ?`
+  ).run(
+    body.title?.trim() ?? existing.title,
+    body.difficulty ?? existing.difficulty,
+    body.category ?? existing.category,
+    JSON.stringify(body.tags ?? JSON.parse(existing.tags_json)),
+    body.timeLimitMs ? Math.max(250, Math.min(15000, Number(body.timeLimitMs))) : existing.time_limit_ms,
+    body.memoryLimitMb ? Math.max(32, Math.min(2048, Number(body.memoryLimitMb))) : existing.memory_limit_mb,
+    body.description ?? existing.description,
+    body.inputFormat ?? existing.input_format,
+    body.outputFormat ?? existing.output_format,
+    JSON.stringify(examples),
+    JSON.stringify(body.constraints ?? JSON.parse(existing.constraints_json)),
+    JSON.stringify(body.hints ?? JSON.parse(existing.hints_json)),
+    JSON.stringify(body.boilerplate ?? JSON.parse(existing.boilerplate_json)),
+    id
+  );
+
+  if (samples !== undefined) {
+    db.prepare('DELETE FROM test_cases WHERE problem_id = ? AND is_hidden = 0').run(id);
+    const ins = db.prepare(
+      'INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, order_index) VALUES (?, ?, ?, ?, ?, 0, ?)'
+    );
+    samples.forEach((tc, idx) => {
+      ins.run(tc.id || `stc-${Date.now()}-${idx}`, id, tc.input ?? '', tc.expectedOutput ?? '', tc.explanation || null, idx);
+    });
+  }
+
+  if (hiddens !== undefined) {
+    db.prepare('DELETE FROM test_cases WHERE problem_id = ? AND is_hidden = 1').run(id);
+    const ins = db.prepare(
+      'INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, order_index) VALUES (?, ?, ?, ?, NULL, 1, ?)'
+    );
+    hiddens.forEach((tc, idx) => {
+      ins.run(tc.id || `htc-${Date.now()}-${idx}`, id, tc.input ?? '', tc.expectedOutput ?? '', idx);
+    });
+  }
+
+  recordAuditLog({
+    actorId: req.user!.id,
+    actorUsername: req.user!.username,
+    actorRole: req.user!.role,
+    action: 'UPDATED_PROBLEM',
+    targetId: id,
+    targetType: 'problem',
+    details: `Updated problem: ${body.title?.trim() ?? existing.title}`,
+  });
+
+  const updated = db.prepare('SELECT * FROM problems WHERE id = ?').get(id) as unknown as ProblemRow;
+  res.json({ problem: hydrateProblem(updated, true) });
+});
+
+router.delete('/admin/problems/:id', requireAdmin, (req: AuthenticatedRequest, res) => {
+  const id = String(req.params.id);
+  const db = getDb();
+  const existing = db.prepare('SELECT title FROM problems WHERE id = ?').get(id) as { title: string } | undefined;
+  if (!existing) {
+    res.status(404).json({ error: 'Problem not found.' });
+    return;
+  }
+
+  db.prepare('DELETE FROM problems WHERE id = ?').run(id);
+  recordAuditLog({
+    actorId: req.user!.id,
+    actorUsername: req.user!.username,
+    actorRole: req.user!.role,
+    action: 'DELETED_PROBLEM',
+    targetId: id,
+    targetType: 'problem',
+    details: `Deleted problem: ${existing.title}`,
+  });
+
+  res.json({ ok: true });
+});
+
+export default router;

@@ -1,0 +1,129 @@
+import React, { useState } from 'react';
+import { CodeRoyaleProvider, useCodeRoyale } from './context/CodeRoyaleContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { Navbar } from './components/Navbar';
+import { ProblemList } from './components/ProblemList';
+import { ProblemWorkspace } from './components/ProblemWorkspace';
+import { ContestList } from './components/ContestList';
+import { ContestArena } from './components/ContestArena';
+import { ContestLeaderboard } from './components/ContestLeaderboard';
+import { AdminStudio } from './components/AdminStudio';
+import { AdminProctorHub } from './components/AdminProctorHub';
+import { OwnerSuperPanel } from './components/OwnerSuperPanel';
+import { LoginPage } from './components/LoginPage';
+import { Problem, Contest } from './types';
+
+const MainApp: React.FC = () => {
+  const { isAuthenticated, isLoading, problems, contests } = useCodeRoyale();
+  const [currentTab, setCurrentTab] = useState<string>('problems');
+  const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
+  const [selectedContestId, setSelectedContestId] = useState<string | null>(null);
+  const [activeLeaderboardContestId, setActiveLeaderboardContestId] = useState<string>('contest-108');
+
+  const selectedProblem = problems.find((p) => p.id === selectedProblemId) || null;
+  const selectedContest = contests.find((c) => c.id === selectedContestId) || null;
+
+  const handleSelectProblem = (problem: Problem) => {
+    setSelectedProblemId(problem.id);
+    setCurrentTab('problem-workspace');
+  };
+
+  const handleSelectContest = (contest: Contest) => {
+    setSelectedContestId(contest.id);
+    setCurrentTab('contest-arena');
+  };
+
+  const handleOpenLeaderboard = (contestId: string) => {
+    setActiveLeaderboardContestId(contestId);
+    setCurrentTab('leaderboard');
+  };
+
+  if (isLoading) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: 'var(--bg-app)',
+          color: 'var(--text-secondary)',
+          fontWeight: 600,
+          fontSize: '14px',
+        }}
+      >
+        Initializing CODE ROYALE...
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
+      <Navbar currentTab={currentTab} setCurrentTab={setCurrentTab} />
+
+      <main>
+        {(!isAuthenticated || currentTab === 'login') && (
+          <LoginPage onSuccess={() => setCurrentTab('problems')} />
+        )}
+
+        {isAuthenticated && currentTab === 'problems' && (
+          <ProblemList onSelectProblem={handleSelectProblem} />
+        )}
+
+        {isAuthenticated && currentTab === 'problem-workspace' && selectedProblem && (
+          <ProblemWorkspace
+            problem={selectedProblem}
+            onBack={() => setCurrentTab('problems')}
+          />
+        )}
+
+        {isAuthenticated && currentTab === 'contests' && (
+          <ContestList
+            onSelectContest={handleSelectContest}
+            onOpenCreateContest={() => setCurrentTab('admin-studio')}
+            onOpenLeaderboard={handleOpenLeaderboard}
+          />
+        )}
+
+        {isAuthenticated && currentTab === 'contest-arena' && selectedContest && (
+          <ContestArena
+            contest={selectedContest}
+            onExit={() => setCurrentTab('contests')}
+            onOpenLeaderboard={() => handleOpenLeaderboard(selectedContest.id)}
+          />
+        )}
+
+        {isAuthenticated && currentTab === 'leaderboard' && (
+          <ContestLeaderboard
+            contestId={activeLeaderboardContestId}
+            onBack={() => setCurrentTab('contests')}
+          />
+        )}
+
+        {isAuthenticated && currentTab === 'admin-studio' && (
+          <AdminStudio />
+        )}
+
+        {isAuthenticated && currentTab === 'sentinel-hub' && (
+          <AdminProctorHub />
+        )}
+
+        {isAuthenticated && currentTab === 'owner-panel' && (
+          <OwnerSuperPanel />
+        )}
+      </main>
+    </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <ThemeProvider>
+      <CodeRoyaleProvider>
+        <MainApp />
+      </CodeRoyaleProvider>
+    </ThemeProvider>
+  );
+};
+
+export default App;
