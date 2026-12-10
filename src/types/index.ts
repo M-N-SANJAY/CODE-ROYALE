@@ -1,3 +1,5 @@
+import type { BattleTierName } from '../utils/battleTiers';
+
 export type Role = 'owner' | 'admin' | 'consumer';
 
 export type Language = 'javascript' | 'python' | 'cpp' | 'java';
@@ -131,6 +133,9 @@ export interface Problem {
   problemType: ProblemType;
   functionSignature?: FunctionSignature | null;
   driverCode?: Partial<Record<Language, string>> | null;
+  complexityConstraint?: string;
+  problemRating?: number;
+  battleTier?: BattleTierName;
   sampleTestCases: TestCase[];
   hiddenTestCases: TestCase[];
   hiddenTestCasesCount?: number;
@@ -156,9 +161,21 @@ export interface TestCaseResult {
   isHidden?: boolean;
 }
 
+export interface ComplexityAnalysis {
+  timeComplexity: string;
+  spaceComplexity: string;
+  timeRank: number;
+  explanation: string;
+  meetsConstraint: boolean;
+  thresholdLabel?: string;
+  hybridOverride?: boolean;
+  engine: 'llm' | 'static-analyzer';
+}
+
 export interface ExecutionResult {
   verdict: SubmissionVerdict;
   runtimeMs: number;
+  effectiveTimeLimitMs?: number;
   memoryMb: number;
   passedTestCases: number;
   totalTestCases: number;
@@ -178,6 +195,7 @@ export interface ExecutionResult {
   stdout?: string;
   errorMessage?: string;
   submissionId?: string;
+  complexityAnalysis?: ComplexityAnalysis;
 }
 
 export interface RuntimeInfo {
@@ -207,6 +225,11 @@ export interface Submission {
   totalTestCases: number;
   errorMessage?: string;
   failedCaseIndex?: number | null;
+  timeComplexity?: string;
+  spaceComplexity?: string;
+  complexityExplanation?: string;
+  hybridOverride?: boolean;
+  complexityEngine?: string;
   submittedAt: string;
   contestId?: string;
 }
@@ -232,6 +255,10 @@ export interface ContestSubmissionItem {
   elapsedMinutes: number;
   errorMessage?: string;
   failedCaseIndex?: number | null;
+  timeComplexity?: string;
+  spaceComplexity?: string;
+  complexityExplanation?: string;
+  hybridOverride?: boolean;
   submittedAt: string;
 }
 

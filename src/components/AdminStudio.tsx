@@ -18,7 +18,8 @@ import {
   Award,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
-import { Contest, Difficulty } from '../types';
+import { Contest } from '../types';
+import { getBattleTier } from '../utils/battleTiers';
 import { ProblemEditor } from './admin/ProblemEditor';
 import { ContestEditor } from './admin/ContestEditor';
 
@@ -89,10 +90,23 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
     setTimeout(() => setBannerMsg(''), 5000);
   };
 
-  const getDiffBadge = (diff: Difficulty) => {
-    if (diff === 'Easy') return <span className="badge-easy">Easy</span>;
-    if (diff === 'Medium') return <span className="badge-medium">Medium</span>;
-    return <span className="badge-hard">Hard</span>;
+  const getBattleBadge = (rating?: number) => {
+    const tier = getBattleTier(rating);
+    return (
+      <span
+        style={{
+          color: tier.color,
+          background: tier.bg,
+          border: `1px solid ${tier.border}`,
+          padding: '2px 9px',
+          borderRadius: '999px',
+          fontSize: '11px',
+          fontWeight: 800,
+        }}
+      >
+        {tier.label} • {rating ?? 1000}
+      </span>
+    );
   };
 
   const getContestStatusBadge = (status: Contest['status']) => {
@@ -357,7 +371,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                 >
                   <th style={{ padding: '12px 16px' }}>Problem</th>
                   <th style={{ padding: '12px 16px' }}>Structure</th>
-                  <th style={{ padding: '12px 16px' }}>Difficulty</th>
+                  <th style={{ padding: '12px 16px' }}>Battle Tier</th>
                   <th style={{ padding: '12px 16px' }}>Limits</th>
                   <th style={{ padding: '12px 16px' }}>Test Cases</th>
                   <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
@@ -385,7 +399,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                           ? 'Stdin/Stdout'
                           : 'Function'}
                       </td>
-                      <td style={{ padding: '14px 16px' }}>{getDiffBadge(p.difficulty)}</td>
+                      <td style={{ padding: '14px 16px' }}>{getBattleBadge(p.problemRating)}</td>
                       <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-secondary)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>

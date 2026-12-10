@@ -4,6 +4,8 @@ import { getDb } from '../db.ts';
 import { generateStarterBoilerplate } from '../executor/codeHarness.ts';
 import { AuthenticatedRequest, recordAuditLog, requireAdmin } from '../middleware/auth.ts';
 import { FunctionSignature, Language, ProblemType } from '../types.ts';
+import { difficultyFromRating, getBattleTier } from '../utils/battleTiers.ts';
+import { rateProblemAutomatically } from '../utils/complexityEngine.ts';
 import { parseUploadedTestCaseFiles } from '../utils/testcaseParser.ts';
 
 const router = Router();
@@ -34,6 +36,9 @@ interface ProblemRow {
   problem_type: ProblemType;
   function_signature_json: string | null;
   driver_code_json: string | null;
+  complexity_constraint: string | null;
+  problem_rating: number;
+  battle_tier: string;
   created_by: string | null;
   created_at: string;
 }
@@ -108,6 +113,9 @@ function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
     problemType: row.problem_type || 'function',
     functionSignature: safeJsonParse<FunctionSignature | null>(row.function_signature_json, null),
     driverCode: includeHidden ? safeJsonParse<Partial<Record<Language, string>> | null>(row.driver_code_json, null) : null,
+    complexityConstraint: row.complexity_constraint || undefined,
+    problemRating: row.problem_rating ?? 1000,
+    battleTier: (row.battle_tier || getBattleTier(row.problem_rating).name),
     sampleTestCases,
     hiddenTestCases,
     hiddenTestCasesCount: hiddenRows.length,
@@ -144,6 +152,26 @@ router.post('/admin/problems/generate-templates', requireAdmin, (req, res) => {
   res.json({ boilerplate });
 });
 
+router.post('/admin/problems/auto-rate', requireAdmin, async (req, res) => {
+  const { title, description, tags, constraints, problemType, complexityConstraint } = req.body as {
+    title?: string;
+    description?: string;
+    tags?: string[];
+    constraints?: string[];
+    problemType?: ProblemType;
+    complexityConstraint?: string;
+  };
+  const result = await rateProblemAutomatically({
+    title: title || '',
+    description: description || '',
+    tags: tags || [],
+    constraints: constraints || [],
+    problemType: problemType || 'function',
+    complexityConstraint,
+  });
+  res.json(result);
+});
+
 router.post('/admin/problems/parse-testcases', requireAdmin, upload.array('files', 100), (req, res) => {
   const files = req.files as Express.Multer.File[] | undefined;
   if (!files || files.length === 0) {
@@ -158,7 +186,7 @@ router.post('/admin/problems/parse-testcases', requireAdmin, upload.array('files
   res.json(parsed);
 });
 
-router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) => {
+router.post('/admin/problems', requireAdmin, async (req: AuthenticatedRequest, res) => {
   const body = req.body as {
     title?: string;
     slug?: string;
@@ -177,6 +205,9 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
     problemType?: ProblemType;
     functionSignature?: FunctionSignature | null;
     driverCode?: Partial<Record<Language, string>> | null;
+    complexityConstraint?: string;
+    problemRating?: number;
+    battleTier?: string;
     sampleTestCases?: Array<{
       id?: string;
       input: string;
@@ -236,6 +267,25 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
     java: body.boilerplate?.java?.trim() ? body.boilerplate.java : generatedTemplates.java,
   };
 
+  const autoRated =
+    body.problemRating && body.problemRating >= 800
+      ? null
+      : await rateProblemAutomatically({
+          title: body.title.trim(),
+          description: body.description || '',
+          tags: body.tags || [],
+          constraints: body.constraints || [],
+          problemType,
+          complexityConstraint: body.complexityConstraint,
+        });
+
+  const problemRating =
+    body.problemRating && body.problemRating >= 800
+      ? Math.max(800, Math.min(3500, Math.round(body.problemRating)))
+      : autoRated!.rating;
+  const battleTier = body.battleTier || getBattleTier(problemRating).name;
+  const difficulty = body.difficulty || difficultyFromRating(problemRating);
+
   const samples = Array.isArray(body.sampleTestCases) ? body.sampleTestCases : [];
   const hiddens = Array.isArray(body.hiddenTestCases) ? body.hiddenTestCases : [];
   const examples =
@@ -252,13 +302,14 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
       id, title, slug, difficulty, category, tags_json, time_limit_ms, memory_limit_mb,
       acceptance_rate, likes, dislikes, description, input_format, output_format,
       examples_json, constraints_json, hints_json, boilerplate_json,
-      problem_type, function_signature_json, driver_code_json, created_by, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      problem_type, function_signature_json, driver_code_json,
+      complexity_constraint, problem_rating, battle_tier, created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     body.title.trim(),
     slug,
-    body.difficulty || 'Medium',
+    difficulty,
     body.category || 'Algorithms',
     JSON.stringify(body.tags || []),
     Math.max(250, Math.min(15000, Number(body.timeLimitMs) || 2000)),
@@ -273,6 +324,9 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
     problemType,
     functionSignature ? JSON.stringify(functionSignature) : null,
     body.driverCode ? JSON.stringify(body.driverCode) : null,
+    body.complexityConstraint?.trim() || null,
+    problemRating,
+    battleTier,
     req.user!.id,
     now
   );
@@ -348,6 +402,9 @@ router.put('/admin/problems/:id', requireAdmin, (req: AuthenticatedRequest, res)
     problemType: ProblemType;
     functionSignature: FunctionSignature | null;
     driverCode: Partial<Record<Language, string>> | null;
+    complexityConstraint: string | null;
+    problemRating: number;
+    battleTier: string;
     sampleTestCases: Array<{
       id?: string;
       input: string;
@@ -387,13 +444,26 @@ router.put('/admin/problems/:id', requireAdmin, (req: AuthenticatedRequest, res)
         : null
       : existing.driver_code_json;
 
+  const nextRating =
+    body.problemRating !== undefined
+      ? Math.max(800, Math.min(3500, Math.round(body.problemRating)))
+      : existing.problem_rating ?? 1000;
+  const nextTier =
+    body.battleTier ||
+    (body.problemRating !== undefined ? getBattleTier(nextRating).name : existing.battle_tier || getBattleTier(nextRating).name);
+  const nextConstraint =
+    body.complexityConstraint !== undefined
+      ? body.complexityConstraint?.trim() || null
+      : existing.complexity_constraint;
+
   db.prepare(
     `UPDATE problems SET
       title = ?, difficulty = ?, category = ?, tags_json = ?,
       time_limit_ms = ?, memory_limit_mb = ?, description = ?,
       input_format = ?, output_format = ?, examples_json = ?,
       constraints_json = ?, hints_json = ?, boilerplate_json = ?,
-      problem_type = ?, function_signature_json = ?, driver_code_json = ?
+      problem_type = ?, function_signature_json = ?, driver_code_json = ?,
+      complexity_constraint = ?, problem_rating = ?, battle_tier = ?
      WHERE id = ?`
   ).run(
     body.title?.trim() ?? existing.title,
@@ -412,6 +482,9 @@ router.put('/admin/problems/:id', requireAdmin, (req: AuthenticatedRequest, res)
     nextType,
     nextSigJson,
     nextDriverJson,
+    nextConstraint,
+    nextRating,
+    nextTier,
     id
   );
 

@@ -9,6 +9,11 @@ import {
   Language,
   ProblemType,
 } from '../types.ts';
+import {
+  analyzeCodeComplexity,
+  getEffectiveTimeLimitMs,
+  resolveHybridVerdict,
+} from '../utils/complexityEngine.ts';
 import { computeContestStatus } from '../utils/contestStatus.ts';
 
 const router = Router();
@@ -65,7 +70,7 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
   }
 
   const db = getDb();
-  let timeLimitMs = 2000;
+  let baseTimeLimitMs = 2000;
   let memoryLimitMb = 256;
   let harness: ExecutionHarnessConfig | undefined;
   let resolvedCases: ExecutionTestCaseInput[] = [];
@@ -85,11 +90,13 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
         }
       | undefined;
     if (prob) {
-      timeLimitMs = prob.time_limit_ms;
+      baseTimeLimitMs = prob.time_limit_ms;
       memoryLimitMb = prob.memory_limit_mb;
       harness = buildHarnessFromRow(prob);
     }
   }
+
+  const effectiveTimeLimitMs = getEffectiveTimeLimitMs(baseTimeLimitMs, language);
 
   if (Array.isArray(testCases) && testCases.length > 0) {
     resolvedCases = testCases.slice(0, 10).map((tc, i) => ({
@@ -128,7 +135,7 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
     language,
     code,
     testCases: resolvedCases,
-    timeLimitMs,
+    timeLimitMs: effectiveTimeLimitMs,
     memoryLimitMb,
     stopOnFirstFail: false,
     harness,
@@ -139,6 +146,7 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
   res.json({
     verdict: summary.verdict,
     runtimeMs: summary.runtimeMs,
+    effectiveTimeLimitMs,
     memoryMb: summary.memoryMb,
     passedTestCases: summary.passedTestCases,
     totalTestCases: summary.totalTestCases,
@@ -185,7 +193,10 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
   const db = getDb();
   const prob = db
     .prepare(
-      'SELECT id, title, difficulty, time_limit_ms, memory_limit_mb, problem_type, function_signature_json, driver_code_json FROM problems WHERE id = ?'
+      `SELECT id, title, difficulty, time_limit_ms, memory_limit_mb,
+              description, constraints_json, complexity_constraint,
+              problem_type, function_signature_json, driver_code_json
+       FROM problems WHERE id = ?`
     )
     .get(problemId) as
     | {
@@ -194,6 +205,9 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
         difficulty: 'Easy' | 'Medium' | 'Hard';
         time_limit_ms: number;
         memory_limit_mb: number;
+        description: string;
+        constraints_json: string;
+        complexity_constraint: string | null;
         problem_type: ProblemType;
         function_signature_json: string | null;
         driver_code_json: string | null;
@@ -241,7 +255,6 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
     } catch {
       // ignore malformed JSON
     }
-    // Ensure submitter is registered
     db.prepare(
       'INSERT OR IGNORE INTO contest_registrations (contest_id, user_id, joined_at, is_disqualified) VALUES (?, ?, ?, 0)'
     ).run(contestId, user.id, new Date().toISOString());
@@ -264,21 +277,46 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
     return;
   }
 
-  const summary = await executeAgainstTestCases({
-    language,
-    code,
-    testCases: tcRows.map((r) => ({
-      id: r.id,
-      input: r.input,
-      expectedOutput: r.expected_output,
-      isHidden: r.is_hidden === 1,
-      matchAnyLine: !!r.match_any_line,
-    })),
-    timeLimitMs: prob.time_limit_ms,
-    memoryLimitMb: prob.memory_limit_mb,
-    stopOnFirstFail: false,
-    harness: buildHarnessFromRow(prob),
-  });
+  const effectiveTimeLimitMs = getEffectiveTimeLimitMs(prob.time_limit_ms, language);
+  let constraints: string[] = [];
+  try {
+    constraints = JSON.parse(prob.constraints_json || '[]') as string[];
+  } catch {
+    constraints = [];
+  }
+
+  // Run execution AND complexity analysis in parallel so every submission gets Time & Space analysis
+  const [rawSummary, complexityAnalysis] = await Promise.all([
+    executeAgainstTestCases({
+      language,
+      code,
+      testCases: tcRows.map((r) => ({
+        id: r.id,
+        input: r.input,
+        expectedOutput: r.expected_output,
+        isHidden: r.is_hidden === 1,
+        matchAnyLine: !!r.match_any_line,
+      })),
+      timeLimitMs: effectiveTimeLimitMs,
+      memoryLimitMb: prob.memory_limit_mb,
+      stopOnFirstFail: false,
+      harness: buildHarnessFromRow(prob),
+    }),
+    analyzeCodeComplexity({
+      code,
+      language,
+      problemTitle: prob.title,
+      problemDescription: prob.description,
+      constraints,
+      complexityConstraint: prob.complexity_constraint,
+    }),
+  ]);
+
+  const { summary, hybridOverride } = resolveHybridVerdict(
+    rawSummary,
+    complexityAnalysis,
+    prob.complexity_constraint
+  );
 
   // Check if user already solved this problem before inserting
   const prevAccepted = db
@@ -292,8 +330,9 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
     `INSERT INTO submissions (
       id, problem_id, problem_title, contest_id, user_id, username, language, code,
       verdict, runtime_ms, memory_mb, passed_test_cases, total_test_cases,
-      error_message, failed_case_index, submitted_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      error_message, failed_case_index, time_complexity, space_complexity,
+      complexity_explanation, hybrid_override, complexity_engine, submitted_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     subId,
     prob.id,
@@ -310,6 +349,11 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
     summary.totalTestCases,
     summary.errorMessage || null,
     summary.failedCaseIndex ?? null,
+    complexityAnalysis.timeComplexity,
+    complexityAnalysis.spaceComplexity,
+    complexityAnalysis.explanation,
+    hybridOverride ? 1 : 0,
+    complexityAnalysis.engine,
     now
   );
 
@@ -337,7 +381,6 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
     db.prepare('UPDATE problems SET acceptance_rate = ? WHERE id = ?').run(rate, prob.id);
   }
 
-  // Strictly redact hidden test case inputs/outputs from non-admin response
   const sanitizedResults = summary.results.map((r) => {
     if (r.isHidden) {
       return {
@@ -380,12 +423,17 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
     submissionId: subId,
     verdict: summary.verdict,
     runtimeMs: summary.runtimeMs,
+    effectiveTimeLimitMs,
     memoryMb: summary.memoryMb,
     passedTestCases: summary.passedTestCases,
     totalTestCases: summary.totalTestCases,
     results: sanitizedResults,
     failedTestCase,
     errorMessage: summary.verdict === 'COMPILE_ERROR' || !firstFail?.isHidden ? summary.errorMessage : undefined,
+    complexityAnalysis: {
+      ...complexityAnalysis,
+      hybridOverride,
+    },
   });
 });
 
@@ -430,6 +478,11 @@ router.post('/admin/execute/verify', requireAdmin, async (req: AuthenticatedRequ
       ? { problemType: 'stdio' }
       : undefined;
 
+  const effectiveTimeLimitMs = getEffectiveTimeLimitMs(
+    Math.max(250, Math.min(15000, Number(timeLimitMs) || 2000)),
+    language
+  );
+
   const summary = await executeAgainstTestCases({
     language,
     code,
@@ -440,7 +493,7 @@ router.post('/admin/execute/verify', requireAdmin, async (req: AuthenticatedRequ
       isHidden: !!tc.isHidden,
       matchAnyLine: !!tc.matchAnyLine,
     })),
-    timeLimitMs: Math.max(250, Math.min(15000, Number(timeLimitMs) || 2000)),
+    timeLimitMs: effectiveTimeLimitMs,
     memoryLimitMb: Math.max(32, Math.min(2048, Number(memoryLimitMb) || 256)),
     stopOnFirstFail: false,
     harness,

@@ -814,6 +814,38 @@ export function upgradeSeedProblemsToLeetCodeFormat(): void {
   );
 }
 
+export function applyBattleRatingsToSeedProblems(): void {
+  const db = getDb();
+  const migrationKey = 'v3_battle_ratings';
+  const done = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationKey);
+  if (done) return;
+
+  const presets: Array<{ id: string; rating: number; tier: string; constraint: string | null }> = [
+    { id: 'prob-1', rating: 950, tier: 'RECRUIT', constraint: '< O(n^2)' },
+    { id: 'prob-2', rating: 1050, tier: 'RECRUIT', constraint: '<= O(n)' },
+    { id: 'prob-3', rating: 1450, tier: 'ELITE', constraint: '< O(n^2)' },
+    { id: 'prob-4', rating: 1500, tier: 'ELITE', constraint: '< O(n^2)' },
+    { id: 'prob-5', rating: 1650, tier: 'ELITE', constraint: null },
+    { id: 'prob-6', rating: 2050, tier: 'APEX', constraint: '< O(n^2)' },
+    { id: 'prob-7', rating: 950, tier: 'RECRUIT', constraint: '<= O(n)' },
+    { id: 'prob-8', rating: 1050, tier: 'RECRUIT', constraint: '<= O(n)' },
+  ];
+
+  const stmt = db.prepare(
+    `UPDATE problems
+     SET problem_rating = ?, battle_tier = ?, complexity_constraint = COALESCE(complexity_constraint, ?)
+     WHERE id = ?`
+  );
+  for (const p of presets) {
+    stmt.run(p.rating, p.tier, p.constraint, p.id);
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationKey,
+    new Date().toISOString()
+  );
+}
+
 export function seedDatabaseIfEmpty(): void {
   const db = getDb();
   const userCountRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get() as { cnt: number };
@@ -928,4 +960,5 @@ export function seedDatabaseIfEmpty(): void {
   }
 
   upgradeSeedProblemsToLeetCodeFormat();
+  applyBattleRatingsToSeedProblems();
 }

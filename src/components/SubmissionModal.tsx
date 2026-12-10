@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Clock, Cpu, X, ArrowRight, AlertCircle, Lock } from 'lucide-react';
+import { Clock, Cpu, X, ArrowRight, AlertCircle, Lock, Sparkles, Zap } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { ExecutionResult } from '../services/codeRunner';
 import { Problem } from '../types';
@@ -181,6 +181,76 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({ result, proble
               </div>
             </div>
           </div>
+
+          {/* Intelligent Complexity Analysis Card (Always shown on every submission) */}
+          {result.complexityAnalysis && (
+            <div
+              style={{
+                background: 'var(--bg-tertiary)',
+                border: result.complexityAnalysis.hybridOverride
+                  ? '1px solid var(--accent-amber-border)'
+                  : '1px solid var(--border-subtle)',
+                borderRadius: '10px',
+                padding: '14px 16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-amber)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={14} /> Complexity Intelligence Report
+                </span>
+                <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                  Engine: {result.complexityAnalysis.engine === 'llm' ? 'AI Analyzer' : 'Static Complexity Engine'}
+                </span>
+              </div>
+
+              {result.complexityAnalysis.hybridOverride && (
+                <div
+                  style={{
+                    background: 'var(--accent-amber-bg)',
+                    border: '1px solid var(--accent-amber-border)',
+                    color: 'var(--accent-amber)',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                  }}
+                >
+                  <Zap size={14} />
+                  Hybrid Judge Override: Code hit strict TLE, but its {result.complexityAnalysis.timeComplexity} complexity satisfies threshold ({result.complexityAnalysis.thresholdLabel}) → Accepted!
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div style={{ background: 'var(--bg-secondary)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>TIME COMPLEXITY</div>
+                  <div style={{ fontSize: '17px', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)', marginTop: '2px' }}>
+                    {result.complexityAnalysis.timeComplexity}
+                  </div>
+                </div>
+                <div style={{ background: 'var(--bg-secondary)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>SPACE COMPLEXITY</div>
+                  <div style={{ fontSize: '17px', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--accent-purple)', marginTop: '2px' }}>
+                    {result.complexityAnalysis.spaceComplexity}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                {result.complexityAnalysis.explanation}
+                {result.complexityAnalysis.thresholdLabel && (
+                  <span style={{ marginLeft: '6px', fontFamily: 'var(--font-mono)', color: result.complexityAnalysis.meetsConstraint ? 'var(--verdict-ac)' : 'var(--verdict-wa)', fontWeight: 700 }}>
+                    [Target: {result.complexityAnalysis.thresholdLabel} — {result.complexityAnalysis.meetsConstraint ? 'PASS' : 'EXCEEDS'}]
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Failed Hidden Test Case (Privacy-preserving) */}
           {!isAccepted && result.failedTestCase?.isHidden && (

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { X, Save, Code } from 'lucide-react';
+import { X, Save, Code, Sparkles } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { api } from '../services/api';
 import { Difficulty, FunctionSignature, Problem, ProblemType, TestCase } from '../types';
+import { getBattleTier } from '../utils/battleTiers';
 import {
   FunctionSignatureBuilder,
   getDefaultSignatureForType,
@@ -31,6 +32,9 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
   const [tags, setTags] = useState('Array, Hash Table');
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
   const [memoryLimitMb, setMemoryLimitMb] = useState(256);
+  const [complexityConstraint, setComplexityConstraint] = useState('');
+  const [problemRating, setProblemRating] = useState<number>(1000);
+  const [autoRatingBusy, setAutoRatingBusy] = useState(false);
   const [problemType, setProblemType] = useState<ProblemType>('function');
   const [functionSignature, setFunctionSignature] = useState<FunctionSignature>(
     getDefaultSignatureForType('function')!
@@ -88,6 +92,9 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
         timeLimitMs,
         memoryLimitMb,
+        complexityConstraint: complexityConstraint.trim() || undefined,
+        problemRating,
+        battleTier: getBattleTier(problemRating).name,
         problemType,
         functionSignature: problemType === 'stdio' ? null : functionSignature,
         description: description || 'Complete the required function to solve this problem.',
@@ -249,6 +256,62 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
                 MEMORY LIMIT (MB)
               </label>
               <input type="number" min={32} max={2048} value={memoryLimitMb} onChange={(e) => setMemoryLimitMb(Number(e.target.value))} style={{ width: '100%' }} />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '12px', background: 'var(--bg-tertiary)', padding: '10px 12px', borderRadius: '8px' }}>
+            <div>
+              <label style={{ fontSize: '10.5px', color: 'var(--accent-purple)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+                COMPLEXITY THRESHOLD (OPTIONAL)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. lesser than O(n^2)"
+                value={complexityConstraint}
+                onChange={(e) => setComplexityConstraint(e.target.value)}
+                style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12px' }}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: '10.5px', color: 'var(--accent-amber)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+                BATTLE RATING ({getBattleTier(problemRating).label})
+              </label>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <input
+                  type="number"
+                  min={800}
+                  max={3500}
+                  step={50}
+                  value={problemRating}
+                  onChange={(e) => setProblemRating(Number(e.target.value))}
+                  style={{ width: '90px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+                />
+                <button
+                  type="button"
+                  disabled={autoRatingBusy}
+                  className="btn-secondary"
+                  style={{ fontSize: '11.5px', padding: '4px 9px' }}
+                  onClick={async () => {
+                    setAutoRatingBusy(true);
+                    try {
+                      const r = await api.autoRateProblem({
+                        title,
+                        description,
+                        tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+                        constraints: constraints.split('\n').filter(Boolean),
+                        problemType,
+                        complexityConstraint: complexityConstraint.trim() || undefined,
+                      });
+                      setProblemRating(r.rating);
+                      setDifficulty(r.difficulty);
+                    } finally {
+                      setAutoRatingBusy(false);
+                    }
+                  }}
+                >
+                  <Sparkles size={12} /> {autoRatingBusy ? '...' : 'Auto-Rate'}
+                </button>
+              </div>
             </div>
           </div>
 

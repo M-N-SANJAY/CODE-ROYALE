@@ -12,8 +12,9 @@ import {
   Target,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
-import { Problem, Difficulty } from '../types';
+import { Problem } from '../types';
 import { AddProblemModal } from './AddProblemModal';
+import { BATTLE_TIERS, getBattleTier } from '../utils/battleTiers';
 import { formatRating, getRatingTier } from '../utils/ratingTiers';
 
 interface ProblemListProps {
@@ -24,8 +25,10 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
   const { problems, submissions, currentUser, contests } = useCodeRoyale();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('All');
+  const [selectedTier, setSelectedTier] = useState<string>('All');
   const [selectedTag, setSelectedTag] = useState<string>('All');
   const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Attempted' | 'Unsolved'>('All');
+  const [sortBy, setSortBy] = useState<'default' | 'rating_asc' | 'rating_desc'>('default');
   const [showAddModal, setShowAddModal] = useState(false);
 
   const allTags = useMemo(() => {
@@ -51,11 +54,13 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
   }, [submissions, currentUser, solvedProblemIds]);
 
   const filteredProblems = useMemo(() => {
-    return problems.filter((p) => {
+    const list = problems.filter((p) => {
       const matchesSearch =
         p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.tags.some((t) => t.toLowerCase().includes(searchTerm.toLowerCase()));
       const matchesDiff = selectedDifficulty === 'All' || p.difficulty === selectedDifficulty;
+      const tierName = getBattleTier(p.problemRating).name;
+      const matchesTier = selectedTier === 'All' || tierName === selectedTier;
       const matchesTag = selectedTag === 'All' || p.tags.includes(selectedTag);
       const isSolved = solvedProblemIds.has(p.id);
       const isAttempted = attemptedProblemIds.has(p.id);
@@ -64,9 +69,16 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
         (selectedStatus === 'Solved' && isSolved) ||
         (selectedStatus === 'Attempted' && isAttempted) ||
         (selectedStatus === 'Unsolved' && !isSolved && !isAttempted);
-      return matchesSearch && matchesDiff && matchesTag && matchesStatus;
+      return matchesSearch && matchesDiff && matchesTier && matchesTag && matchesStatus;
     });
-  }, [problems, searchTerm, selectedDifficulty, selectedTag, selectedStatus, solvedProblemIds, attemptedProblemIds]);
+    if (sortBy === 'rating_asc') {
+      return [...list].sort((a, b) => (a.problemRating ?? 1000) - (b.problemRating ?? 1000));
+    }
+    if (sortBy === 'rating_desc') {
+      return [...list].sort((a, b) => (b.problemRating ?? 1000) - (a.problemRating ?? 1000));
+    }
+    return list;
+  }, [problems, searchTerm, selectedDifficulty, selectedTier, selectedTag, selectedStatus, sortBy, solvedProblemIds, attemptedProblemIds]);
 
   const handlePickRandom = () => {
     if (problems.length === 0) return;
@@ -74,10 +86,27 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
     onSelectProblem(random);
   };
 
-  const getDifficultyBadge = (diff: Difficulty) => {
-    if (diff === 'Easy') return <span className="badge-easy">Easy</span>;
-    if (diff === 'Medium') return <span className="badge-medium">Medium</span>;
-    return <span className="badge-hard">Hard</span>;
+  const getBattleBadge = (prob: Problem) => {
+    const tier = getBattleTier(prob.problemRating);
+    return (
+      <span
+        style={{
+          color: tier.color,
+          background: tier.bg,
+          border: `1px solid ${tier.border}`,
+          padding: '2px 9px',
+          borderRadius: '999px',
+          fontSize: '11px',
+          fontWeight: 800,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '5px',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {tier.label} • {prob.problemRating ?? 1000}
+      </span>
+    );
   };
 
   const easyCount = problems.filter((p) => p.difficulty === 'Easy').length;
@@ -267,11 +296,18 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
             <option value="Unsolved">Unsolved</option>
           </select>
 
+          <select value={selectedTier} onChange={(e) => setSelectedTier(e.target.value)} style={{ height: '38px', fontWeight: 600 }}>
+            <option value="All">All Battle Tiers</option>
+            {BATTLE_TIERS.slice().reverse().map((t) => (
+              <option key={t.name} value={t.name}>{t.label} ({t.minRating}+)</option>
+            ))}
+          </select>
+
           <select value={selectedDifficulty} onChange={(e) => setSelectedDifficulty(e.target.value)} style={{ height: '38px', fontWeight: 600 }}>
-            <option value="All">All Difficulties</option>
-            <option value="Easy">Easy</option>
-            <option value="Medium">Medium</option>
-            <option value="Hard">Hard</option>
+            <option value="All">All Levels</option>
+            <option value="Easy">Recruit / Easy</option>
+            <option value="Medium">Elite / Medium</option>
+            <option value="Hard">Apex / Hard</option>
           </select>
 
           <select value={selectedTag} onChange={(e) => setSelectedTag(e.target.value)} style={{ height: '38px', fontWeight: 600, minWidth: '140px' }}>
@@ -279,6 +315,12 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
             {allTags.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
+          </select>
+
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'default' | 'rating_asc' | 'rating_desc')} style={{ height: '38px', fontWeight: 600 }}>
+            <option value="default">Default Order</option>
+            <option value="rating_asc">Rating: Low → High</option>
+            <option value="rating_desc">Rating: High → Low</option>
           </select>
         </div>
       </div>
@@ -310,7 +352,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
               <th style={{ padding: '12px 16px' }}>Title</th>
               <th style={{ padding: '12px 16px', width: '130px' }}>Limits</th>
               <th style={{ padding: '12px 16px', width: '130px' }}>Acceptance</th>
-              <th style={{ padding: '12px 16px', width: '110px' }}>Difficulty</th>
+              <th style={{ padding: '12px 16px', width: '165px' }}>Battle Tier</th>
               <th style={{ padding: '12px 16px', width: '240px' }}>Tags</th>
             </tr>
           </thead>
@@ -375,7 +417,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                     <td style={{ padding: '14px 16px', fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                       {prob.acceptanceRate}%
                     </td>
-                    <td style={{ padding: '14px 16px' }}>{getDifficultyBadge(prob.difficulty)}</td>
+                    <td style={{ padding: '14px 16px' }}>{getBattleBadge(prob)}</td>
                     <td style={{ padding: '14px 16px' }}>
                       <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                         {prob.tags.slice(0, 2).map((tag) => (

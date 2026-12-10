@@ -39,6 +39,11 @@ router.get('/submissions', requireAuth, (req: AuthenticatedRequest, res) => {
     total_test_cases: number;
     error_message: string | null;
     failed_case_index: number | null;
+    time_complexity: string | null;
+    space_complexity: string | null;
+    complexity_explanation: string | null;
+    hybrid_override: number;
+    complexity_engine: string | null;
     submitted_at: string;
   }>;
 
@@ -59,6 +64,11 @@ router.get('/submissions', requireAuth, (req: AuthenticatedRequest, res) => {
       totalTestCases: r.total_test_cases,
       errorMessage: r.error_message || undefined,
       failedCaseIndex: r.failed_case_index,
+      timeComplexity: r.time_complexity || undefined,
+      spaceComplexity: r.space_complexity || undefined,
+      complexityExplanation: r.complexity_explanation || undefined,
+      hybridOverride: !!r.hybrid_override,
+      complexityEngine: r.complexity_engine || undefined,
       submittedAt: r.submitted_at,
     })),
   });

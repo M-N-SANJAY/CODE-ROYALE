@@ -127,6 +127,24 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  autoRateProblem: (payload: {
+    title: string;
+    description: string;
+    tags?: string[];
+    constraints?: string[];
+    problemType?: ProblemType;
+    complexityConstraint?: string;
+  }) =>
+    apiFetch<{
+      rating: number;
+      battleTier: string;
+      difficulty: 'Easy' | 'Medium' | 'Hard';
+      reasoning: string;
+      engine: 'llm' | 'rating-model';
+    }>('/admin/problems/auto-rate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   parseTestCaseFiles: (files: File[]) => {
     const form = new FormData();

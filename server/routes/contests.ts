@@ -410,7 +410,8 @@ router.get('/contests/:id/submissions', requireAuth, (req: AuthenticatedRequest,
     .prepare(
       `SELECT id, problem_id, problem_title, contest_id, user_id, username, language, code,
               verdict, runtime_ms, memory_mb, passed_test_cases, total_test_cases,
-              error_message, failed_case_index, submitted_at
+              error_message, failed_case_index, time_complexity, space_complexity,
+              complexity_explanation, hybrid_override, submitted_at
        FROM submissions
        WHERE contest_id = ?
        ORDER BY submitted_at DESC
@@ -432,6 +433,10 @@ router.get('/contests/:id/submissions', requireAuth, (req: AuthenticatedRequest,
     total_test_cases: number;
     error_message: string | null;
     failed_case_index: number | null;
+    time_complexity: string | null;
+    space_complexity: string | null;
+    complexity_explanation: string | null;
+    hybrid_override: number;
     submitted_at: string;
   }>;
 
@@ -470,6 +475,10 @@ router.get('/contests/:id/submissions', requireAuth, (req: AuthenticatedRequest,
       elapsedMinutes,
       errorMessage: canViewCode ? r.error_message || undefined : undefined,
       failedCaseIndex: r.failed_case_index,
+      timeComplexity: r.time_complexity || undefined,
+      spaceComplexity: r.space_complexity || undefined,
+      complexityExplanation: r.complexity_explanation || undefined,
+      hybridOverride: !!r.hybrid_override,
       submittedAt: r.submitted_at,
     };
   });

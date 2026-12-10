@@ -18,8 +18,17 @@ function runMigrations(db: DatabaseSync) {
   ensureColumn(db, 'problems', 'problem_type', "TEXT NOT NULL DEFAULT 'function'");
   ensureColumn(db, 'problems', 'function_signature_json', 'TEXT');
   ensureColumn(db, 'problems', 'driver_code_json', 'TEXT');
+  ensureColumn(db, 'problems', 'complexity_constraint', 'TEXT DEFAULT NULL');
+  ensureColumn(db, 'problems', 'problem_rating', 'INTEGER NOT NULL DEFAULT 1000');
+  ensureColumn(db, 'problems', 'battle_tier', "TEXT NOT NULL DEFAULT 'RECRUIT'");
 
   ensureColumn(db, 'test_cases', 'match_any_line', 'INTEGER NOT NULL DEFAULT 0');
+
+  ensureColumn(db, 'submissions', 'time_complexity', 'TEXT');
+  ensureColumn(db, 'submissions', 'space_complexity', 'TEXT');
+  ensureColumn(db, 'submissions', 'complexity_explanation', 'TEXT');
+  ensureColumn(db, 'submissions', 'hybrid_override', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'submissions', 'complexity_engine', 'TEXT');
 
   ensureColumn(db, 'contests', 'penalty_minutes', 'INTEGER NOT NULL DEFAULT 5');
   ensureColumn(db, 'contests', 'allow_partial_scoring', 'INTEGER NOT NULL DEFAULT 0');
@@ -165,6 +174,9 @@ export function getDb(): DatabaseSync {
       problem_type TEXT NOT NULL DEFAULT 'function',
       function_signature_json TEXT,
       driver_code_json TEXT,
+      complexity_constraint TEXT DEFAULT NULL,
+      problem_rating INTEGER NOT NULL DEFAULT 1000,
+      battle_tier TEXT NOT NULL DEFAULT 'RECRUIT',
       created_by TEXT,
       created_at TEXT NOT NULL
     );
@@ -240,6 +252,11 @@ export function getDb(): DatabaseSync {
       total_test_cases INTEGER NOT NULL,
       error_message TEXT,
       failed_case_index INTEGER,
+      time_complexity TEXT,
+      space_complexity TEXT,
+      complexity_explanation TEXT,
+      hybrid_override INTEGER NOT NULL DEFAULT 0,
+      complexity_engine TEXT,
       submitted_at TEXT NOT NULL,
       FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

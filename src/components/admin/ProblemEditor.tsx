@@ -7,6 +7,7 @@ import {
   Play,
   ArrowLeft,
   AlertCircle,
+  Sparkles,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { api } from '../../services/api';
@@ -20,6 +21,7 @@ import {
   ProblemType,
   TestCase,
 } from '../../types';
+import { getBattleTier } from '../../utils/battleTiers';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { VerdictBadge } from '../VerdictBadge';
 import {
@@ -61,6 +63,10 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
   const [tagsText, setTagsText] = useState('Array, Hash Table');
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
   const [memoryLimitMb, setMemoryLimitMb] = useState(256);
+  const [complexityConstraint, setComplexityConstraint] = useState('');
+  const [problemRating, setProblemRating] = useState<number>(1000);
+  const [autoRatingReason, setAutoRatingReason] = useState('');
+  const [autoRatingBusy, setAutoRatingBusy] = useState(false);
 
   const [problemType, setProblemType] = useState<ProblemType>('function');
   const [functionSignature, setFunctionSignature] = useState<FunctionSignature>(
@@ -117,6 +123,8 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         setTagsText(p.tags.join(', '));
         setTimeLimitMs(p.timeLimitMs || 2000);
         setMemoryLimitMb(p.memoryLimitMb || 256);
+        setComplexityConstraint(p.complexityConstraint || '');
+        setProblemRating(p.problemRating ?? 1000);
         setProblemType(p.problemType || 'function');
         if (p.functionSignature) {
           setFunctionSignature(p.functionSignature);
@@ -164,6 +172,27 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
     }
   };
 
+  const handleAutoRate = async () => {
+    setAutoRatingBusy(true);
+    try {
+      const res = await api.autoRateProblem({
+        title,
+        description,
+        tags: tagsText.split(',').map((t) => t.trim()).filter(Boolean),
+        constraints: constraintsText.split('\n').map((c) => c.trim()).filter(Boolean),
+        problemType,
+        complexityConstraint: complexityConstraint.trim() || undefined,
+      });
+      setProblemRating(res.rating);
+      setDifficulty(res.difficulty);
+      setAutoRatingReason(`${res.battleTier} (${res.rating}) — ${res.reasoning}`);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setAutoRatingBusy(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -185,6 +214,9 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         tags: tagsText.split(',').map((t) => t.trim()).filter(Boolean),
         timeLimitMs: Number(timeLimitMs) || 2000,
         memoryLimitMb: Number(memoryLimitMb) || 256,
+        complexityConstraint: complexityConstraint.trim() || undefined,
+        problemRating: Number(problemRating) || 1000,
+        battleTier: getBattleTier(problemRating).name,
         problemType,
         functionSignature: problemType === 'stdio' ? null : functionSignature,
         description,
@@ -379,6 +411,74 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
               onChange={(e) => setMemoryLimitMb(Number(e.target.value))}
               style={{ width: '100%' }}
             />
+          </div>
+        </div>
+
+        {/* Hybrid Complexity Constraint & Intelligent Battle Rating */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '14px', background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+          <div>
+            <label style={{ fontSize: '11px', color: 'var(--accent-purple)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+              COMPLEXITY THRESHOLD (OPTIONAL HYBRID JUDGE RULE)
+            </label>
+            <input
+              type="text"
+              value={complexityConstraint}
+              onChange={(e) => setComplexityConstraint(e.target.value)}
+              placeholder='e.g. lesser than O(n^2) or <= O(n log n)'
+              style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
+            />
+            <div style={{ display: 'flex', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
+              {['< O(n^2)', '<= O(n log n)', '<= O(n)', '< O(n)'].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setComplexityConstraint(preset)}
+                  className="btn-secondary"
+                  style={{ padding: '2px 7px', fontSize: '10.5px', fontFamily: 'var(--font-mono)' }}
+                >
+                  {preset}
+                </button>
+              ))}
+              {complexityConstraint && (
+                <button
+                  type="button"
+                  onClick={() => setComplexityConstraint('')}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '10.5px', cursor: 'pointer' }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+              BATTLE ROYALE PROBLEM RATING ({getBattleTier(problemRating).label})
+            </label>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <input
+                type="number"
+                min={800}
+                max={3500}
+                step={50}
+                value={problemRating}
+                onChange={(e) => setProblemRating(Number(e.target.value))}
+                style={{ width: '110px', fontWeight: 800, fontFamily: 'var(--font-mono)' }}
+              />
+              <button
+                type="button"
+                onClick={handleAutoRate}
+                disabled={autoRatingBusy}
+                className="btn-secondary"
+                style={{ fontSize: '11.5px', padding: '6px 10px', borderColor: 'var(--accent-amber-border)', color: 'var(--accent-amber)' }}
+              >
+                <Sparkles size={13} />
+                {autoRatingBusy ? 'Rating...' : 'Auto-Rate'}
+              </button>
+            </div>
+            {autoRatingReason && (
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '5px' }}>{autoRatingReason}</div>
+            )}
           </div>
         </div>
 

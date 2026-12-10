@@ -43,6 +43,7 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { OutputDiff } from './OutputDiff';
 import { VerdictBadge, getVerdictMeta } from './VerdictBadge';
 import { requestContestFullscreen } from '../services/antiCheatEngine';
+import { getBattleTier } from '../utils/battleTiers';
 import {
   formatBinaryTreeInput,
   formatLinkedListInput,
@@ -551,9 +552,27 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   };
 
   const getDifficultyBadge = (diff: Difficulty) => {
-    if (diff === 'Easy') return <span className="badge-easy">Easy</span>;
-    if (diff === 'Medium') return <span className="badge-medium">Medium</span>;
-    return <span className="badge-hard">Hard</span>;
+    const tier = getBattleTier(problem.problemRating);
+    return (
+      <span
+        title={`${tier.name} Tier (Base ${diff})`}
+        style={{
+          color: tier.color,
+          background: tier.bg,
+          border: `1px solid ${tier.border}`,
+          padding: '2px 9px',
+          borderRadius: '999px',
+          fontSize: '11px',
+          fontWeight: 800,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '4px',
+          letterSpacing: '0.3px',
+        }}
+      >
+        {tier.label} • {problem.problemRating ?? 1000}
+      </span>
+    );
   };
 
   const getStructureBadge = () => {
@@ -917,8 +936,15 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                           fontSize: '12px',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', fontWeight: 800, marginBottom: '4px', fontSize: '11px', textTransform: 'uppercase' }}>
-                          <Sparkles size={12} /> Hidden I/O Driver Active • Complete Only This Function
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase' }}>
+                            <Sparkles size={12} /> Hidden I/O Driver Active • Complete Only This Function
+                          </span>
+                          {problem.complexityConstraint && (
+                            <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--accent-purple)', fontWeight: 700 }}>
+                              Target: {problem.complexityConstraint}
+                            </span>
+                          )}
                         </div>
                         <code style={{ fontFamily: 'var(--font-mono)', fontSize: '12.5px', color: 'var(--text-primary)' }}>
                           {sig.functionName}({sig.params.map((p) => `${p.name}: ${p.type}`).join(', ')}) → {sig.returnType}
@@ -1098,11 +1124,21 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             }}
                           >
                             <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
                                 <VerdictBadge verdict={sub.verdict} size="sm" />
                                 <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                                   {sub.passedTestCases}/{sub.totalTestCases} passed
                                 </span>
+                                {sub.timeComplexity && (
+                                  <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', padding: '1px 6px', borderRadius: '5px', background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)', color: 'var(--accent-amber)' }}>
+                                    {sub.timeComplexity} / {sub.spaceComplexity || 'O(1)'}
+                                  </span>
+                                )}
+                                {sub.hybridOverride && (
+                                  <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--verdict-ac)' }}>
+                                    HYBRID PASS
+                                  </span>
+                                )}
                               </div>
                               <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                                 {new Date(sub.submittedAt).toLocaleString()} • {sub.language.toUpperCase()} • {sub.runtimeMs} ms
