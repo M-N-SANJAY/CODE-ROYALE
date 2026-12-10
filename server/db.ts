@@ -36,6 +36,63 @@ function runMigrations(db: DatabaseSync) {
   ensureColumn(db, 'contests', 'ratings_finalized', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'contests', 'allowed_languages_json', `TEXT NOT NULL DEFAULT '["javascript","python","java","cpp"]'`);
 
+  ensureColumn(db, 'campaign_sectors', 'tier', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn(db, 'campaign_sectors', 'track', "TEXT NOT NULL DEFAULT 'FOUNDATION'");
+  ensureColumn(db, 'campaign_sectors', 'agent_name', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'campaign_sectors', 'agent_rank', "TEXT NOT NULL DEFAULT 'AGENT'");
+  ensureColumn(db, 'campaign_sectors', 'case_file_json', "TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'campaign_sectors', 'arsenal_required_count', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'campaign_sectors', 'is_standalone', 'INTEGER NOT NULL DEFAULT 0');
+
+  const missionsNullableMig = 'v5_campaign_missions_nullable';
+  const hasMissionsMig = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(missionsNullableMig);
+  if (!hasMissionsMig) {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    try {
+      db.exec(`
+        CREATE TABLE campaign_missions_v5 (
+          id TEXT PRIMARY KEY,
+          sector_id TEXT NOT NULL,
+          problem_id TEXT,
+          order_index INTEGER NOT NULL,
+          mission_type TEXT NOT NULL DEFAULT 'main',
+          codename TEXT NOT NULL,
+          story_hook TEXT NOT NULL,
+          xp_reward INTEGER NOT NULL DEFAULT 100,
+          required_sectors_json TEXT NOT NULL DEFAULT '[]',
+          is_boss_hidden INTEGER NOT NULL DEFAULT 0,
+          planned_title TEXT,
+          planned_tags_json TEXT NOT NULL DEFAULT '[]',
+          planned_rating INTEGER NOT NULL DEFAULT 1200,
+          UNIQUE(sector_id, codename),
+          FOREIGN KEY (sector_id) REFERENCES campaign_sectors(id) ON DELETE CASCADE,
+          FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE SET NULL
+        );
+
+        INSERT OR IGNORE INTO campaign_missions_v5 (
+          id, sector_id, problem_id, order_index, mission_type, codename, story_hook, xp_reward
+        )
+        SELECT id, sector_id, problem_id, order_index, mission_type, codename, story_hook, xp_reward
+        FROM campaign_missions;
+
+        DROP TABLE campaign_missions;
+        ALTER TABLE campaign_missions_v5 RENAME TO campaign_missions;
+      `);
+      db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+        missionsNullableMig,
+        new Date().toISOString()
+      );
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON;');
+    }
+  }
+
+  ensureColumn(db, 'campaign_missions', 'required_sectors_json', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'campaign_missions', 'is_boss_hidden', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'campaign_missions', 'planned_title', 'TEXT');
+  ensureColumn(db, 'campaign_missions', 'planned_tags_json', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'campaign_missions', 'planned_rating', 'INTEGER NOT NULL DEFAULT 1200');
+
   const migrationId = 'v2_clean_demos_nullify_ratings_leetcode_upgrade';
   const already = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationId);
   if (!already) {
