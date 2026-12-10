@@ -961,7 +961,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   gap: '4px',
                 }}
               >
-                <FolderKanban size={13} /> Case File
+                <FolderKanban size={13} />
+                <span>Case File</span>
+                <span className="cr-live-dot" style={{ width: '5px', height: '5px' }} />
               </button>
             </div>
           )}
@@ -1031,6 +1033,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               </button>
               {showListMenu && (
                 <div
+                  className="cr-dropdown-enter"
                   style={{
                     position: 'absolute',
                     top: 'calc(100% + 6px)',
@@ -2007,6 +2010,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               overflow: 'hidden',
             }}
           >
+            {(isRunning || isSubmitting) && <div className="cr-exec-bar" />}
             {/* Console Tabs Header */}
             <div
               style={{

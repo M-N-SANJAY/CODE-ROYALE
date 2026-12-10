@@ -25,16 +25,36 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
   useEffect(() => {
     if (isAccepted) {
       try {
+        const colors = ['#fbbf24', '#10b981', '#38bdf8', '#a855f7'];
         confetti({
-          particleCount: 70,
-          spread: 65,
-          origin: { y: 0.6 },
+          particleCount: 55,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0.16, y: 0.65 },
+          colors,
         });
+        confetti({
+          particleCount: 55,
+          angle: 120,
+          spread: 55,
+          origin: { x: 0.84, y: 0.65 },
+          colors,
+        });
+        if (campaignNav?.isBoss || campaignNav?.sectorJustConquered) {
+          setTimeout(() => {
+            confetti({
+              particleCount: 85,
+              spread: 90,
+              origin: { x: 0.5, y: 0.52 },
+              colors: ['#fbbf24', '#f59e0b', '#10b981'],
+            });
+          }, 260);
+        }
       } catch {
         // ignore
       }
     }
-  }, [isAccepted, result]);
+  }, [isAccepted, result, campaignNav?.isBoss, campaignNav?.sectorJustConquered]);
 
   if (!result) return null;
 
@@ -49,6 +69,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
 
   return (
     <div
+      className="cr-modal-backdrop"
       style={{
         position: 'fixed',
         inset: 0,
@@ -62,6 +83,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
       }}
     >
       <div
+        className={`cr-modal-panel ${isAccepted ? 'cr-victory-pulse' : 'cr-verdict-shake'}`}
         style={{
           background: 'var(--bg-secondary)',
           border: `1px solid ${meta.border}`,
@@ -121,6 +143,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '10.5px', fontWeight: 900, letterSpacing: '0.08em', color: meta.color, marginBottom: '4px' }}>
+              <span className="cr-live-dot" />
               <Radio size={13} />
               <span>COMMS // {dispatch.callsign} — {dispatch.headline}</span>
             </div>
@@ -156,12 +179,12 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
 
             <div style={{ width: '180px', height: '8px', background: 'var(--bg-elevated)', borderRadius: '999px', overflow: 'hidden' }}>
               <div
+                className="cr-xp-bar-fill"
                 style={{
                   width: `${progressPct}%`,
                   height: '100%',
                   background: meta.color,
                   borderRadius: '999px',
-                  transition: 'width 0.3s ease',
                 }}
               />
             </div>
