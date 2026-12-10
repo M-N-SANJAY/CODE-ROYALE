@@ -14,7 +14,9 @@ import { CampaignSector } from '../types';
 interface AgentCaseFileModalProps {
   sector: CampaignSector | null;
   pendingMission?: { title: string; codename: string } | null;
+  nextPlayableMission?: { title: string; codename: string } | null;
   onConfirmDeploy?: () => void;
+  onLaunchNextMission?: () => void;
   onClose: () => void;
   onJumpToSector?: (sectorId: string) => void;
 }
@@ -22,7 +24,9 @@ interface AgentCaseFileModalProps {
 export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
   sector,
   pendingMission,
+  nextPlayableMission,
   onConfirmDeploy,
+  onLaunchNextMission,
   onClose,
   onJumpToSector,
 }) => {
@@ -408,6 +412,15 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                 </button>
                 <button type="button" onClick={onConfirmDeploy} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
                   Acknowledge Dossier &amp; Launch Mission →
+                </button>
+              </>
+            ) : nextPlayableMission && onLaunchNextMission ? (
+              <>
+                <button type="button" onClick={onClose} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '12.5px' }}>
+                  Acknowledge Briefing
+                </button>
+                <button type="button" onClick={onLaunchNextMission} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
+                  Deploy: {nextPlayableMission.codename} →
                 </button>
               </>
             ) : (

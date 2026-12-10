@@ -233,7 +233,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     }
   };
 
-  const sectors = campaign?.sectors || [];
+  const sectors = useMemo(() => campaign?.sectors || [], [campaign?.sectors]);
   const summary = campaign?.summary;
 
   const sectorMap = useMemo(() => {
@@ -306,6 +306,15 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     );
     return problems.filter((p) => !attachedIds.has(p.id));
   }, [problems, selectedSector]);
+
+  const selectedSectorNextPlayable = useMemo(() => {
+    const targetSector = caseFileSector || selectedSector;
+    if (!targetSector) return null;
+    const playable = targetSector.missions.filter(
+      (m) => m.isPlayable && !m.isRedacted && !m.missionLocked
+    );
+    return playable.find((m) => m.status !== 'solved') || playable[0] || null;
+  }, [caseFileSector, selectedSector]);
 
   const isAdmin = currentUser.role === 'admin' || currentUser.role === 'owner';
 
@@ -1085,6 +1094,48 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 Next <ChevronRight size={13} />
               </button>
             </div>
+
+            {selectedSector && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingDeployMission(null);
+                  markSectorBriefed(selectedSector.id);
+                  setCaseFileSector(selectedSector);
+                }}
+                className="btn-primary"
+                style={{
+                  padding: '5px 12px',
+                  fontSize: '11.5px',
+                  boxShadow: !briefedSectors.has(selectedSector.id)
+                    ? '0 0 18px rgba(245, 158, 11, 0.48)'
+                    : undefined,
+                }}
+              >
+                <FileText size={13} />
+                Open Case File
+                {!briefedSectors.has(selectedSector.id) && (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      marginLeft: '3px',
+                      padding: '1px 6px',
+                      borderRadius: '999px',
+                      background: 'rgba(9, 13, 22, 0.85)',
+                      color: '#fbbf24',
+                      fontSize: '9px',
+                      fontWeight: 900,
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    <span className="cr-live-dot" style={{ width: '5px', height: '5px' }} />
+                    NEW
+                  </span>
+                )}
+              </button>
+            )}
           </div>
 
           {/* Quick-Jump Theater Bar */}
@@ -1650,8 +1701,8 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               borderLeft: `4px solid ${selectedSector.themeColor}`,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
-              <div style={{ flex: '1 1 560px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'stretch', gap: '20px', flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 520px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
                   <span style={{ fontSize: '11.5px', fontWeight: 900, color: selectedSector.themeColor, letterSpacing: '0.08em' }}>
                     {selectedSector.code} • {selectedSector.agentName.toUpperCase()} ({selectedSector.agentRank})
@@ -1687,32 +1738,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 </p>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPendingDeployMission(null);
-                      markSectorBriefed(selectedSector.id);
-                      setCaseFileSector(selectedSector);
-                    }}
-                    className="btn-primary"
-                    style={{
-                      padding: '8px 15px',
-                      fontSize: '12.5px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '7px',
-                    }}
-                  >
-                    <FolderKanban size={15} /> Open Agent Case File Dossier
-                  </button>
-
                   {!selectedSector.isStandalone && (
                     <button
                       type="button"
                       onClick={() => setShowMissionTags((v) => !v)}
                       className="btn-secondary"
                       style={{
-                        padding: '8px 13px',
+                        padding: '7px 13px',
                         fontSize: '12px',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -1750,37 +1782,148 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 </div>
               </div>
 
-              {/* Veteran Bypass Box inside N00 drawer */}
-              {selectedSector.isSkippable && selectedSector.status !== 'conquered' && (
-                <div
-                  style={{
-                    background: 'var(--bg-tertiary)',
-                    border: '1px solid rgba(56, 189, 248, 0.35)',
-                    borderRadius: '10px',
-                    padding: '14px 16px',
-                    maxWidth: '300px',
-                  }}
-                >
-                  <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={13} /> Veteran Bypass Protocol
-                  </div>
-                  <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 10px', lineHeight: 1.5 }}>
-                    {selectedSector.isSkipped
-                      ? 'Bypass engaged—Tier 1 Foundations are unlocked while Bootcamp drills stay open for warmup.'
-                      : 'Already comfortable with syntax, I/O, and loops? Engage bypass to deploy directly to N01 Agent Prime.'}
-                  </p>
-                  <button
-                    type="button"
-                    disabled={togglingSkip}
-                    onClick={() => handleToggleSkip(selectedSector)}
-                    className={selectedSector.isSkipped ? 'btn-secondary' : 'btn-primary'}
-                    style={{ width: '100%', padding: '8px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+              {/* Right Column: Prominent Classified Dossier Preview Card + Veteran Bypass */}
+              <div style={{ flex: '0 1 355px', width: '100%', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {selectedSector.caseFile && (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setPendingDeployMission(null);
+                      markSectorBriefed(selectedSector.id);
+                      setCaseFileSector(selectedSector);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setPendingDeployMission(null);
+                        markSectorBriefed(selectedSector.id);
+                        setCaseFileSector(selectedSector);
+                      }
+                    }}
+                    className="cr-dossier-card cr-scan-overlay"
+                    style={{
+                      padding: '15px 16px',
+                      borderColor: `${selectedSector.themeColor}66`,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                    }}
                   >
-                    {selectedSector.isSkipped ? <RotateCcw size={13} /> : <FastForward size={13} />}
-                    {togglingSkip ? 'Updating...' : selectedSector.isSkipped ? 'Resume Bootcamp' : 'Bypass to Tier 1'}
-                  </button>
-                </div>
-              )}
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '7px', flexWrap: 'wrap' }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', fontWeight: 900, letterSpacing: '0.08em', color: selectedSector.themeColor }}>
+                          {selectedSector.caseFile.dossierCode}
+                        </span>
+                        {!briefedSectors.has(selectedSector.id) ? (
+                          <span className="cr-unread-beacon">
+                            <span className="cr-live-dot" style={{ width: '5px', height: '5px' }} />
+                            UNREAD BRIEFING
+                          </span>
+                        ) : (
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 800,
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              color: 'var(--verdict-ac)',
+                              background: 'var(--verdict-ac-bg)',
+                              border: '1px solid var(--verdict-ac-border)',
+                            }}
+                          >
+                            REVIEWED ✓
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ fontSize: '13.5px', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                        Intel Dossier: {selectedSector.agentName}
+                      </div>
+
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: '12px',
+                          color: 'var(--text-secondary)',
+                          lineHeight: 1.5,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {selectedSector.caseFile.roleSummary}
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                      <div style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-subtle)', borderRadius: '7px', padding: '5px 8px', textAlign: 'center' }}>
+                        <div className="cr-tabular" style={{ fontSize: '13px', fontWeight: 900, color: 'var(--accent-amber)' }}>
+                          {selectedSector.caseFile.powers.length}
+                        </div>
+                        <div style={{ fontSize: '9.5px', fontWeight: 700, color: 'var(--text-muted)' }}>POWERS</div>
+                      </div>
+                      <div style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-subtle)', borderRadius: '7px', padding: '5px 8px', textAlign: 'center' }}>
+                        <div className="cr-tabular" style={{ fontSize: '13px', fontWeight: 900, color: '#38bdf8' }}>
+                          {selectedSector.caseFile.complexityProfile.length}
+                        </div>
+                        <div style={{ fontSize: '9.5px', fontWeight: 700, color: 'var(--text-muted)' }}>PROFILES</div>
+                      </div>
+                      <div style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-subtle)', borderRadius: '7px', padding: '5px 8px', textAlign: 'center' }}>
+                        <div className="cr-tabular" style={{ fontSize: '13px', fontWeight: 900, color: '#f87171' }}>
+                          {selectedSector.caseFile.doctrine.length}
+                        </div>
+                        <div style={{ fontSize: '9.5px', fontWeight: 700, color: 'var(--text-muted)' }}>DOCTRINES</div>
+                      </div>
+                    </div>
+
+                    <div
+                      className="btn-primary"
+                      style={{
+                        width: '100%',
+                        justifyContent: 'center',
+                        padding: '8px 12px',
+                        fontSize: '12px',
+                      }}
+                    >
+                      <FolderKanban size={14} /> OPEN CLASSIFIED CASE FILE →
+                    </div>
+                  </div>
+                )}
+
+                {/* Veteran Bypass Box inside N00 drawer */}
+                {selectedSector.isSkippable && selectedSector.status !== 'conquered' && (
+                  <div
+                    style={{
+                      background: 'var(--bg-tertiary)',
+                      border: '1px solid rgba(56, 189, 248, 0.35)',
+                      borderRadius: '10px',
+                      padding: '13px 15px',
+                    }}
+                  >
+                    <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Sparkles size={13} /> Veteran Bypass Protocol
+                    </div>
+                    <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 10px', lineHeight: 1.5 }}>
+                      {selectedSector.isSkipped
+                        ? 'Bypass engaged—Tier 1 Foundations are unlocked while Bootcamp drills stay open for warmup.'
+                        : 'Already comfortable with syntax, I/O, and loops? Engage bypass to deploy directly to N01 Vanguard Euclid.'}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={togglingSkip}
+                      onClick={() => handleToggleSkip(selectedSector)}
+                      className={selectedSector.isSkipped ? 'btn-secondary' : 'btn-primary'}
+                      style={{ width: '100%', padding: '8px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                    >
+                      {selectedSector.isSkipped ? <RotateCcw size={13} /> : <FastForward size={13} />}
+                      {togglingSkip ? 'Updating...' : selectedSector.isSkipped ? 'Resume Bootcamp' : 'Bypass to Tier 1'}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Mandatory Mid-Campaign Arsenal Gate Alert */}
@@ -2053,8 +2196,21 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
             ? { title: pendingDeployMission.problemTitle, codename: pendingDeployMission.codename }
             : null
         }
+        nextPlayableMission={
+          selectedSectorNextPlayable
+            ? { title: selectedSectorNextPlayable.problemTitle, codename: selectedSectorNextPlayable.codename }
+            : null
+        }
         onConfirmDeploy={async () => {
           const target = pendingDeployMission;
+          if (!target) return;
+          markSectorBriefed(target.sectorId);
+          setPendingDeployMission(null);
+          setCaseFileSector(null);
+          await launchMissionDirectly(target);
+        }}
+        onLaunchNextMission={async () => {
+          const target = selectedSectorNextPlayable;
           if (!target) return;
           markSectorBriefed(target.sectorId);
           setPendingDeployMission(null);
@@ -2070,7 +2226,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
         }}
         onJumpToSector={(id) => {
           setPendingDeployMission(null);
-          setSelectedSectorId(id);
+          selectAndCenterSector(id);
         }}
       />
     </div>
