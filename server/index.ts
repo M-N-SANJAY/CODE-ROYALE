@@ -4,6 +4,7 @@ import { getDb } from './db.ts';
 import { attachUser } from './middleware/auth.ts';
 import adminRouter from './routes/admin.ts';
 import authRouter from './routes/auth.ts';
+import campaignRouter from './routes/campaign.ts';
 import contestsRouter from './routes/contests.ts';
 import executeRouter from './routes/execute.ts';
 import problemsRouter from './routes/problems.ts';
@@ -31,6 +32,7 @@ export function createApp() {
   app.use('/api', contestsRouter);
   app.use('/api', adminRouter);
   app.use('/api', workspaceExtrasRouter);
+  app.use('/api', campaignRouter);
 
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     console.error('[CODE ROYALE API ERROR]', err);

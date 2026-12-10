@@ -1,0 +1,1055 @@
+import { getDb } from './db.ts';
+import { generateStarterBoilerplate } from './executor/codeHarness.ts';
+import { Difficulty, FunctionSignature, ProblemType } from './types.ts';
+import { getBattleTier } from './utils/battleTiers.ts';
+
+interface CampaignSeedProblem {
+  id: string;
+  title: string;
+  slug: string;
+  difficulty: Difficulty;
+  problemRating: number;
+  complexityConstraint: string | null;
+  category: string;
+  tags: string[];
+  timeLimitMs: number;
+  memoryLimitMb: number;
+  problemType: ProblemType;
+  functionSignature: FunctionSignature;
+  description: string;
+  inputFormat: string;
+  outputFormat: string;
+  examples: Array<{ input: string; output: string; explanation?: string }>;
+  constraints: string[];
+  hints: string[];
+  sampleTestCases: Array<{
+    id: string;
+    input: string;
+    expectedOutput: string;
+    explanation?: string;
+    matchAnyLine?: boolean;
+  }>;
+  hiddenTestCases: Array<{
+    id: string;
+    input: string;
+    expectedOutput: string;
+    matchAnyLine?: boolean;
+  }>;
+}
+
+interface CampaignSectorSeed {
+  id: string;
+  code: string;
+  orderIndex: number;
+  title: string;
+  subtitle: string;
+  codename: string;
+  storyBrief: string;
+  topics: string[];
+  prerequisites: string[];
+  isSkippable: boolean;
+  isMandatory: boolean;
+  mapX: number;
+  mapY: number;
+  badgeTitle: string;
+  themeColor: string;
+}
+
+interface CampaignMissionSeed {
+  id: string;
+  sectorId: string;
+  problemId: string;
+  orderIndex: number;
+  missionType: 'main' | 'side_quest' | 'boss';
+  codename: string;
+  storyHook: string;
+  xpReward: number;
+}
+
+const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
+  // SECTOR 0 — BOOTCAMP: ZERO-DAY ORIENTATION (Skippable Basics)
+  {
+    id: 'camp-boot-1',
+    title: 'Bootcamp 01: First Signal (Hello World)',
+    slug: 'bootcamp-first-signal-hello-world',
+    difficulty: 'Easy',
+    problemRating: 800,
+    complexityConstraint: '<= O(1)',
+    category: 'Bootcamp',
+    tags: ['Basics', 'I/O', 'Bootcamp'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'stdio',
+    functionSignature: { functionName: 'solve', params: [], returnType: 'void' },
+    description:
+      'Relay Station Bravo is dark after the Zero-Day blackouts. Before your squad can deploy into contested zones, calibrate your uplink transmitter by printing the exact activation phrase to standard output:\n\n`Hello, Code Royale!`',
+    inputFormat: 'No input is required for this calibration test.',
+    outputFormat: 'Print `Hello, Code Royale!` on a single line (exact spelling and punctuation).',
+    examples: [
+      {
+        input: '',
+        output: 'Hello, Code Royale!',
+        explanation: 'Write the exact greeting phrase to standard output.',
+      },
+    ],
+    constraints: ['Time complexity: O(1)'],
+    hints: [
+      'In JavaScript use console.log("Hello, Code Royale!"); in Python use print("Hello, Code Royale!").',
+    ],
+    sampleTestCases: [
+      {
+        id: 'tc-boot-1-s1',
+        input: '',
+        expectedOutput: 'Hello, Code Royale!',
+        explanation: 'Exact calibration beacon string.',
+      },
+    ],
+    hiddenTestCases: [
+      {
+        id: 'tc-boot-1-h1',
+        input: '',
+        expectedOutput: 'Hello, Code Royale!',
+      },
+    ],
+  },
+  {
+    id: 'camp-boot-2',
+    title: 'Bootcamp 02: Supply Drop Calculator',
+    slug: 'bootcamp-supply-drop-calculator',
+    difficulty: 'Easy',
+    problemRating: 820,
+    complexityConstraint: '<= O(1)',
+    category: 'Bootcamp',
+    tags: ['Basics', 'Arithmetic', 'Variables'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'supplyTotal',
+      params: [
+        { name: 'a', type: 'int' },
+        { name: 'b', type: 'int' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      'Two air-drop crates have landed near Extraction Point Alpha containing `a` and `b` med-kits respectively.\n\nReturn the total number of med-kits `a + b` available to the squad.',
+    inputFormat: 'Two integers `a` and `b` passed directly into `supplyTotal(a, b)`.',
+    outputFormat: 'Return a single integer equal to `a + b`.',
+    examples: [
+      { input: '12\n18', output: '30', explanation: '12 + 18 = 30 med-kits.' },
+      { input: '0\n45', output: '45' },
+    ],
+    constraints: ['-10^6 <= a, b <= 10^6'],
+    hints: ['Simply return a + b.'],
+    sampleTestCases: [
+      { id: 'tc-boot-2-s1', input: '12\n18', expectedOutput: '30' },
+      { id: 'tc-boot-2-s2', input: '0\n45', expectedOutput: '45' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-boot-2-h1', input: '-15\n40', expectedOutput: '25' },
+      { id: 'tc-boot-2-h2', input: '500\n750', expectedOutput: '1250' },
+    ],
+  },
+  {
+    id: 'camp-boot-3',
+    title: 'Bootcamp 03: Threat Level Classifier',
+    slug: 'bootcamp-threat-level-classifier',
+    difficulty: 'Easy',
+    problemRating: 850,
+    complexityConstraint: '<= O(1)',
+    category: 'Bootcamp',
+    tags: ['Basics', 'Conditionals'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'classifyThreat',
+      params: [{ name: 'score', type: 'int' }],
+      returnType: 'string',
+    },
+    description:
+      'Perimeter drones stream a numeric threat index `score`.\n\nClassify the sector threat using branching logic:\n- Return `"LOW"` if `score < 40`\n- Return `"ELEVATED"` if `40 <= score <= 79`\n- Return `"CRITICAL"` if `score >= 80`',
+    inputFormat: 'Single integer `score`.',
+    outputFormat: 'Return `"LOW"`, `"ELEVATED"`, or `"CRITICAL"`.',
+    examples: [
+      { input: '25', output: 'LOW' },
+      { input: '64', output: 'ELEVATED' },
+      { input: '92', output: 'CRITICAL' },
+    ],
+    constraints: ['0 <= score <= 100'],
+    hints: ['Use an if / else if / else ladder checking thresholds 40 and 80.'],
+    sampleTestCases: [
+      { id: 'tc-boot-3-s1', input: '25', expectedOutput: 'LOW' },
+      { id: 'tc-boot-3-s2', input: '64', expectedOutput: 'ELEVATED' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-boot-3-h1', input: '39', expectedOutput: 'LOW' },
+      { id: 'tc-boot-3-h2', input: '40', expectedOutput: 'ELEVATED' },
+      { id: 'tc-boot-3-h3', input: '80', expectedOutput: 'CRITICAL' },
+    ],
+  },
+  {
+    id: 'camp-boot-4',
+    title: 'Bootcamp 04: Beacon Countdown Sum',
+    slug: 'bootcamp-beacon-countdown-sum',
+    difficulty: 'Easy',
+    problemRating: 880,
+    complexityConstraint: '<= O(n)',
+    category: 'Bootcamp',
+    tags: ['Basics', 'Loops', 'Math'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'sumOneToN',
+      params: [{ name: 'n', type: 'int' }],
+      returnType: 'int',
+    },
+    description:
+      'Each extraction pulse emits signal strength equal to its step index `1, 2, ..., n`.\n\nCompute and return the cumulative signal sum `1 + 2 + ... + n`. For `n <= 0`, return `0`.',
+    inputFormat: 'Single integer `n`.',
+    outputFormat: 'Return an integer representing the sum from 1 to `n`.',
+    examples: [
+      { input: '5', output: '15', explanation: '1 + 2 + 3 + 4 + 5 = 15.' },
+      { input: '10', output: '55' },
+    ],
+    constraints: ['0 <= n <= 10^4'],
+    hints: ['Iterate from 1 to n with a loop, or apply n * (n + 1) / 2 in O(1).'],
+    sampleTestCases: [
+      { id: 'tc-boot-4-s1', input: '5', expectedOutput: '15' },
+      { id: 'tc-boot-4-s2', input: '10', expectedOutput: '55' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-boot-4-h1', input: '0', expectedOutput: '0' },
+      { id: 'tc-boot-4-h2', input: '100', expectedOutput: '5050' },
+    ],
+  },
+  {
+    id: 'camp-boot-5',
+    title: 'Bootcamp Side Quest: Radio Mirror Cipher',
+    slug: 'bootcamp-radio-mirror-cipher',
+    difficulty: 'Easy',
+    problemRating: 900,
+    complexityConstraint: '<= O(n)',
+    category: 'Bootcamp',
+    tags: ['Basics', 'Strings', 'Two Pointers'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'reverseCallsign',
+      params: [{ name: 's', type: 'string' }],
+      returnType: 'string',
+    },
+    description:
+      'Recon intercepted an enemy radio `callsign` reversed for obfuscation.\n\nReturn the reversed string `s` to decode the operator callsign.',
+    inputFormat: 'String `s`.',
+    outputFormat: 'Return `s` reversed character by character.',
+    examples: [
+      { input: 'GHOST', output: 'TSOHG' },
+      { input: 'VANGUARD', output: 'DRAUGNAV' },
+    ],
+    constraints: ['1 <= s.length <= 10^4'],
+    hints: ['Build characters from the end toward index 0 or swap mirrored indices.'],
+    sampleTestCases: [
+      { id: 'tc-boot-5-s1', input: 'GHOST', expectedOutput: 'TSOHG' },
+      { id: 'tc-boot-5-s2', input: 'ALPHA', expectedOutput: 'AHPLA' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-boot-5-h1', input: 'CODE_ROYALE', expectedOutput: 'ELAYOR_EDOC' },
+      { id: 'tc-boot-5-h2', input: 'X', expectedOutput: 'X' },
+    ],
+  },
+
+  // SECTOR 1 — CIPHER PRIME: NUMBER THEORY (Mandatory Gatekeeper)
+  {
+    id: 'camp-nt-1',
+    title: 'Sector 1.1: Parity Radar (Modulo 2)',
+    slug: 'nt-parity-radar-mod-2',
+    difficulty: 'Easy',
+    problemRating: 860,
+    complexityConstraint: '<= O(1)',
+    category: 'Number Theory',
+    tags: ['Number Theory', 'Modulo', 'Math'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'checkParity',
+      params: [{ name: 'n', type: 'int' }],
+      returnType: 'string',
+    },
+    description:
+      'Intelligence packets arrive tagged with an encrypted channel ID `n`. Friendly channels transmit on even IDs (`n % 2 == 0`), while hostile decoys transmit on odd IDs.\n\nDetermine whether `n` is `"EVEN"` or `"ODD"` using modulo arithmetic (watch out for negative integers!).',
+    inputFormat: 'Single integer `n`.',
+    outputFormat: 'Return `"EVEN"` or `"ODD"`.',
+    examples: [
+      { input: '42', output: 'EVEN', explanation: '42 % 2 == 0.' },
+      { input: '17', output: 'ODD', explanation: '17 % 2 == 1.' },
+      { input: '-7', output: 'ODD', explanation: '-7 is odd regardless of sign.' },
+    ],
+    constraints: ['-10^9 <= n <= 10^9'],
+    hints: ['Remember in JavaScript/C++/Java, (-7) % 2 can be -1! Check (n % 2 === 0) rather than (n % 2 === 1).'],
+    sampleTestCases: [
+      { id: 'tc-nt-1-s1', input: '42', expectedOutput: 'EVEN' },
+      { id: 'tc-nt-1-s2', input: '17', expectedOutput: 'ODD' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-nt-1-h1', input: '0', expectedOutput: 'EVEN' },
+      { id: 'tc-nt-1-h2', input: '-7', expectedOutput: 'ODD' },
+      { id: 'tc-nt-1-h3', input: '-100', expectedOutput: 'EVEN' },
+    ],
+  },
+  {
+    id: 'camp-nt-2',
+    title: 'Sector 1.2: Last Digit Interceptor',
+    slug: 'nt-last-digit-interceptor',
+    difficulty: 'Easy',
+    problemRating: 900,
+    complexityConstraint: '<= O(1)',
+    category: 'Number Theory',
+    tags: ['Number Theory', 'Digits', 'Modulo'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'lastDigit',
+      params: [{ name: 'n', type: 'int' }],
+      returnType: 'int',
+    },
+    description:
+      'Every convoy manifest is stamped with an integer routing code `n`. The sector routing key hides in the **ones place** (the last decimal digit) of `|n|`.\n\nExtract and return the last non-negative digit of `n`.',
+    inputFormat: 'Single integer `n`.',
+    outputFormat: 'Return an integer in `[0, 9]`.',
+    examples: [
+      { input: '4839', output: '9', explanation: 'The last digit of 4839 is 9.' },
+      { input: '-1204', output: '4', explanation: 'Abs(-1204) % 10 = 4.' },
+    ],
+    constraints: ['-10^9 <= n <= 10^9'],
+    hints: ['Take Math.abs(n) % 10 (or abs(n) % 10 in Python).'],
+    sampleTestCases: [
+      { id: 'tc-nt-2-s1', input: '4839', expectedOutput: '9' },
+      { id: 'tc-nt-2-s2', input: '-1204', expectedOutput: '4' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-nt-2-h1', input: '0', expectedOutput: '0' },
+      { id: 'tc-nt-2-h2', input: '1000', expectedOutput: '0' },
+      { id: 'tc-nt-2-h3', input: '7', expectedOutput: '7' },
+    ],
+  },
+  {
+    id: 'camp-nt-3',
+    title: 'Sector 1.3: Checksum Core (Sum of Digits)',
+    slug: 'nt-checksum-core-sum-of-digits',
+    difficulty: 'Easy',
+    problemRating: 960,
+    complexityConstraint: '<= O(log n)',
+    category: 'Number Theory',
+    tags: ['Number Theory', 'Digits', 'Loops'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'sumOfDigits',
+      params: [{ name: 'n', type: 'int' }],
+      returnType: 'int',
+    },
+    description:
+      'Before detonating or disarming an encrypted warhead relay, verify its telemetry integrity checksum: the sum of every decimal digit of `|n|`.\n\nCompute and return the sum of digits by repeatedly extracting `% 10` and dividing by `10`.',
+    inputFormat: 'Single integer `n`.',
+    outputFormat: 'Return integer sum of digits of `|n|`.',
+    examples: [
+      { input: '9045', output: '18', explanation: '9 + 0 + 4 + 5 = 18.' },
+      { input: '-777', output: '21', explanation: '7 + 7 + 7 = 21.' },
+    ],
+    constraints: ['-10^9 <= n <= 10^9'],
+    hints: ['Loop while x > 0: total += x % 10; x = Math.floor(x / 10). Don’t forget x = Math.abs(n).'],
+    sampleTestCases: [
+      { id: 'tc-nt-3-s1', input: '9045', expectedOutput: '18' },
+      { id: 'tc-nt-3-s2', input: '-777', expectedOutput: '21' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-nt-3-h1', input: '0', expectedOutput: '0' },
+      { id: 'tc-nt-3-h2', input: '123456', expectedOutput: '21' },
+    ],
+  },
+  {
+    id: 'camp-nt-4',
+    title: 'Sector 1.4: Prime Frequency Scanner',
+    slug: 'nt-prime-frequency-scanner',
+    difficulty: 'Medium',
+    problemRating: 1080,
+    complexityConstraint: '< O(n)',
+    category: 'Number Theory',
+    tags: ['Number Theory', 'Primes', 'Sqrt Optimization'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'isPrime',
+      params: [{ name: 'n', type: 'int' }],
+      returnType: 'boolean',
+    },
+    description:
+      'Unjammable stealth frequencies exist only on **prime numbers** (`n >= 2` divisible solely by `1` and itself).\n\nReturn `true` if `n` is prime, and `false` otherwise. Your scanner should run in sub-linear `O(sqrt(n))` time.',
+    inputFormat: 'Single integer `n`.',
+    outputFormat: 'Return boolean `true` or `false`.',
+    examples: [
+      { input: '29', output: 'true', explanation: '29 has no divisors between 2 and sqrt(29).' },
+      { input: '1', output: 'false', explanation: '1 is not prime.' },
+      { input: '51', output: 'false', explanation: '51 = 3 * 17.' },
+    ],
+    constraints: ['-10^5 <= n <= 10^9'],
+    hints: ['Handle n < 2 -> false. Test divisors d from 2 while d * d <= n.'],
+    sampleTestCases: [
+      { id: 'tc-nt-4-s1', input: '29', expectedOutput: 'true' },
+      { id: 'tc-nt-4-s2', input: '51', expectedOutput: 'false' },
+      { id: 'tc-nt-4-s3', input: '1', expectedOutput: 'false' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-nt-4-h1', input: '2', expectedOutput: 'true' },
+      { id: 'tc-nt-4-h2', input: '997', expectedOutput: 'true' },
+      { id: 'tc-nt-4-h3', input: '1001', expectedOutput: 'false' },
+    ],
+  },
+  {
+    id: 'camp-nt-5',
+    title: 'Sector 1 Boss: Frequency Sync (Euclidean GCD)',
+    slug: 'nt-boss-frequency-sync-gcd',
+    difficulty: 'Medium',
+    problemRating: 1180,
+    complexityConstraint: '<= O(log n)',
+    category: 'Number Theory',
+    tags: ['Number Theory', 'GCD', 'Euclidean Algorithm'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'computeGcd',
+      params: [
+        { name: 'a', type: 'int' },
+        { name: 'b', type: 'int' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      'Command Boss **Cipher Warden** locks the gate between Sector 1 and the Linear Front with two oscillating carrier periods `a` and `b`.\n\nHarmonize both channels by computing their **Greatest Common Divisor** `gcd(|a|, |b|)` using Euclid’s algorithm in `O(log(min(a, b)))` time.',
+    inputFormat: 'Two integers `a` and `b`.',
+    outputFormat: 'Return non-negative integer `gcd(|a|, |b|)`.',
+    examples: [
+      { input: '48\n18', output: '6', explanation: 'Greatest common divisor of 48 and 18 is 6.' },
+      { input: '0\n25', output: '25' },
+    ],
+    constraints: ['-10^9 <= a, b <= 10^9'],
+    hints: ['Euclidean algorithm: while (b !== 0) { const t = a % b; a = b; b = t; } return Math.abs(a).'],
+    sampleTestCases: [
+      { id: 'tc-nt-5-s1', input: '48\n18', expectedOutput: '6' },
+      { id: 'tc-nt-5-s2', input: '0\n25', expectedOutput: '25' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-nt-5-h1', input: '1071\n462', expectedOutput: '21' },
+      { id: 'tc-nt-5-h2', input: '17\n31', expectedOutput: '1' },
+    ],
+  },
+  {
+    id: 'camp-nt-6',
+    title: 'Side Quest: Rogue Prime Beacon (Match-Any)',
+    slug: 'nt-side-rogue-prime-beacon',
+    difficulty: 'Easy',
+    problemRating: 1020,
+    complexityConstraint: '<= O(n log log n)',
+    category: 'Number Theory',
+    tags: ['Number Theory', 'Primes', 'Constructive'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'anyPrimeInRange',
+      params: [
+        { name: 'low', type: 'int' },
+        { name: 'high', type: 'int' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      'Spin up an emergency decoy beacon by broadcasting **ANY valid prime number** inside the safe band `[low, high]` inclusive.\n\n**Special Judge (`Match-Any` enabled):** As long as your returned integer is a prime between `low` and `high`, your transmission passes!',
+    inputFormat: 'Two integers `low` and `high` (guaranteed at least one prime exists in `[low, high]`).',
+    outputFormat: 'Return any prime integer `p` such that `low <= p <= high`.',
+    examples: [
+      {
+        input: '10\n20',
+        output: '11',
+        explanation: '11, 13, 17, or 19 are all accepted prime beacons.',
+      },
+    ],
+    constraints: ['1 <= low <= high <= 100'],
+    hints: ['Iterate from low to high and return the first integer passing isPrime(x).'],
+    sampleTestCases: [
+      {
+        id: 'tc-nt-6-s1',
+        input: '10\n20',
+        expectedOutput: '11\n13\n17\n19',
+        explanation: 'Any prime in [10, 20] passes.',
+        matchAnyLine: true,
+      },
+      {
+        id: 'tc-nt-6-s2',
+        input: '1\n10',
+        expectedOutput: '2\n3\n5\n7',
+        explanation: 'Any prime in [1, 10] passes.',
+        matchAnyLine: true,
+      },
+    ],
+    hiddenTestCases: [
+      {
+        id: 'tc-nt-6-h1',
+        input: '20\n30',
+        expectedOutput: '23\n29',
+        matchAnyLine: true,
+      },
+      {
+        id: 'tc-nt-6-h2',
+        input: '90\n100',
+        expectedOutput: '97',
+        matchAnyLine: true,
+      },
+    ],
+  },
+
+  // SECTOR 2 SIDE QUEST — RADAR LOCK (BINARY SEARCH)
+  {
+    id: 'camp-bs-1',
+    title: 'Sector 2 Side Quest: Radar Lock (Binary Search)',
+    slug: 'linear-front-radar-lock-binary-search',
+    difficulty: 'Easy',
+    problemRating: 1150,
+    complexityConstraint: '<= O(log n)',
+    category: 'Binary Search',
+    tags: ['Binary Search', 'Array', 'Divide and Conquer'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'binarySearch',
+      params: [
+        { name: 'nums', type: 'int[]' },
+        { name: 'target', type: 'int' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      'Sorted radar telemetry frequencies `nums` (ascending order) span the entire Linear Front.\n\nLocate `target` in `O(log n)` time and return its `0`-based index, or `-1` if `target` is absent.',
+    inputFormat: 'Sorted integer array `nums` and integer `target`.',
+    outputFormat: 'Return index of `target`, or `-1`.',
+    examples: [
+      { input: '[-1,0,3,5,9,12]\n9', output: '4' },
+      { input: '[-1,0,3,5,9,12]\n2', output: '-1' },
+    ],
+    constraints: ['1 <= nums.length <= 10^4', 'nums is strictly ascending'],
+    hints: ['Maintain lo = 0, hi = nums.length - 1 and narrow half the search space each iteration.'],
+    sampleTestCases: [
+      { id: 'tc-bs-1-s1', input: '[-1,0,3,5,9,12]\n9', expectedOutput: '4' },
+      { id: 'tc-bs-1-s2', input: '[-1,0,3,5,9,12]\n2', expectedOutput: '-1' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-bs-1-h1', input: '[5]\n5', expectedOutput: '0' },
+      { id: 'tc-bs-1-h2', input: '[2,4,6,8,10,12]\n12', expectedOutput: '5' },
+    ],
+  },
+];
+
+const CAMPAIGN_SECTORS: CampaignSectorSeed[] = [
+  {
+    id: 'sec-0',
+    code: 'SECTOR 00',
+    orderIndex: 0,
+    title: 'Bootcamp: Zero-Day Orientation',
+    subtitle: 'Foundations, I/O, Variables, Branches & Loops',
+    codename: 'OP: FIRST SIGNAL',
+    storyBrief:
+      '04:00 ZULU. Satellite relay stations went dark across the perimeter. Complete basic combat-coding drills—standard I/O, variables, conditionals, loops, and string reversal—or activate Veteran Bypass to jump directly into Cipher Prime.',
+    topics: ['Standard I/O', 'Variables', 'Conditionals', 'Loops', 'Strings'],
+    prerequisites: [],
+    isSkippable: true,
+    isMandatory: false,
+    mapX: 8,
+    mapY: 50,
+    badgeTitle: 'Bootcamp Graduate',
+    themeColor: '#38bdf8',
+  },
+  {
+    id: 'sec-1',
+    code: 'SECTOR 01',
+    orderIndex: 1,
+    title: 'Cipher Prime: Number Theory',
+    subtitle: 'Modulo Parity, Digit Extraction, Primes & GCD',
+    codename: 'OP: CIPHER PRIME',
+    storyBrief:
+      'Mandatory Entry Gate. Hostile traffic masks itself behind numeric channel IDs and checksums. Master modulo % 2 parity, decimal digit extraction, prime radar sweeps, and Euclidean GCD to breach the outer firewall.',
+    topics: ['Modulo (% 2)', 'Last Digit & Sum', 'Prime Scanning', 'Euclidean GCD', 'Match-Any Primes'],
+    prerequisites: ['sec-0'],
+    isSkippable: false,
+    isMandatory: true,
+    mapX: 23,
+    mapY: 50,
+    badgeTitle: 'Cipher Breaker',
+    themeColor: '#f59e0b',
+  },
+  {
+    id: 'sec-2',
+    code: 'SECTOR 02',
+    orderIndex: 2,
+    title: 'Linear Front: Core Patterns',
+    subtitle: 'Arrays, Prefix Sum, HashMap, Sorting, 2-Pointers, Sliding Window & Binary Search',
+    codename: 'OP: IRON LINE',
+    storyBrief:
+      'Seven interconnected tactical disciplines guard the main highway. Pair HashMaps with Prefix Sums for instant lookups, lock sorted arrays with Two Pointers and Binary Search, and sweep live streams using Sliding Windows.',
+    topics: ['Arrays', 'HashMap', 'Prefix Sum', 'Sorting', 'Two Pointers', 'Sliding Window', 'Binary Search'],
+    prerequisites: ['sec-1'],
+    isSkippable: false,
+    isMandatory: true,
+    mapX: 40,
+    mapY: 50,
+    badgeTitle: 'Frontline Tactician',
+    themeColor: '#ef4444',
+  },
+  {
+    id: 'sec-3',
+    code: 'SECTOR 03',
+    orderIndex: 3,
+    title: 'Convoy Lines: Linked Lists',
+    subtitle: 'Singly/Doubly Lists, Fast-Slow Pointers & Reversal',
+    codename: 'OP: CHAIN BREAKER',
+    storyBrief:
+      'Supply convoys travel along dynamically linked nodes without contiguous memory indices. Master pointer rewiring, cycle detection, and in-place convoy reversal.',
+    topics: ['Linked Lists', 'Dummy Head', 'Fast & Slow Pointers', 'In-Place Reversal'],
+    prerequisites: ['sec-2'],
+    isSkippable: false,
+    isMandatory: false,
+    mapX: 57,
+    mapY: 22,
+    badgeTitle: 'Convoy Marshal',
+    themeColor: '#a855f7',
+  },
+  {
+    id: 'sec-4',
+    code: 'SECTOR 04',
+    orderIndex: 4,
+    title: 'Ammo Stacks: Stacks, Queues & Heaps',
+    subtitle: 'Monotonic Stack, Deques & Priority Queues',
+    codename: 'OP: LIFO PROTOCOL',
+    storyBrief:
+      'Weapon bays demand LIFO precision and prioritized dispatch. Validate balanced control sequences, maintain monotonic horizons, and schedule high-priority targets using Heaps.',
+    topics: ['Stacks', 'Queues & Deques', 'Monotonic Stack', 'Priority Queues / Heaps'],
+    prerequisites: ['sec-2'],
+    isSkippable: false,
+    isMandatory: false,
+    mapX: 57,
+    mapY: 50,
+    badgeTitle: 'Quartermaster',
+    themeColor: '#f97316',
+  },
+  {
+    id: 'sec-5',
+    code: 'SECTOR 05',
+    orderIndex: 5,
+    title: 'Command Hierarchy: Trees & Tries',
+    subtitle: 'Binary Trees, DFS/BFS, BST, LCA & Prefix Tries',
+    codename: 'OP: ROOT ACCESS',
+    storyBrief:
+      'Infiltrate the Citadel’s hierarchical command relay. Traverse deep recursion paths, synchronize level-by-level breadth sweeps, invert mirror nodes, and index callsigns with Tries.',
+    topics: ['Binary Trees', 'DFS Traversals', 'Level-Order BFS', 'BST & LCA', 'Tries'],
+    prerequisites: ['sec-3', 'sec-4'],
+    isSkippable: false,
+    isMandatory: false,
+    mapX: 73,
+    mapY: 32,
+    badgeTitle: 'Tree Sentinel',
+    themeColor: '#10b981',
+  },
+  {
+    id: 'sec-6',
+    code: 'SECTOR 06',
+    orderIndex: 6,
+    title: 'War Economy: Greedy & Dynamic Programming',
+    subtitle: 'Backtracking, Greedy Choice, Memoization & Tabulation DP',
+    codename: 'OP: ZERO REGRET',
+    storyBrief:
+      'Every ration and missile counts. Turn overlapping subproblems into crystal-clear state transitions—from linear DP and Interval Scheduling to Knapsack and Bitmask states.',
+    topics: ['Recursion & Backtracking', 'Greedy Intervals', '1D / 2D DP', 'Knapsack', 'LCS / LIS'],
+    prerequisites: ['sec-2'],
+    isSkippable: false,
+    isMandatory: false,
+    mapX: 57,
+    mapY: 78,
+    badgeTitle: 'Grand Strategist',
+    themeColor: '#eab308',
+  },
+  {
+    id: 'sec-7',
+    code: 'SECTOR 07',
+    orderIndex: 7,
+    title: 'Signal Network: Graphs & Shortest Paths',
+    subtitle: 'Graph BFS/DFS, Topological Sort, DSU & Dijkstra',
+    codename: 'OP: MESH STRIKE',
+    storyBrief:
+      'Recon Theater Online. Unify fragmented squadrons with Disjoint Set Union, schedule attack DAGs with Topological Sort, and compute minimum-latency routes across hostile terrain.',
+    topics: ['Graph BFS / DFS', 'Topological Sort', 'Disjoint Set Union', 'Dijkstra / Bellman-Ford', 'MST'],
+    prerequisites: ['sec-4', 'sec-5'],
+    isSkippable: false,
+    isMandatory: false,
+    mapX: 84,
+    mapY: 48,
+    badgeTitle: 'Network Ghost',
+    themeColor: '#06b6d4',
+  },
+  {
+    id: 'sec-8',
+    code: 'SECTOR 08',
+    orderIndex: 8,
+    title: 'Omega Citadel: Apex Warfare',
+    subtitle: 'Segment Trees, Fenwick Trees, KMP & Network Flow',
+    codename: 'OP: OMEGA ENDGAME',
+    storyBrief:
+      'The final stronghold. Range queries under fire, Fenwick trees, KMP pattern locks, bitmask state compression, and max-flow extraction await Commander deployment.',
+    topics: ['Segment Trees', 'Fenwick (BIT)', 'KMP / Z-Algo', 'Bitmask DP', 'Max Flow'],
+    prerequisites: ['sec-6', 'sec-7'],
+    isSkippable: false,
+    isMandatory: false,
+    mapX: 93,
+    mapY: 72,
+    badgeTitle: 'Omega Apex',
+    themeColor: '#ec4899',
+  },
+];
+
+const CAMPAIGN_MISSIONS: CampaignMissionSeed[] = [
+  // Sector 0: Bootcamp
+  {
+    id: 'mis-0-1',
+    sectorId: 'sec-0',
+    problemId: 'camp-boot-1',
+    orderIndex: 0,
+    missionType: 'main',
+    codename: 'Uplink Handshake',
+    storyHook: 'Transmit the activation call to bring Relay Station Bravo online.',
+    xpReward: 75,
+  },
+  {
+    id: 'mis-0-2',
+    sectorId: 'sec-0',
+    problemId: 'camp-boot-2',
+    orderIndex: 1,
+    missionType: 'main',
+    codename: 'Crate Tally',
+    storyHook: 'Compute combined medical rations across dual extraction drops.',
+    xpReward: 80,
+  },
+  {
+    id: 'mis-0-3',
+    sectorId: 'sec-0',
+    problemId: 'camp-boot-3',
+    orderIndex: 2,
+    missionType: 'main',
+    codename: 'Watchtower Triage',
+    storyHook: 'Classify sensor threat thresholds before sounding perimeter alarms.',
+    xpReward: 90,
+  },
+  {
+    id: 'mis-0-4',
+    sectorId: 'sec-0',
+    problemId: 'camp-boot-4',
+    orderIndex: 3,
+    missionType: 'boss',
+    codename: 'Pulse Cadence',
+    storyHook: 'Sum escalating beacon harmonics cleanly via iterative loops.',
+    xpReward: 120,
+  },
+  {
+    id: 'mis-0-5',
+    sectorId: 'sec-0',
+    problemId: 'camp-boot-5',
+    orderIndex: 4,
+    missionType: 'side_quest',
+    codename: 'Mirror Scramble',
+    storyHook: 'Optional string drill: un-reverse an intercepted enemy callsign.',
+    xpReward: 100,
+  },
+
+  // Sector 1: Mandatory Number Theory
+  {
+    id: 'mis-1-1',
+    sectorId: 'sec-1',
+    problemId: 'camp-nt-1',
+    orderIndex: 0,
+    missionType: 'main',
+    codename: 'Modulo Sentinel',
+    storyHook: 'Filter hostile odd frequencies from allied even channels with % 2.',
+    xpReward: 100,
+  },
+  {
+    id: 'mis-1-2',
+    sectorId: 'sec-1',
+    problemId: 'camp-nt-2',
+    orderIndex: 1,
+    missionType: 'main',
+    codename: 'Units Extraction',
+    storyHook: 'Strip away trailing decimal noise to recover the routing digit.',
+    xpReward: 110,
+  },
+  {
+    id: 'mis-1-3',
+    sectorId: 'sec-1',
+    problemId: 'camp-nt-3',
+    orderIndex: 2,
+    missionType: 'main',
+    codename: 'Telemetry Digest',
+    storyHook: 'Verify warhead checksum signatures by folding every decimal digit.',
+    xpReward: 125,
+  },
+  {
+    id: 'mis-1-4',
+    sectorId: 'sec-1',
+    problemId: 'camp-nt-4',
+    orderIndex: 3,
+    missionType: 'main',
+    codename: 'Stealth Primes',
+    storyHook: 'Lock onto unjammable prime frequencies using O(sqrt(n)) validation.',
+    xpReward: 150,
+  },
+  {
+    id: 'mis-1-5',
+    sectorId: 'sec-1',
+    problemId: 'camp-nt-5',
+    orderIndex: 4,
+    missionType: 'boss',
+    codename: 'BOSS: Cipher Warden',
+    storyHook: 'Synchronize twin jammed oscillators via Euclid’s GCD algorithm.',
+    xpReward: 220,
+  },
+  {
+    id: 'mis-1-6',
+    sectorId: 'sec-1',
+    problemId: 'camp-nt-6',
+    orderIndex: 5,
+    missionType: 'side_quest',
+    codename: 'Rogue Beacon',
+    storyHook: 'Match-Any Side Op: broadcast ANY valid prime inside the target band.',
+    xpReward: 140,
+  },
+
+  // Sector 2: Linear Front (Arrays, HashMap, Two Pointers, Sliding Window, Binary Search)
+  {
+    id: 'mis-2-1',
+    sectorId: 'sec-2',
+    problemId: 'prob-1',
+    orderIndex: 0,
+    missionType: 'main',
+    codename: 'Target Pair Lock',
+    storyHook: 'HashMap + Complement lookup: locate two energy cells totaling target.',
+    xpReward: 140,
+  },
+  {
+    id: 'mis-2-2',
+    sectorId: 'sec-2',
+    problemId: 'prob-4',
+    orderIndex: 1,
+    missionType: 'main',
+    codename: 'Convoy Merge',
+    storyHook: 'Sorting + Sweep Line: consolidate overlapping air-corridor intervals.',
+    xpReward: 180,
+  },
+  {
+    id: 'mis-2-3',
+    sectorId: 'sec-2',
+    problemId: 'prob-3',
+    orderIndex: 2,
+    missionType: 'main',
+    codename: 'Cache Outpost',
+    storyHook: 'HashMap + Linked Ordering: build an O(1) tactical LRU cache.',
+    xpReward: 220,
+  },
+  {
+    id: 'mis-2-4',
+    sectorId: 'sec-2',
+    problemId: 'camp-bs-1',
+    orderIndex: 3,
+    missionType: 'side_quest',
+    codename: 'Radar Lock',
+    storyHook: 'Divide sorted frequency bands cleanly in O(log n) probes.',
+    xpReward: 150,
+  },
+  {
+    id: 'mis-2-5',
+    sectorId: 'sec-2',
+    problemId: 'prob-6',
+    orderIndex: 4,
+    missionType: 'boss',
+    codename: 'BOSS: Stormwall Containment',
+    storyHook: 'Two Pointers Heavy Siege: trap monsoon floodwaters between barricades.',
+    xpReward: 320,
+  },
+
+  // Sector 3: Linked Lists
+  {
+    id: 'mis-3-1',
+    sectorId: 'sec-3',
+    problemId: 'prob-7',
+    orderIndex: 0,
+    missionType: 'main',
+    codename: 'Convoy U-Turn',
+    storyHook: 'Reverse the supply convoy pointer chain in-place using O(1) memory.',
+    xpReward: 160,
+  },
+
+  // Sector 4: Stacks & Queues
+  {
+    id: 'mis-4-1',
+    sectorId: 'sec-4',
+    problemId: 'prob-2',
+    orderIndex: 0,
+    missionType: 'main',
+    codename: 'Detonator Syntax',
+    storyHook: 'Validate nested arming bracket protocols using a tactical LIFO Stack.',
+    xpReward: 150,
+  },
+
+  // Sector 5: Trees
+  {
+    id: 'mis-5-1',
+    sectorId: 'sec-5',
+    problemId: 'prob-8',
+    orderIndex: 0,
+    missionType: 'main',
+    codename: 'Command Mirror',
+    storyHook: 'Invert the Citadel hierarchy tree cleanly across every relay node.',
+    xpReward: 170,
+  },
+
+  // Sector 6: DP & Greedy
+  {
+    id: 'mis-6-1',
+    sectorId: 'sec-6',
+    problemId: 'prob-5',
+    orderIndex: 0,
+    missionType: 'main',
+    codename: 'Warhead Budget',
+    storyHook: 'Classic 0/1 Knapsack DP optimization under strict payload capacity.',
+    xpReward: 240,
+  },
+];
+
+export function seedWarfareCampaign(): void {
+  const db = getDb();
+  const migrationKey = 'v4_warfare_campaign_seed';
+  const already = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationKey);
+  if (already) return;
+
+  const insertProb = db.prepare(`
+    INSERT OR IGNORE INTO problems (
+      id, title, slug, difficulty, category, tags_json,
+      time_limit_ms, memory_limit_mb, acceptance_rate, likes, dislikes,
+      description, input_format, output_format, examples_json, constraints_json,
+      hints_json, boilerplate_json, problem_type, function_signature_json,
+      complexity_constraint, problem_rating, battle_tier,
+      created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const insertTc = db.prepare(`
+    INSERT OR IGNORE INTO test_cases (
+      id, problem_id, input, expected_output, explanation, is_hidden, match_any_line, order_index
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const now = new Date().toISOString();
+  for (const p of CAMPAIGN_PROBLEMS) {
+    const boilerplate = generateStarterBoilerplate(p.problemType, p.functionSignature);
+    const tier = getBattleTier(p.problemRating).name;
+    insertProb.run(
+      p.id,
+      p.title,
+      p.slug,
+      p.difficulty,
+      p.category,
+      JSON.stringify(p.tags),
+      p.timeLimitMs,
+      p.memoryLimitMb,
+      0,
+      100,
+      0,
+      p.description,
+      p.inputFormat,
+      p.outputFormat,
+      JSON.stringify(p.examples),
+      JSON.stringify(p.constraints),
+      JSON.stringify(p.hints),
+      JSON.stringify(boilerplate),
+      p.problemType,
+      JSON.stringify(p.functionSignature),
+      p.complexityConstraint,
+      p.problemRating,
+      tier,
+      'user-admin-2',
+      now
+    );
+
+    let orderIdx = 0;
+    for (const tc of p.sampleTestCases) {
+      insertTc.run(tc.id, p.id, tc.input, tc.expectedOutput, tc.explanation || null, 0, tc.matchAnyLine ? 1 : 0, orderIdx++);
+    }
+    for (const htc of p.hiddenTestCases) {
+      insertTc.run(htc.id, p.id, htc.input, htc.expectedOutput, null, 1, htc.matchAnyLine ? 1 : 0, orderIdx++);
+    }
+  }
+
+  const insertSector = db.prepare(`
+    INSERT OR IGNORE INTO campaign_sectors (
+      id, code, order_index, title, subtitle, codename, story_brief,
+      topics_json, prerequisites_json, is_skippable, is_mandatory,
+      map_x, map_y, badge_title, theme_color
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  for (const s of CAMPAIGN_SECTORS) {
+    insertSector.run(
+      s.id,
+      s.code,
+      s.orderIndex,
+      s.title,
+      s.subtitle,
+      s.codename,
+      s.storyBrief,
+      JSON.stringify(s.topics),
+      JSON.stringify(s.prerequisites),
+      s.isSkippable ? 1 : 0,
+      s.isMandatory ? 1 : 0,
+      s.mapX,
+      s.mapY,
+      s.badgeTitle,
+      s.themeColor
+    );
+  }
+
+  const insertMission = db.prepare(`
+    INSERT OR IGNORE INTO campaign_missions (
+      id, sector_id, problem_id, order_index, mission_type, codename, story_hook, xp_reward
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  for (const m of CAMPAIGN_MISSIONS) {
+    insertMission.run(
+      m.id,
+      m.sectorId,
+      m.problemId,
+      m.orderIndex,
+      m.missionType,
+      m.codename,
+      m.storyHook,
+      m.xpReward
+    );
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(migrationKey, now);
+}

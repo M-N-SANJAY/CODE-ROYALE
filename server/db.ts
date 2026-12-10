@@ -3,7 +3,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
-const DB_PATH = path.join(DATA_DIR, 'code-royale.db');
+const DB_PATH = process.env.CODE_ROYALE_DB_PATH || path.join(DATA_DIR, 'code-royale.db');
 
 let dbInstance: DatabaseSync | null = null;
 
@@ -120,7 +120,7 @@ function runMigrations(db: DatabaseSync) {
 export function getDb(): DatabaseSync {
   if (dbInstance) return dbInstance;
 
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   const db = new DatabaseSync(DB_PATH);
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec('PRAGMA journal_mode = WAL;');
@@ -348,6 +348,47 @@ export function getDb(): DatabaseSync {
       PRIMARY KEY (list_id, problem_id),
       FOREIGN KEY (list_id) REFERENCES problem_lists(id) ON DELETE CASCADE,
       FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS campaign_sectors (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL,
+      order_index INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      subtitle TEXT NOT NULL,
+      codename TEXT NOT NULL,
+      story_brief TEXT NOT NULL,
+      topics_json TEXT NOT NULL,
+      prerequisites_json TEXT NOT NULL,
+      is_skippable INTEGER NOT NULL DEFAULT 0,
+      is_mandatory INTEGER NOT NULL DEFAULT 0,
+      map_x REAL NOT NULL,
+      map_y REAL NOT NULL,
+      badge_title TEXT NOT NULL,
+      theme_color TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS campaign_missions (
+      id TEXT PRIMARY KEY,
+      sector_id TEXT NOT NULL,
+      problem_id TEXT NOT NULL,
+      order_index INTEGER NOT NULL,
+      mission_type TEXT NOT NULL DEFAULT 'main',
+      codename TEXT NOT NULL,
+      story_hook TEXT NOT NULL,
+      xp_reward INTEGER NOT NULL DEFAULT 100,
+      UNIQUE(sector_id, problem_id),
+      FOREIGN KEY (sector_id) REFERENCES campaign_sectors(id) ON DELETE CASCADE,
+      FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS user_campaign_skips (
+      user_id TEXT NOT NULL,
+      sector_id TEXT NOT NULL,
+      skipped_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, sector_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (sector_id) REFERENCES campaign_sectors(id) ON DELETE CASCADE
     );
   `);
 
