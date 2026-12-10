@@ -1,6 +1,7 @@
 import type {
   AntiCheatEvent,
   BoilerplateCode,
+  CampaignResponse,
   Contest,
   ContestStanding,
   ContestSubmissionItem,
@@ -294,6 +295,32 @@ export const api = {
     }),
   removeProblemFromList: (listId: string, problemId: string) =>
     apiFetch<{ list: ProblemListCollection }>(`/lists/${listId}/problems/${problemId}`, {
+      method: 'DELETE',
+    }),
+
+  // Warfare Campaign
+  getCampaign: () => apiFetch<CampaignResponse>('/campaign'),
+  toggleSectorSkip: (sectorId: string, skip?: boolean) =>
+    apiFetch<{ ok: boolean; skipped: boolean }>(`/campaign/sectors/${sectorId}/skip`, {
+      method: 'POST',
+      body: JSON.stringify(typeof skip === 'boolean' ? { skip } : {}),
+    }),
+  addCampaignMission: (
+    sectorId: string,
+    payload: {
+      problemId: string;
+      missionType: 'main' | 'side_quest' | 'boss';
+      codename?: string;
+      storyHook?: string;
+      xpReward?: number;
+    }
+  ) =>
+    apiFetch<{ mission: unknown }>(`/admin/campaign/sectors/${sectorId}/missions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  removeCampaignMission: (sectorId: string, problemId: string) =>
+    apiFetch<{ ok: boolean }>(`/admin/campaign/sectors/${sectorId}/missions/${problemId}`, {
       method: 'DELETE',
     }),
 };

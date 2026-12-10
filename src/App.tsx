@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { ProblemList } from './components/ProblemList';
 import { ProblemListsPage } from './components/ProblemListsPage';
 import { ProblemWorkspace } from './components/ProblemWorkspace';
+import { WarfareCampaign } from './components/WarfareCampaign';
 import { ContestList } from './components/ContestList';
 import { ContestArena } from './components/ContestArena';
 import { ContestLeaderboard } from './components/ContestLeaderboard';
@@ -77,6 +78,10 @@ const MainApp: React.FC = () => {
 
         {isAuthenticated && currentTab === 'lists' && (
           <ProblemListsPage onSelectProblem={(prob) => handleSelectProblem(prob, 'lists')} />
+        )}
+
+        {isAuthenticated && currentTab === 'warfare' && (
+          <WarfareCampaign onSelectProblem={(prob) => handleSelectProblem(prob, 'warfare')} />
         )}
 
         {isAuthenticated && currentTab === 'problem-workspace' && selectedProblem && (

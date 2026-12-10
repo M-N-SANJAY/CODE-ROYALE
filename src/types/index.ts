@@ -411,3 +411,63 @@ export interface ProblemListCollection {
   createdAt: string;
   updatedAt: string;
 }
+
+export type CampaignMissionType = 'main' | 'side_quest' | 'boss';
+
+export interface CampaignMission {
+  id: string;
+  sectorId: string;
+  problemId: string;
+  problemTitle: string;
+  problemDifficulty: Difficulty;
+  problemRating: number;
+  battleTier: BattleTierName;
+  complexityConstraint?: string | null;
+  orderIndex: number;
+  missionType: CampaignMissionType;
+  codename: string;
+  storyHook: string;
+  xpReward: number;
+  status: 'solved' | 'attempted' | 'unsolved';
+}
+
+export type CampaignSectorStatus = 'locked' | 'unlocked' | 'conquered' | 'skipped' | 'recon';
+
+export interface CampaignSector {
+  id: string;
+  code: string;
+  orderIndex: number;
+  title: string;
+  subtitle: string;
+  codename: string;
+  storyBrief: string;
+  topics: string[];
+  prerequisites: string[];
+  isSkippable: boolean;
+  isMandatory: boolean;
+  isSkipped: boolean;
+  mapX: number;
+  mapY: number;
+  badgeTitle: string;
+  themeColor: string;
+  status: CampaignSectorStatus;
+  mainTotal: number;
+  mainSolved: number;
+  missions: CampaignMission[];
+}
+
+export interface CampaignSummary {
+  totalXp: number;
+  rankTitle: string;
+  nextRankTitle: string | null;
+  nextRankXp: number | null;
+  conqueredSectors: number;
+  totalSectors: number;
+  solvedMissions: number;
+  totalMissions: number;
+}
+
+export interface CampaignResponse {
+  sectors: CampaignSector[];
+  summary: CampaignSummary;
+}

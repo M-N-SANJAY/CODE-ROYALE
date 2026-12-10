@@ -13,6 +13,7 @@ import {
   Sun,
   Moon,
   Bookmark,
+  Crosshair,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { useTheme } from '../context/ThemeContext';
@@ -138,6 +139,29 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             >
               <BookOpen size={15} />
               Problems
+            </button>
+
+            <button
+              onClick={() => setCurrentTab('warfare')}
+              style={{
+                background: currentTab === 'warfare' ? 'var(--bg-tertiary)' : 'transparent',
+                color: currentTab === 'warfare' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                border:
+                  currentTab === 'warfare'
+                    ? '1px solid var(--border-medium)'
+                    : '1px solid transparent',
+                padding: '6px 12px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
+                fontSize: '13px',
+                fontWeight: currentTab === 'warfare' ? 700 : 500,
+              }}
+            >
+              <Crosshair size={15} />
+              Warfare
             </button>
 
             <button
