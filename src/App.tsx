@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Crown } from 'lucide-react';
 import { CodeRoyaleProvider, useCodeRoyale } from './context/CodeRoyaleContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
@@ -56,18 +57,42 @@ const MainApp: React.FC = () => {
   if (isLoading) {
     return (
       <div
+        className="tactical-grid-bg"
         style={{
           minHeight: '100vh',
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
+          gap: '18px',
           backgroundColor: 'var(--bg-app)',
           color: 'var(--text-secondary)',
-          fontWeight: 600,
-          fontSize: '14px',
         }}
       >
-        Initializing CODE ROYALE...
+        <div
+          className="animate-pulse-slow"
+          style={{
+            width: '68px',
+            height: '68px',
+            borderRadius: '18px',
+            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(139, 92, 246, 0.2))',
+            border: '1px solid var(--accent-amber-border)',
+            boxShadow: 'var(--glow-amber)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Crown size={30} color="var(--accent-amber)" strokeWidth={2.4} />
+        </div>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontWeight: 900, fontSize: '15px', letterSpacing: '0.16em', color: 'var(--text-primary)' }}>
+            CODE ROYALE COMMAND
+          </div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--accent-amber)', marginTop: '4px' }}>
+            INITIALIZING ARENA TELEMETRY...
+          </div>
+        </div>
       </div>
     );
   }
@@ -82,15 +107,21 @@ const MainApp: React.FC = () => {
         )}
 
         {isAuthenticated && currentTab === 'problems' && (
-          <ProblemList onSelectProblem={(prob) => handleSelectProblem(prob, 'problems')} />
+          <div key="tab-problems" className="cr-page-enter">
+            <ProblemList onSelectProblem={(prob) => handleSelectProblem(prob, 'problems')} />
+          </div>
         )}
 
         {isAuthenticated && currentTab === 'lists' && (
-          <ProblemListsPage onSelectProblem={(prob) => handleSelectProblem(prob, 'lists')} />
+          <div key="tab-lists" className="cr-page-enter">
+            <ProblemListsPage onSelectProblem={(prob) => handleSelectProblem(prob, 'lists')} />
+          </div>
         )}
 
         {isAuthenticated && currentTab === 'warfare' && (
-          <WarfareCampaign onSelectProblem={(prob, sectorId) => handleSelectProblem(prob, 'warfare', sectorId || null)} />
+          <div key="tab-warfare" className="cr-page-enter">
+            <WarfareCampaign onSelectProblem={(prob, sectorId) => handleSelectProblem(prob, 'warfare', sectorId || null)} />
+          </div>
         )}
 
         {isAuthenticated && currentTab === 'problem-workspace' && selectedProblem && (
@@ -103,14 +134,16 @@ const MainApp: React.FC = () => {
         )}
 
         {isAuthenticated && currentTab === 'contests' && (
-          <ContestList
-            onSelectContest={handleSelectContest}
-            onOpenCreateContest={() => {
-              setAdminStudioAction('create-contest');
-              setCurrentTab('admin-studio');
-            }}
-            onOpenLeaderboard={handleOpenLeaderboard}
-          />
+          <div key="tab-contests" className="cr-page-enter">
+            <ContestList
+              onSelectContest={handleSelectContest}
+              onOpenCreateContest={() => {
+                setAdminStudioAction('create-contest');
+                setCurrentTab('admin-studio');
+              }}
+              onOpenLeaderboard={handleOpenLeaderboard}
+            />
+          </div>
         )}
 
         {isAuthenticated && currentTab === 'contest-arena' && selectedContest && (
@@ -122,29 +155,39 @@ const MainApp: React.FC = () => {
         )}
 
         {isAuthenticated && currentTab === 'rankings' && (
-          <GlobalRankings />
+          <div key="tab-rankings" className="cr-page-enter">
+            <GlobalRankings />
+          </div>
         )}
 
         {isAuthenticated && currentTab === 'leaderboard' && (
-          <ContestLeaderboard
-            contestId={activeLeaderboardContestId || contests[0]?.id}
-            onBack={() => setCurrentTab('contests')}
-          />
+          <div key="tab-leaderboard" className="cr-page-enter">
+            <ContestLeaderboard
+              contestId={activeLeaderboardContestId || contests[0]?.id}
+              onBack={() => setCurrentTab('contests')}
+            />
+          </div>
         )}
 
         {isAuthenticated && currentTab === 'admin-studio' && (
-          <AdminStudio
-            initialAction={adminStudioAction}
-            onActionHandled={() => setAdminStudioAction(null)}
-          />
+          <div key="tab-admin-studio" className="cr-page-enter">
+            <AdminStudio
+              initialAction={adminStudioAction}
+              onActionHandled={() => setAdminStudioAction(null)}
+            />
+          </div>
         )}
 
         {isAuthenticated && currentTab === 'sentinel-hub' && (
-          <AdminProctorHub />
+          <div key="tab-sentinel" className="cr-page-enter">
+            <AdminProctorHub />
+          </div>
         )}
 
         {isAuthenticated && currentTab === 'owner-panel' && (
-          <OwnerSuperPanel />
+          <div key="tab-owner" className="cr-page-enter">
+            <OwnerSuperPanel />
+          </div>
         )}
       </main>
     </div>

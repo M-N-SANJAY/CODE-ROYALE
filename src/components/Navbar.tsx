@@ -67,6 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
           }}
         >
           <div
+            className="cr-card-interactive"
             style={{
               width: '32px',
               height: '32px',
@@ -75,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 2px 10px rgba(245, 158, 11, 0.3)',
+              boxShadow: '0 2px 12px rgba(245, 158, 11, 0.35)',
             }}
           >
             <Crown size={18} color="#090a0f" strokeWidth={2.5} />
@@ -112,6 +113,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
         {isAuthenticated && (
           <nav style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <button
+              className="cr-nav-tab"
+              data-active={currentTab === 'problems' || currentTab === 'problem-workspace'}
               onClick={() => setCurrentTab('problems')}
               style={{
                 background:
@@ -142,6 +145,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             </button>
 
             <button
+              className="cr-nav-tab"
+              data-active={currentTab === 'warfare'}
               onClick={() => setCurrentTab('warfare')}
               style={{
                 background: currentTab === 'warfare' ? 'var(--bg-tertiary)' : 'transparent',
@@ -165,6 +170,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             </button>
 
             <button
+              className="cr-nav-tab"
+              data-active={currentTab === 'lists'}
               onClick={() => setCurrentTab('lists')}
               style={{
                 background: currentTab === 'lists' ? 'var(--bg-tertiary)' : 'transparent',
@@ -188,6 +195,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             </button>
 
             <button
+              className="cr-nav-tab"
+              data-active={currentTab === 'contests' || currentTab === 'contest-arena'}
               onClick={() => setCurrentTab('contests')}
               style={{
                 background:
@@ -225,14 +234,20 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                     fontWeight: 800,
                     padding: '1px 6px',
                     borderRadius: '999px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
                   }}
                 >
+                  <span className="cr-live-dot" />
                   LIVE
                 </span>
               )}
             </button>
 
             <button
+              className="cr-nav-tab"
+              data-active={currentTab === 'rankings'}
               onClick={() => setCurrentTab('rankings')}
               style={{
                 background: currentTab === 'rankings' ? 'var(--bg-tertiary)' : 'transparent',
@@ -256,6 +271,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             </button>
 
             <button
+              className="cr-nav-tab"
+              data-active={currentTab === 'leaderboard'}
               onClick={() => setCurrentTab('leaderboard')}
               style={{
                 background: currentTab === 'leaderboard' ? 'var(--bg-tertiary)' : 'transparent',
@@ -280,6 +297,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
 
             {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
               <button
+                className="cr-nav-tab"
+                data-active={currentTab === 'admin-studio'}
                 onClick={() => setCurrentTab('admin-studio')}
                 style={{
                   background: currentTab === 'admin-studio' ? 'var(--bg-tertiary)' : 'transparent',
@@ -306,6 +325,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
 
             {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
               <button
+                className="cr-nav-tab"
+                data-active={currentTab === 'sentinel-hub'}
                 onClick={() => setCurrentTab('sentinel-hub')}
                 style={{
                   background:
@@ -347,6 +368,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
 
             {currentUser.role === 'owner' && (
               <button
+                className="cr-nav-tab"
+                data-active={currentTab === 'owner-panel'}
                 onClick={() => setCurrentTab('owner-panel')}
                 style={{
                   background:
@@ -442,6 +465,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
 
               {showRoleDropdown && (
                 <div
+                  className="cr-dropdown-enter"
                   style={{
                     position: 'absolute',
                     top: '42px',
@@ -547,6 +571,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
 
               {showUserDropdown && (
                 <div
+                  className="cr-dropdown-enter"
                   style={{
                     position: 'absolute',
                     top: '42px',

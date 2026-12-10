@@ -93,41 +93,76 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
 
   return (
     <div
+      className="tactical-grid-bg"
       style={{
         minHeight: 'calc(100vh - 58px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: '40px 20px',
-        background: 'var(--bg-app)',
+        backgroundColor: 'var(--bg-app)',
+        position: 'relative',
+        overflow: 'hidden',
       }}
     >
+      {/* Ambient spotlights */}
       <div
+        style={{
+          position: 'absolute',
+          width: '440px',
+          height: '440px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(245, 158, 11, 0.14), transparent 70%)',
+          top: '-120px',
+          left: '12%',
+          pointerEvents: 'none',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          width: '400px',
+          height: '400px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.12), transparent 70%)',
+          bottom: '-120px',
+          right: '10%',
+          pointerEvents: 'none',
+        }}
+      />
+
+      <div
+        className="cr-modal-panel"
         style={{
           width: '100%',
           maxWidth: '500px',
-          background: 'var(--bg-secondary)',
+          background: 'var(--bg-glass-strong)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
           border: '1px solid var(--border-medium)',
-          borderRadius: '16px',
+          borderRadius: '18px',
           padding: '32px',
-          boxShadow: 'var(--shadow-lg)',
+          boxShadow: 'var(--shadow-lg), 0 0 40px rgba(245, 158, 11, 0.08)',
+          position: 'relative',
+          zIndex: 1,
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: '26px' }}>
           <div
+            className="cr-float"
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '12px',
+              width: '54px',
+              height: '54px',
+              borderRadius: '14px',
               background: 'linear-gradient(135deg, #f59e0b, #8b5cf6)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              margin: '0 auto 12px',
-              boxShadow: '0 4px 16px rgba(245, 158, 11, 0.3)',
+              margin: '0 auto 14px',
+              boxShadow: '0 8px 24px rgba(245, 158, 11, 0.36)',
             }}
           >
-            <Crown size={26} color="#090a0f" strokeWidth={2.5} />
+            <Crown size={28} color="#090a0f" strokeWidth={2.5} />
           </div>
 
           <h2 style={{ fontSize: '23px', fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
@@ -393,6 +428,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
             <div
+              className="cr-card-interactive"
               onClick={() => handleQuickLogin('owner@coderoyale.dev', 'royale@owner2026')}
               style={{
                 background: 'var(--accent-amber-bg)',
@@ -411,6 +447,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             </div>
 
             <div
+              className="cr-card-interactive"
               onClick={() => handleQuickLogin('admin@coderoyale.dev', 'admin@royale2026')}
               style={{
                 background: 'var(--accent-purple-bg)',
@@ -429,6 +466,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             </div>
 
             <div
+              className="cr-card-interactive"
               onClick={() => handleQuickLogin('alex@gmail.com', 'alex@pass123')}
               style={{
                 background: 'var(--bg-tertiary)',
@@ -447,6 +485,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             </div>
 
             <div
+              className="cr-card-interactive"
               onClick={() => handleQuickLogin('sophia.chen@tech.io', 'sophia@pass123')}
               style={{
                 background: 'var(--bg-tertiary)',
