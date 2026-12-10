@@ -208,13 +208,76 @@ function isTwoPointerInnerWhile(header: string, outerHeader: string, bodySnippet
   return false;
 }
 
+function expandBraceCodeToLines(cleaned: string): string[] {
+  let out = '';
+  let parenDepth = 0;
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (ch === '(') {
+      parenDepth++;
+      out += ch;
+    } else if (ch === ')') {
+      parenDepth = Math.max(0, parenDepth - 1);
+      out += ch;
+      if (parenDepth === 0) {
+        // Check if this closes a `for (...)` or `while (...)` header followed by a braceless body
+        const recent = out.slice(Math.max(0, out.length - 180));
+        if (/\b(?:for|while)\s*\([^()]*\)$/.test(recent)) {
+          let j = i + 1;
+          while (j < cleaned.length && (cleaned[j] === ' ' || cleaned[j] === '\t')) j++;
+          if (cleaned[j] && cleaned[j] !== '{' && cleaned[j] !== '\n') {
+            out += '\n';
+          }
+        }
+      }
+    } else if (parenDepth === 0 && ch === '{') {
+      out += '{\n';
+    } else if (parenDepth === 0 && ch === '}') {
+      out += '\n}\n';
+    } else if (parenDepth === 0 && ch === ';') {
+      out += ';\n';
+    } else {
+      out += ch;
+    }
+  }
+
+  return out
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+}
+
+function extractBraceLoopBody(lines: string[], startLineIdx: number): string {
+  let braceDepth = 0;
+  let seenOpen = false;
+  const collected: string[] = [];
+
+  for (let i = startLineIdx; i < lines.length && collected.length < 40; i++) {
+    const line = lines[i];
+    collected.push(line);
+    for (const ch of line) {
+      if (ch === '{') {
+        braceDepth++;
+        seenOpen = true;
+      } else if (ch === '}') {
+        braceDepth--;
+      }
+    }
+    if (seenOpen && braceDepth <= 0) break;
+    if (!seenOpen && i > startLineIdx) break;
+  }
+
+  return collected.join('\n');
+}
+
 function analyzeBraceLanguages(cleaned: string): {
   maxLinearDepth: number;
   hasLogInLinear: boolean;
   hasSqrt: boolean;
   hasInfiniteLoop: boolean;
 } {
-  const lines = cleaned.split('\n');
+  const lines = expandBraceCodeToLines(cleaned);
   const stack: Array<{ braceDepth: number; kind: 'infinite' | 'log' | 'sqrt' | 'linear'; header: string }> = [];
   let braceDepth = 0;
   let pendingLoop: { kind: 'infinite' | 'log' | 'sqrt' | 'linear'; header: string; lineIdx: number } | null = null;
@@ -222,18 +285,20 @@ function analyzeBraceLanguages(cleaned: string): {
   let maxLinearDepth = 0;
   let hasLogInLinear = false;
   let hasSqrt = false;
-  let hasInfiniteLoop = false;
+  let hasInfiniteLoop =
+    /\bwhile\s*\(\s*(true|1)\s*\)\s*\{\s*\}/i.test(cleaned) ||
+    /\bfor\s*\(\s*;\s*;\s*\)\s*\{\s*\}/.test(cleaned);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
 
     if (/^(for|while)\b/.test(trimmed)) {
-      const lookahead = lines.slice(i, Math.min(lines.length, i + 15)).join('\n');
-      let kind = classifyLoopKind(trimmed, lookahead);
+      const bodySnippet = extractBraceLoopBody(lines, i);
+      let kind = classifyLoopKind(trimmed, bodySnippet);
       if (kind === 'linear' && stack.length > 0) {
         const outer = stack[stack.length - 1];
-        if (isTwoPointerInnerWhile(trimmed, outer.header, lookahead)) {
+        if (isTwoPointerInnerWhile(trimmed, outer.header, bodySnippet)) {
           kind = 'log'; // treat monotonic sliding window pointer as amortized O(1) per outer step
         }
       }
