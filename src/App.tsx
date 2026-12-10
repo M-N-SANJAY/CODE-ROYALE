@@ -19,7 +19,7 @@ import { Problem, Contest } from './types';
 
 const MainApp: React.FC = () => {
   const { isAuthenticated, isLoading, problems, contests, refreshProblems } = useCodeRoyale();
-  const [currentTab, setCurrentTab] = useState<string>('problems');
+  const [currentTab, setCurrentTab] = useState<string>('warfare');
   const [workspaceReturnTab, setWorkspaceReturnTab] = useState<string>('problems');
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
   const [activeCampaignSectorId, setActiveCampaignSectorId] = useState<string | null>(null);
@@ -103,7 +103,7 @@ const MainApp: React.FC = () => {
 
       <main>
         {(!isAuthenticated || currentTab === 'login') && (
-          <LoginPage onSuccess={() => setCurrentTab('problems')} />
+          <LoginPage onSuccess={() => setCurrentTab('warfare')} />
         )}
 
         {isAuthenticated && currentTab === 'problems' && (

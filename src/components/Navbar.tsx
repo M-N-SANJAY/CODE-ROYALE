@@ -80,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
       {/* Left: Brand Logo & Navigation */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '28px' }}>
         <div
-          onClick={() => setCurrentTab('problems')}
+          onClick={() => setCurrentTab('warfare')}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -137,6 +137,31 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
           <nav style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <button
               className="cr-nav-tab"
+              data-active={currentTab === 'warfare'}
+              onClick={() => setCurrentTab('warfare')}
+              style={{
+                background: currentTab === 'warfare' ? 'var(--bg-tertiary)' : 'transparent',
+                color: currentTab === 'warfare' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                border:
+                  currentTab === 'warfare'
+                    ? '1px solid var(--border-medium)'
+                    : '1px solid transparent',
+                padding: '6px 12px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
+                fontSize: '13px',
+                fontWeight: currentTab === 'warfare' ? 700 : 500,
+              }}
+            >
+              <Crosshair size={15} />
+              Warfare
+            </button>
+
+            <button
+              className="cr-nav-tab"
               data-active={currentTab === 'problems' || currentTab === 'problem-workspace'}
               onClick={() => setCurrentTab('problems')}
               style={{
@@ -165,56 +190,6 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             >
               <BookOpen size={15} />
               Problems
-            </button>
-
-            <button
-              className="cr-nav-tab"
-              data-active={currentTab === 'warfare'}
-              onClick={() => setCurrentTab('warfare')}
-              style={{
-                background: currentTab === 'warfare' ? 'var(--bg-tertiary)' : 'transparent',
-                color: currentTab === 'warfare' ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                border:
-                  currentTab === 'warfare'
-                    ? '1px solid var(--border-medium)'
-                    : '1px solid transparent',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '7px',
-                fontSize: '13px',
-                fontWeight: currentTab === 'warfare' ? 700 : 500,
-              }}
-            >
-              <Crosshair size={15} />
-              Warfare
-            </button>
-
-            <button
-              className="cr-nav-tab"
-              data-active={currentTab === 'lists'}
-              onClick={() => setCurrentTab('lists')}
-              style={{
-                background: currentTab === 'lists' ? 'var(--bg-tertiary)' : 'transparent',
-                color: currentTab === 'lists' ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                border:
-                  currentTab === 'lists'
-                    ? '1px solid var(--border-medium)'
-                    : '1px solid transparent',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '7px',
-                fontSize: '13px',
-                fontWeight: currentTab === 'lists' ? 700 : 500,
-              }}
-            >
-              <Bookmark size={15} />
-              Lists
             </button>
 
             <button
@@ -318,33 +293,30 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
               Standings
             </button>
 
-            {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
-              <button
-                className="cr-nav-tab"
-                data-active={currentTab === 'admin-studio'}
-                onClick={() => setCurrentTab('admin-studio')}
-                style={{
-                  background: currentTab === 'admin-studio' ? 'var(--bg-tertiary)' : 'transparent',
-                  color:
-                    currentTab === 'admin-studio' ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                  border:
-                    currentTab === 'admin-studio'
-                      ? '1px solid var(--border-medium)'
-                      : '1px solid transparent',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  fontSize: '13px',
-                  fontWeight: currentTab === 'admin-studio' ? 700 : 500,
-                }}
-              >
-                <Sliders size={15} />
-                Admin Studio
-              </button>
-            )}
+            <button
+              className="cr-nav-tab"
+              data-active={currentTab === 'lists'}
+              onClick={() => setCurrentTab('lists')}
+              style={{
+                background: currentTab === 'lists' ? 'var(--bg-tertiary)' : 'transparent',
+                color: currentTab === 'lists' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                border:
+                  currentTab === 'lists'
+                    ? '1px solid var(--border-medium)'
+                    : '1px solid transparent',
+                padding: '6px 12px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
+                fontSize: '13px',
+                fontWeight: currentTab === 'lists' ? 700 : 500,
+              }}
+            >
+              <Bookmark size={15} />
+              Lists
+            </button>
 
             {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
               <button
@@ -386,6 +358,34 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                     {criticalEventsCount}
                   </span>
                 )}
+              </button>
+            )}
+
+            {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
+              <button
+                className="cr-nav-tab"
+                data-active={currentTab === 'admin-studio'}
+                onClick={() => setCurrentTab('admin-studio')}
+                style={{
+                  background: currentTab === 'admin-studio' ? 'var(--bg-tertiary)' : 'transparent',
+                  color:
+                    currentTab === 'admin-studio' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                  border:
+                    currentTab === 'admin-studio'
+                      ? '1px solid var(--border-medium)'
+                      : '1px solid transparent',
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  fontSize: '13px',
+                  fontWeight: currentTab === 'admin-studio' ? 700 : 500,
+                }}
+              >
+                <Sliders size={15} />
+                Admin Studio
               </button>
             )}
 
