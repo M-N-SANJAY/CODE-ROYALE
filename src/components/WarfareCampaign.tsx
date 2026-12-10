@@ -323,7 +323,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
       return (
         <div
           key={m.id}
-          className="royale-card"
+          className="royale-card cr-scan-overlay"
           style={{
             padding: '16px 18px',
             borderColor: 'rgba(239, 68, 68, 0.45)',
@@ -373,7 +373,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     return (
       <div
         key={m.id}
-        className="royale-card"
+        className="royale-card cr-card-interactive"
         style={{
           padding: '14px 16px',
           display: 'flex',
@@ -633,6 +633,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               </div>
               <div style={{ height: '6px', borderRadius: '999px', background: 'var(--bg-primary)', overflow: 'hidden' }}>
                 <div
+                  className="cr-xp-bar-fill"
                   style={{
                     width: `${xpProgressPct}%`,
                     height: '100%',
@@ -886,7 +887,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               </g>
             ))}
 
-            {/* Prerequisite Supply Lines */}
+            {/* Prerequisite Supply Lines + Animated Flow Beams */}
             {sectors.map((sector) =>
               sector.prerequisites.map((preId) => {
                 const pre = sectorMap.get(preId);
@@ -907,24 +908,35 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   (pre.status === 'conquered' || pre.status === 'skipped') &&
                   (sector.status === 'conquered' || sector.status === 'skipped');
 
+                const lineColor = touchesFocus
+                  ? '#fbbf24'
+                  : isPathCleared
+                    ? '#10b981'
+                    : isPathActive
+                      ? sector.themeColor
+                      : '#334155';
+
                 return (
-                  <path
-                    key={`${preId}->${sector.id}`}
-                    d={d}
-                    fill="none"
-                    stroke={
-                      touchesFocus
-                        ? '#fbbf24'
-                        : isPathCleared
-                          ? '#10b981'
-                          : isPathActive
-                            ? sector.themeColor
-                            : '#334155'
-                    }
-                    strokeWidth={touchesFocus ? 3.5 : isPathActive ? 2.4 : 1.5}
-                    strokeDasharray={isPathActive || touchesFocus ? undefined : '5 5'}
-                    opacity={dimmedByFilter ? 0.12 : touchesFocus ? 0.95 : isPathActive ? 0.72 : 0.35}
-                  />
+                  <g key={`${preId}->${sector.id}`} opacity={dimmedByFilter ? 0.12 : 1}>
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={lineColor}
+                      strokeWidth={touchesFocus ? 3.5 : isPathActive ? 2.4 : 1.5}
+                      strokeDasharray={isPathActive || touchesFocus ? undefined : '5 5'}
+                      opacity={touchesFocus ? 0.92 : isPathActive ? 0.58 : 0.35}
+                    />
+                    {(isPathActive || touchesFocus) && (
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke={lineColor}
+                        strokeWidth={touchesFocus ? 3.5 : 2.5}
+                        className="cr-supply-flow"
+                        opacity={touchesFocus ? 1 : 0.78}
+                      />
+                    )}
+                  </g>
                 );
               })
             )}
@@ -934,9 +946,11 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               const cx = sector.mapX;
               const cy = sector.mapY;
               const isSelected = selectedSector?.id === sector.id;
+              const isHovered = hoveredSectorId === sector.id;
               const isLocked = sector.status === 'locked';
               const isConquered = sector.status === 'conquered';
               const isSkipped = sector.status === 'skipped';
+              const isActiveFront = sector.status === 'unlocked';
               const dimmed = highlightedIds ? !highlightedIds.has(sector.id) : false;
 
               const nodeFill = sector.isStandalone
@@ -964,21 +978,34 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               return (
                 <g
                   key={sector.id}
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: 'pointer', transition: 'opacity 0.2s ease' }}
                   opacity={dimmed ? 0.22 : 1}
                   onMouseEnter={() => setHoveredSectorId(sector.id)}
                   onMouseLeave={() => setHoveredSectorId(null)}
                   onClick={() => setSelectedSectorId(sector.id)}
                 >
-                  {isSelected && (
+                  {!dimmed && (isSelected || isActiveFront) && (
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={35}
+                      r={26}
                       fill="none"
-                      stroke="#fbbf24"
-                      strokeWidth={2.5}
-                      opacity={0.8}
+                      stroke={isSelected ? '#fbbf24' : sector.themeColor}
+                      strokeWidth={1.8}
+                      className="cr-ping-ring"
+                    />
+                  )}
+
+                  {(isSelected || isHovered) && (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={isSelected ? 35 : 32}
+                      fill="none"
+                      stroke={isSelected ? '#fbbf24' : ringStroke}
+                      strokeWidth={isSelected ? 2.5 : 1.8}
+                      strokeDasharray={isSelected ? undefined : '4 3'}
+                      opacity={0.85}
                       filter="url(#wfGlow)"
                     />
                   )}
@@ -1330,7 +1357,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 No operations matching the current filter.
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div key={`${selectedSector.id}-prim`} className="cr-stagger" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {primaryOps.map((m) => renderMissionCard(m))}
               </div>
             )}
@@ -1342,7 +1369,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               <h3 style={{ fontSize: '13.5px', fontWeight: 800, color: '#c084fc', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Bonus Side Operations ({sideQuests.filter((m) => m.status === 'solved').length}/{sideQuests.length})
               </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div key={`${selectedSector.id}-side`} className="cr-stagger" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {sideQuests.map((m) => renderMissionCard(m))}
               </div>
             </div>
@@ -1354,7 +1381,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               <h3 style={{ fontSize: '13.5px', fontWeight: 800, color: '#a855f7', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '7px' }}>
                 <Link2 size={14} /> Cross-Agent Joint Operations ({jointOps.filter((m) => m.status === 'solved').length}/{jointOps.length})
               </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div key={`${selectedSector.id}-joint`} className="cr-stagger" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {jointOps.map((m) => renderMissionCard(m))}
               </div>
             </div>

@@ -31,6 +31,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
 
   return (
     <div
+      className="cr-modal-backdrop"
       style={{
         position: 'fixed',
         inset: 0,
@@ -45,6 +46,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
       onClick={onClose}
     >
       <div
+        className="cr-modal-panel"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -61,6 +63,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
       >
         {/* Top Classified Header */}
         <div
+          className="cr-scan-overlay"
           style={{
             padding: '18px 24px',
             borderBottom: '1px solid var(--border-subtle)',
@@ -129,20 +132,42 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: 'var(--bg-tertiary)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '8px',
-              padding: '7px',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-            }}
-          >
-            <X size={18} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+            <span
+              className="cr-stamp"
+              style={{
+                fontSize: '10px',
+                fontWeight: 900,
+                letterSpacing: '0.12em',
+                padding: '4px 10px',
+                borderRadius: '5px',
+                border: `2px solid ${sector.status === 'conquered' ? '#10b981' : '#f59e0b'}`,
+                color: sector.status === 'conquered' ? '#34d399' : '#fbbf24',
+                background: sector.status === 'conquered' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+                userSelect: 'none',
+              }}
+            >
+              {sector.status === 'conquered'
+                ? 'AGENT RECRUITED'
+                : pendingMission
+                  ? 'PRE-OP BRIEFING'
+                  : 'EYES ONLY // TOP SECRET'}
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                background: 'var(--bg-tertiary)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '8px',
+                padding: '7px',
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+              }}
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -189,10 +214,11 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
             <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--accent-amber)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Zap size={14} /> AGENT POWERS &amp; TACTICAL ADVANTAGES
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
+            <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
               {cf.powers.map((pw, idx) => (
                 <div
                   key={idx}
+                  className="cr-card-interactive"
                   style={{
                     background: 'var(--bg-tertiary)',
                     border: '1px solid var(--border-subtle)',
