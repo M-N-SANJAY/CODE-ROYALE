@@ -5,6 +5,7 @@ import {
   ContestStanding,
   PlagiarismReport,
   Problem,
+  ProblemListCollection,
   RatingChangeItem,
   Role,
   Submission,
@@ -40,6 +41,7 @@ interface CodeRoyaleContextType {
   plagiarismReports: PlagiarismReport[];
   auditLogs: SystemAuditLog[];
   standingsMap: Record<string, ContestStanding[]>;
+  problemLists: ProblemListCollection[];
   activeContestId: string | null;
   setActiveContestId: (id: string | null) => void;
 
@@ -48,7 +50,13 @@ interface CodeRoyaleContextType {
   refreshProblems: () => Promise<void>;
   refreshContests: () => Promise<void>;
   refreshSubmissions: () => Promise<void>;
+  refreshProblemLists: () => Promise<void>;
   fetchStandings: (contestId: string) => Promise<ContestStanding[]>;
+
+  // Personal Lists
+  createProblemList: (name: string, description?: string) => Promise<ProblemListCollection>;
+  deleteProblemList: (id: string) => Promise<void>;
+  toggleProblemInList: (listId: string, problemId: string) => Promise<void>;
 
   // Auth actions
   login: (identifier: string, password: string) => Promise<{ success: boolean; message: string; user?: User }>;
@@ -108,20 +116,23 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [plagiarismReports, setPlagiarismReports] = useState<PlagiarismReport[]>([]);
   const [auditLogs, setAuditLogs] = useState<SystemAuditLog[]>([]);
   const [standingsMap, setStandingsMap] = useState<Record<string, ContestStanding[]>>({});
+  const [problemLists, setProblemLists] = useState<ProblemListCollection[]>([]);
   const [activeContestId, setActiveContestId] = useState<string | null>(null);
 
   const loadRoleScopedData = useCallback(async (user: User) => {
-    const [probsRes, contestsRes, subsRes, demoUsersRes] = await Promise.all([
+    const [probsRes, contestsRes, subsRes, demoUsersRes, listsRes] = await Promise.all([
       api.getProblems(),
       api.getContests(),
       api.getSubmissions().catch(() => ({ submissions: [] })),
       api.getDemoUsers().catch(() => ({ users: [] })),
+      api.getProblemLists().catch(() => ({ lists: [] })),
     ]);
 
     setProblems(probsRes.problems);
     setContests(contestsRes.contests);
     setSubmissions(subsRes.submissions);
     setUsers(demoUsersRes.users);
+    setProblemLists(listsRes.lists);
 
     if (user.role === 'admin' || user.role === 'owner') {
       const [evtRes, plagRes, usersRes] = await Promise.all([
@@ -214,6 +225,32 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (meRes?.user) setCurrentUser(meRes.user);
     await refreshProblems();
   }, [isAuthenticated, refreshProblems]);
+
+  const refreshProblemLists = useCallback(async () => {
+    if (!isAuthenticated) return;
+    const res = await api.getProblemLists().catch(() => ({ lists: [] }));
+    setProblemLists(res.lists);
+  }, [isAuthenticated]);
+
+  const createProblemList = async (name: string, description?: string) => {
+    const res = await api.createProblemList({ name, description });
+    await refreshProblemLists();
+    return res.list;
+  };
+
+  const deleteProblemList = async (id: string) => {
+    await api.deleteProblemList(id);
+    setProblemLists((prev) => prev.filter((l) => l.id !== id));
+  };
+
+  const toggleProblemInList = async (listId: string, problemId: string) => {
+    const target = problemLists.find((l) => l.id === listId);
+    const exists = target?.problemIds.includes(problemId);
+    const res = exists
+      ? await api.removeProblemFromList(listId, problemId)
+      : await api.addProblemToList(listId, problemId);
+    setProblemLists((prev) => prev.map((l) => (l.id === listId ? res.list : l)));
+  };
 
   const fetchStandings = useCallback(async (contestId: string): Promise<ContestStanding[]> => {
     const res = await api.getContestStandings(contestId);
@@ -431,13 +468,18 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         plagiarismReports,
         auditLogs,
         standingsMap,
+        problemLists,
         activeContestId,
         setActiveContestId,
         refreshAll,
         refreshProblems,
         refreshContests,
         refreshSubmissions,
+        refreshProblemLists,
         fetchStandings,
+        createProblemList,
+        deleteProblemList,
+        toggleProblemInList,
         login,
         register,
         logout,

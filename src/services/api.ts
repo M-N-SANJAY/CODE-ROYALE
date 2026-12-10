@@ -9,6 +9,9 @@ import type {
   Language,
   PlagiarismReport,
   Problem,
+  ProblemListCollection,
+  ProblemNote,
+  ProblemNoteSummary,
   ProblemType,
   RankedUser,
   RatingChangeItem,
@@ -259,5 +262,38 @@ export const api = {
     apiFetch<{ ok: boolean }>(`/admin/proctor/plagiarism/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    }),
+
+  // Personal Notes & Custom Lists
+  getProblemNote: (problemId: string) =>
+    apiFetch<{ note: ProblemNote }>(`/problems/${problemId}/note`),
+  saveProblemNote: (problemId: string, content: string) =>
+    apiFetch<{ note: ProblemNote }>(`/problems/${problemId}/note`, {
+      method: 'PUT',
+      body: JSON.stringify({ content }),
+    }),
+  getAllNotes: () => apiFetch<{ notes: ProblemNoteSummary[] }>('/notes'),
+
+  getProblemLists: () => apiFetch<{ lists: ProblemListCollection[] }>('/lists'),
+  createProblemList: (payload: { name: string; description?: string }) =>
+    apiFetch<{ list: ProblemListCollection }>('/lists', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateProblemList: (id: string, payload: { name?: string; description?: string }) =>
+    apiFetch<{ list: ProblemListCollection }>(`/lists/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteProblemList: (id: string) =>
+    apiFetch<{ ok: boolean }>(`/lists/${id}`, { method: 'DELETE' }),
+  addProblemToList: (listId: string, problemId: string) =>
+    apiFetch<{ list: ProblemListCollection }>(`/lists/${listId}/problems`, {
+      method: 'POST',
+      body: JSON.stringify({ problemId }),
+    }),
+  removeProblemFromList: (listId: string, problemId: string) =>
+    apiFetch<{ list: ProblemListCollection }>(`/lists/${listId}/problems/${problemId}`, {
+      method: 'DELETE',
     }),
 };

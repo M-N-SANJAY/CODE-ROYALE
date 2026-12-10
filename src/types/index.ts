@@ -385,3 +385,29 @@ export interface SystemAuditLog {
   details: string;
   timestamp: string;
 }
+
+export interface ProblemNote {
+  problemId: string;
+  content: string;
+  updatedAt: string | null;
+}
+
+export interface ProblemNoteSummary {
+  problemId: string;
+  problemTitle: string;
+  difficulty: Difficulty;
+  problemRating: number;
+  battleTier: BattleTierName;
+  content: string;
+  updatedAt: string;
+}
+
+export interface ProblemListCollection {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  problemIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}

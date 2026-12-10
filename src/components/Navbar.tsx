@@ -12,6 +12,7 @@ import {
   LogOut,
   Sun,
   Moon,
+  Bookmark,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { useTheme } from '../context/ThemeContext';
@@ -137,6 +138,29 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             >
               <BookOpen size={15} />
               Problems
+            </button>
+
+            <button
+              onClick={() => setCurrentTab('lists')}
+              style={{
+                background: currentTab === 'lists' ? 'var(--bg-tertiary)' : 'transparent',
+                color: currentTab === 'lists' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                border:
+                  currentTab === 'lists'
+                    ? '1px solid var(--border-medium)'
+                    : '1px solid transparent',
+                padding: '6px 12px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
+                fontSize: '13px',
+                fontWeight: currentTab === 'lists' ? 700 : 500,
+              }}
+            >
+              <Bookmark size={15} />
+              Lists
             </button>
 
             <button

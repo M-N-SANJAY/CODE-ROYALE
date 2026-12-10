@@ -28,10 +28,15 @@ import {
   ListOrdered,
   WrapText,
   Sparkles,
+  Bookmark,
+  StickyNote,
+  Eye,
+  Edit3,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { useTheme } from '../context/ThemeContext';
 import { Problem, Language, TestCase, Difficulty, RuntimeStatusResponse } from '../types';
+import { api } from '../services/api';
 import {
   runSampleCode,
   submitSolutionCode,
@@ -180,7 +185,16 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   contestId,
   onSubmitted,
 }) => {
-  const { currentUser, refreshSubmissions, logAntiCheatEvent, contests, submissions } = useCodeRoyale();
+  const {
+    currentUser,
+    refreshSubmissions,
+    logAntiCheatEvent,
+    contests,
+    submissions,
+    problemLists,
+    toggleProblemInList,
+    createProblemList,
+  } = useCodeRoyale();
   const { theme } = useTheme();
 
   const contest = contestId ? contests.find((c) => c.id === contestId) : null;
@@ -227,8 +241,79 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const [draggingAxis, setDraggingAxis] = useState<'h' | 'v' | null>(null);
 
   // Tabs
-  const [leftTab, setLeftTab] = useState<'description' | 'submissions'>('description');
+  const [leftTab, setLeftTab] = useState<'description' | 'submissions' | 'notes'>('description');
   const [consoleTab, setConsoleTab] = useState<'testcase' | 'result'>('testcase');
+
+  // Personal Revision Notes & Custom Lists state
+  const [noteContent, setNoteContent] = useState('');
+  const [notePreview, setNotePreview] = useState(false);
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteSavedAt, setNoteSavedAt] = useState<string | null>(null);
+  const [noteLoadedForId, setNoteLoadedForId] = useState<string | null>(null);
+  const [showListMenu, setShowListMenu] = useState(false);
+  const [quickNewListName, setQuickNewListName] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setNoteLoadedForId(null);
+    setNoteSavedAt(null);
+    if (!currentUser) {
+      setNoteContent('');
+      setNoteLoadedForId(problem.id);
+      return;
+    }
+    api
+      .getProblemNote(problem.id)
+      .then((res) => {
+        if (!active) return;
+        setNoteContent(res.note?.content || '');
+        setNoteSavedAt(res.note?.updatedAt || null);
+        setNoteLoadedForId(problem.id);
+      })
+      .catch(() => {
+        if (!active) return;
+        setNoteContent('');
+        setNoteLoadedForId(problem.id);
+      });
+    return () => {
+      active = false;
+    };
+  }, [problem.id, currentUser?.id]);
+
+  const handleSaveNote = async (contentOverride?: string) => {
+    if (!currentUser) return;
+    setNoteSaving(true);
+    try {
+      const saved = await api.saveProblemNote(problem.id, contentOverride ?? noteContent);
+      setNoteSavedAt(saved.note?.updatedAt || new Date().toISOString());
+    } catch {
+      // Silent fallback; user can retry with Save button
+    } finally {
+      setNoteSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!currentUser || noteLoadedForId !== problem.id) return;
+    const timer = setTimeout(() => {
+      api
+        .saveProblemNote(problem.id, noteContent)
+        .then((saved) => setNoteSavedAt(saved.note?.updatedAt || new Date().toISOString()))
+        .catch(() => {});
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [noteContent, problem.id, currentUser?.id, noteLoadedForId]);
+
+  const handleQuickCreateList = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = quickNewListName.trim();
+    if (!title) return;
+    const created = await createProblemList(title);
+    await toggleProblemInList(created.id, problem.id);
+    setQuickNewListName('');
+  };
+
+  const problemInAnyList = problemLists.some((l) => l.problemIds.includes(problem.id));
 
   // Testcases & Quick Converters
   const [customTestCases, setCustomTestCases] = useState<TestCase[]>(problem.sampleTestCases);
@@ -732,6 +817,114 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
         {/* Center/Right Run & Submit Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {currentUser && (
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => setShowListMenu((prev) => !prev)}
+                className="btn-secondary"
+                style={{
+                  padding: '6px 10px',
+                  fontSize: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  borderColor: problemInAnyList ? 'var(--accent-gold)' : 'var(--border-subtle)',
+                  color: problemInAnyList ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                }}
+                title="Save problem to a custom list"
+              >
+                <Bookmark size={13} fill={problemInAnyList ? 'currentColor' : 'none'} />
+                Save to List
+              </button>
+              {showListMenu && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    width: '250px',
+                    background: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: '10px',
+                    padding: '10px',
+                    zIndex: 60,
+                    boxShadow: '0 12px 30px rgba(0,0,0,0.45)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)' }}>YOUR PROBLEM LISTS</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowListMenu(false)}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px' }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '170px', overflowY: 'auto', marginBottom: '8px' }}>
+                    {problemLists.length === 0 ? (
+                      <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', padding: '6px 2px' }}>No lists yet. Create one below.</div>
+                    ) : (
+                      problemLists.map((list) => {
+                        const checked = list.problemIds.includes(problem.id);
+                        return (
+                          <button
+                            key={list.id}
+                            type="button"
+                            onClick={() => toggleProblemInList(list.id, problem.id)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '6px 8px',
+                              borderRadius: '6px',
+                              border: '1px solid',
+                              borderColor: checked ? 'rgba(245, 158, 11, 0.35)' : 'transparent',
+                              background: checked ? 'rgba(245, 158, 11, 0.1)' : 'var(--bg-tertiary)',
+                              color: 'var(--text-primary)',
+                              fontSize: '12px',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                            }}
+                          >
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</span>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: checked ? 'var(--accent-gold)' : 'var(--text-muted)' }}>
+                              {checked ? '✓' : '+'}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                  <form onSubmit={handleQuickCreateList} style={{ display: 'flex', gap: '6px' }}>
+                    <input
+                      type="text"
+                      value={quickNewListName}
+                      onChange={(e) => setQuickNewListName(e.target.value)}
+                      placeholder="New list title..."
+                      style={{
+                        flex: 1,
+                        fontSize: '11.5px',
+                        padding: '5px 8px',
+                        borderRadius: '6px',
+                        border: '1px solid var(--border-subtle)',
+                        background: 'var(--bg-primary)',
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      className="btn-primary"
+                      style={{ padding: '5px 8px', fontSize: '11.5px', display: 'flex', alignItems: 'center', gap: '3px' }}
+                    >
+                      <Plus size={12} /> Add
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+          )}
           {isContestMode && !isFullscreen && (
             <button
               onClick={requestContestFullscreen}
@@ -873,6 +1066,25 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 >
                   <History size={13} color="var(--accent-purple)" />
                   Submissions ({problemSubmissions.length})
+                </button>
+                <button
+                  onClick={() => setLeftTab('notes')}
+                  style={{
+                    background: leftTab === 'notes' ? 'var(--bg-secondary)' : 'transparent',
+                    color: leftTab === 'notes' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    border: leftTab === 'notes' ? '1px solid var(--border-subtle)' : '1px solid transparent',
+                    padding: '5px 12px',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <StickyNote size={13} color="var(--accent-gold)" />
+                  Notes {noteContent.trim() ? '•' : ''}
                 </button>
               </div>
 
@@ -1098,7 +1310,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       </div>
                     )}
                   </div>
-                ) : (
+                ) : leftTab === 'submissions' ? (
                   <div>
                     <h2 style={{ fontSize: '16px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
                       Your Submission History
@@ -1163,6 +1375,107 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                           </div>
                         ))}
                       </div>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <div>
+                        <h3 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                          Personal Revision Notes
+                        </h3>
+                        <p style={{ fontSize: '11.5px', color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                          {currentUser
+                            ? noteSaving
+                              ? 'Saving note...'
+                              : noteSavedAt
+                                ? `Saved at ${new Date(noteSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                : 'Auto-saved privately to your account'
+                            : 'Sign in to save personal notes'}
+                        </p>
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNoteContent((prev) =>
+                              prev.trim()
+                                ? prev
+                                : `## Approach & Intuition\n- \n\n## Edge Cases\n- \n\n## Complexity\n- Time: O()\n- Space: O()\n`
+                            )
+                          }
+                          className="btn-secondary"
+                          style={{ padding: '4px 9px', fontSize: '11.5px' }}
+                        >
+                          Insert Template
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNotePreview((p) => !p)}
+                          className="btn-secondary"
+                          style={{ padding: '4px 9px', fontSize: '11.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                        >
+                          {notePreview ? <Edit3 size={12} /> : <Eye size={12} />}
+                          {notePreview ? 'Edit' : 'Preview'}
+                        </button>
+                        {currentUser && (
+                          <button
+                            type="button"
+                            onClick={() => handleSaveNote()}
+                            className="btn-primary"
+                            disabled={noteSaving}
+                            style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                          >
+                            {noteSaving ? 'Saving...' : 'Save'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {notePreview ? (
+                      <div
+                        style={{
+                          flex: 1,
+                          minHeight: '300px',
+                          padding: '14px',
+                          borderRadius: '8px',
+                          background: 'var(--bg-tertiary)',
+                          border: '1px solid var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                          fontSize: '13.5px',
+                          lineHeight: 1.65,
+                          whiteSpace: 'pre-wrap',
+                          overflowY: 'auto',
+                        }}
+                      >
+                        {noteContent.trim() || 'Nothing written yet. Switch to Edit mode to jot down key ideas and pitfalls.'}
+                      </div>
+                    ) : (
+                      <textarea
+                        value={noteContent}
+                        onChange={(e) => setNoteContent(e.target.value)}
+                        disabled={!currentUser}
+                        placeholder={
+                          currentUser
+                            ? 'Write key observations, recurrence relations, edge cases, or mistakes to remember for revision...'
+                            : 'Sign in to write revision notes for this problem.'
+                        }
+                        style={{
+                          flex: 1,
+                          minHeight: '320px',
+                          width: '100%',
+                          resize: 'vertical',
+                          padding: '12px 14px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--border-subtle)',
+                          background: 'var(--bg-tertiary)',
+                          color: 'var(--text-primary)',
+                          fontFamily: "'JetBrains Mono', monospace",
+                          fontSize: '12.5px',
+                          lineHeight: 1.6,
+                          outline: 'none',
+                        }}
+                      />
                     )}
                   </div>
                 )}

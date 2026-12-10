@@ -3,6 +3,7 @@ import { CodeRoyaleProvider, useCodeRoyale } from './context/CodeRoyaleContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { ProblemList } from './components/ProblemList';
+import { ProblemListsPage } from './components/ProblemListsPage';
 import { ProblemWorkspace } from './components/ProblemWorkspace';
 import { ContestList } from './components/ContestList';
 import { ContestArena } from './components/ContestArena';
@@ -17,6 +18,7 @@ import { Problem, Contest } from './types';
 const MainApp: React.FC = () => {
   const { isAuthenticated, isLoading, problems, contests } = useCodeRoyale();
   const [currentTab, setCurrentTab] = useState<string>('problems');
+  const [workspaceReturnTab, setWorkspaceReturnTab] = useState<string>('problems');
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
   const [selectedContestId, setSelectedContestId] = useState<string | null>(null);
   const [activeLeaderboardContestId, setActiveLeaderboardContestId] = useState<string>('');
@@ -25,8 +27,9 @@ const MainApp: React.FC = () => {
   const selectedProblem = problems.find((p) => p.id === selectedProblemId) || null;
   const selectedContest = contests.find((c) => c.id === selectedContestId) || null;
 
-  const handleSelectProblem = (problem: Problem) => {
+  const handleSelectProblem = (problem: Problem, returnTab: string = 'problems') => {
     setSelectedProblemId(problem.id);
+    setWorkspaceReturnTab(returnTab);
     setCurrentTab('problem-workspace');
   };
 
@@ -69,13 +72,17 @@ const MainApp: React.FC = () => {
         )}
 
         {isAuthenticated && currentTab === 'problems' && (
-          <ProblemList onSelectProblem={handleSelectProblem} />
+          <ProblemList onSelectProblem={(prob) => handleSelectProblem(prob, 'problems')} />
+        )}
+
+        {isAuthenticated && currentTab === 'lists' && (
+          <ProblemListsPage onSelectProblem={(prob) => handleSelectProblem(prob, 'lists')} />
         )}
 
         {isAuthenticated && currentTab === 'problem-workspace' && selectedProblem && (
           <ProblemWorkspace
             problem={selectedProblem}
-            onBack={() => setCurrentTab('problems')}
+            onBack={() => setCurrentTab(workspaceReturnTab || 'problems')}
           />
         )}
 

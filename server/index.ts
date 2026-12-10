@@ -7,6 +7,7 @@ import authRouter from './routes/auth.ts';
 import contestsRouter from './routes/contests.ts';
 import executeRouter from './routes/execute.ts';
 import problemsRouter from './routes/problems.ts';
+import workspaceExtrasRouter from './routes/workspaceExtras.ts';
 import { seedDatabaseIfEmpty } from './seed.ts';
 
 const PORT = Number(process.env.PORT) || 4000;
@@ -29,6 +30,7 @@ export function createApp() {
   app.use('/api', executeRouter);
   app.use('/api', contestsRouter);
   app.use('/api', adminRouter);
+  app.use('/api', workspaceExtrasRouter);
 
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     console.error('[CODE ROYALE API ERROR]', err);

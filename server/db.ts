@@ -319,6 +319,36 @@ export function getDb(): DatabaseSync {
       id TEXT PRIMARY KEY,
       applied_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS problem_notes (
+      user_id TEXT NOT NULL,
+      problem_id TEXT NOT NULL,
+      content TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, problem_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS problem_lists (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS problem_list_items (
+      list_id TEXT NOT NULL,
+      problem_id TEXT NOT NULL,
+      added_at TEXT NOT NULL,
+      order_index INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (list_id, problem_id),
+      FOREIGN KEY (list_id) REFERENCES problem_lists(id) ON DELETE CASCADE,
+      FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE CASCADE
+    );
   `);
 
   runMigrations(db);

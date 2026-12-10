@@ -10,6 +10,7 @@ import {
   BarChart3,
   Clock,
   Target,
+  Bookmark,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { Problem } from '../types';
@@ -22,7 +23,7 @@ interface ProblemListProps {
 }
 
 export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => {
-  const { problems, submissions, currentUser, contests } = useCodeRoyale();
+  const { problems, submissions, currentUser, contests, problemLists, toggleProblemInList, createProblemList } = useCodeRoyale();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('All');
   const [selectedTier, setSelectedTier] = useState<string>('All');
@@ -30,6 +31,8 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
   const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Attempted' | 'Unsolved'>('All');
   const [sortBy, setSortBy] = useState<'default' | 'rating_asc' | 'rating_desc'>('default');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [bookmarkProbId, setBookmarkProbId] = useState<string | null>(null);
+  const [quickListName, setQuickListName] = useState('');
 
   const allTags = useMemo(() => {
     const set = new Set<string>();
@@ -354,12 +357,13 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
               <th style={{ padding: '12px 16px', width: '130px' }}>Acceptance</th>
               <th style={{ padding: '12px 16px', width: '165px' }}>Battle Tier</th>
               <th style={{ padding: '12px 16px', width: '240px' }}>Tags</th>
+              <th style={{ padding: '12px 16px', width: '76px', textAlign: 'center' }}>Lists</th>
             </tr>
           </thead>
           <tbody>
             {filteredProblems.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ padding: '44px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <td colSpan={7} style={{ padding: '44px', textAlign: 'center', color: 'var(--text-muted)' }}>
                   No problems match your current filters.
                 </td>
               </tr>
@@ -440,6 +444,140 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>+{prob.tags.length - 2}</span>
                         )}
                       </div>
+                    </td>
+                    <td
+                      style={{ padding: '14px 16px', textAlign: 'center', position: 'relative' }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {(() => {
+                        const savedCount = problemLists.filter((l) => l.problemIds.includes(prob.id)).length;
+                        const isOpen = bookmarkProbId === prob.id;
+                        return (
+                          <div style={{ position: 'relative', display: 'inline-block' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBookmarkProbId(isOpen ? null : prob.id);
+                                setQuickListName('');
+                              }}
+                              title={savedCount > 0 ? `In ${savedCount} list(s)` : 'Save to custom list'}
+                              style={{
+                                background: savedCount > 0 ? 'rgba(245, 158, 11, 0.12)' : 'transparent',
+                                border: '1px solid',
+                                borderColor: savedCount > 0 ? 'rgba(245, 158, 11, 0.35)' : 'var(--border-subtle)',
+                                borderRadius: '7px',
+                                padding: '5px 8px',
+                                cursor: 'pointer',
+                                color: savedCount > 0 ? 'var(--accent-amber)' : 'var(--text-muted)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                              }}
+                            >
+                              <Bookmark size={13} fill={savedCount > 0 ? 'currentColor' : 'none'} />
+                              {savedCount > 0 && <span>{savedCount}</span>}
+                            </button>
+                            {isOpen && (
+                              <div
+                                style={{
+                                  position: 'absolute',
+                                  right: 0,
+                                  top: 'calc(100% + 6px)',
+                                  width: '235px',
+                                  background: 'var(--bg-secondary)',
+                                  border: '1px solid var(--border-medium)',
+                                  borderRadius: '10px',
+                                  padding: '10px',
+                                  zIndex: 80,
+                                  boxShadow: '0 12px 28px rgba(0,0,0,0.45)',
+                                  textAlign: 'left',
+                                }}
+                              >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                  <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                    SAVE TO LIST
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setBookmarkProbId(null)}
+                                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px' }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '150px', overflowY: 'auto', marginBottom: '8px' }}>
+                                  {problemLists.length === 0 ? (
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', padding: '4px 0' }}>
+                                      No lists yet. Create one below.
+                                    </div>
+                                  ) : (
+                                    problemLists.map((list) => {
+                                      const checked = list.problemIds.includes(prob.id);
+                                      return (
+                                        <button
+                                          key={list.id}
+                                          type="button"
+                                          onClick={() => toggleProblemInList(list.id, prob.id)}
+                                          style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            padding: '5px 8px',
+                                            borderRadius: '6px',
+                                            border: '1px solid',
+                                            borderColor: checked ? 'rgba(245, 158, 11, 0.35)' : 'transparent',
+                                            background: checked ? 'rgba(245, 158, 11, 0.1)' : 'var(--bg-tertiary)',
+                                            color: 'var(--text-primary)',
+                                            fontSize: '12px',
+                                            cursor: 'pointer',
+                                          }}
+                                        >
+                                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</span>
+                                          <span style={{ fontWeight: 700, color: checked ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                                            {checked ? '✓' : '+'}
+                                          </span>
+                                        </button>
+                                      );
+                                    })
+                                  )}
+                                </div>
+                                <form
+                                  onSubmit={async (e) => {
+                                    e.preventDefault();
+                                    const title = quickListName.trim();
+                                    if (!title) return;
+                                    const created = await createProblemList(title);
+                                    await toggleProblemInList(created.id, prob.id);
+                                    setQuickListName('');
+                                  }}
+                                  style={{ display: 'flex', gap: '5px' }}
+                                >
+                                  <input
+                                    type="text"
+                                    value={quickListName}
+                                    onChange={(e) => setQuickListName(e.target.value)}
+                                    placeholder="New list..."
+                                    style={{
+                                      flex: 1,
+                                      fontSize: '11.5px',
+                                      padding: '4px 7px',
+                                      borderRadius: '6px',
+                                      border: '1px solid var(--border-subtle)',
+                                      background: 'var(--bg-primary)',
+                                      color: 'var(--text-primary)',
+                                    }}
+                                  />
+                                  <button type="submit" className="btn-primary" style={{ padding: '4px 8px', fontSize: '11px' }}>
+                                    Add
+                                  </button>
+                                </form>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                   </tr>
                 );
