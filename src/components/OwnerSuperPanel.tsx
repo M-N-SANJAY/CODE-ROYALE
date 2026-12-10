@@ -9,6 +9,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
+import { formatRating, getRatingTier } from '../utils/ratingTiers';
 
 export const OwnerSuperPanel: React.FC = () => {
   const {
@@ -196,8 +197,8 @@ export const OwnerSuperPanel: React.FC = () => {
                           {u.role.toUpperCase()}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 14px', fontSize: '13px', color: 'var(--accent-amber)', fontWeight: 700 }}>
-                        ★ {u.rating}
+                      <td style={{ padding: '12px 14px', fontSize: '13px', color: getRatingTier(u.rating).color, fontWeight: 700 }}>
+                        {u.rating !== null ? `★ ${formatRating(u.rating)}` : 'Unrated'}
                       </td>
                       <td style={{ padding: '12px 14px', fontSize: '12.5px', fontWeight: 600, color: u.isBanned ? 'var(--verdict-wa)' : 'var(--verdict-ac)' }}>
                         {u.isBanned ? 'Banned' : 'Active'}

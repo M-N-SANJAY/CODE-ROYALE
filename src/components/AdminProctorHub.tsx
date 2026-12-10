@@ -22,9 +22,15 @@ export const AdminProctorHub: React.FC = () => {
   } = useCodeRoyale();
 
   const [activeTab, setActiveTab] = useState<'live-telemetry' | 'plagiarism-detector' | 'risk-matrix'>('live-telemetry');
-  const [selectedContestId, setSelectedContestId] = useState<string>(contests[0]?.id || 'contest-108');
+  const [selectedContestId, setSelectedContestId] = useState<string>(contests[0]?.id || '');
   const [selectedPlagiarism, setSelectedPlagiarism] = useState<PlagiarismReport | null>(plagiarismReports[0] || null);
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (!selectedContestId && contests.length > 0) {
+      setSelectedContestId(contests[0].id);
+    }
+  }, [contests, selectedContestId]);
 
   useEffect(() => {
     if (selectedContestId) {
@@ -74,11 +80,15 @@ export const AdminProctorHub: React.FC = () => {
         <select
           value={selectedContestId}
           onChange={(e) => setSelectedContestId(e.target.value)}
-          style={{ height: '38px', fontWeight: 600 }}
+          style={{ height: '38px', fontWeight: 600, minWidth: '220px' }}
         >
-          {contests.map((c) => (
-            <option key={c.id} value={c.id}>{c.title}</option>
-          ))}
+          {contests.length === 0 ? (
+            <option value="">No contests yet</option>
+          ) : (
+            contests.map((c) => (
+              <option key={c.id} value={c.id}>{c.title}</option>
+            ))
+          )}
         </select>
       </div>
 

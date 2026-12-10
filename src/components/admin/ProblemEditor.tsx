@@ -2,329 +2,38 @@ import React, { useEffect, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import {
   Save,
-  Plus,
-  Trash2,
-  Upload,
-  FileArchive,
   Eye,
   Edit3,
   Play,
   ArrowLeft,
   AlertCircle,
-  CheckCircle2,
-  Lock,
-  Unlock,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { api } from '../../services/api';
-import { BoilerplateCode, Difficulty, Language, Problem, TestCase, ExecutionResult } from '../../types';
+import {
+  BoilerplateCode,
+  Difficulty,
+  ExecutionResult,
+  FunctionSignature,
+  Language,
+  Problem,
+  ProblemType,
+  TestCase,
+} from '../../types';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { VerdictBadge } from '../VerdictBadge';
+import {
+  FunctionSignatureBuilder,
+  getDefaultSignatureForType,
+  ProblemStructureSelector,
+  TestCaseSection,
+} from './ProblemStructureControls';
 
-const DEFAULT_TEMPLATES: BoilerplateCode = {
+const DEFAULT_STDIO_TEMPLATES: BoilerplateCode = {
   javascript: `const fs = require('fs');\n\nfunction solve() {\n  const input = fs.readFileSync(0, 'utf8').trim();\n  // Write your solution here\n}\n\nsolve();\n`,
   python: `import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your solution here\n\nif __name__ == "__main__":\n    solve()\n`,
   cpp: `#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Write your solution here\n    return 0;\n}\n`,
   java: `import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        // Write your solution here\n    }\n}\n`,
-};
-
-interface TestCaseManagerProps {
-  title: string;
-  subtitle: string;
-  isHidden: boolean;
-  cases: TestCase[];
-  onChange: (next: TestCase[]) => void;
-}
-
-const TestCaseSection: React.FC<TestCaseManagerProps> = ({
-  title,
-  subtitle,
-  isHidden,
-  cases,
-  onChange,
-}) => {
-  const [mode, setMode] = useState<'manual' | 'upload'>('manual');
-  const [uploading, setUploading] = useState(false);
-  const [uploadWarnings, setUploadWarnings] = useState<string[]>([]);
-  const [uploadNotice, setUploadNotice] = useState<string>('');
-  const [replaceOnUpload, setReplaceOnUpload] = useState(false);
-
-  const handleFilesSelected = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
-    setUploading(true);
-    setUploadWarnings([]);
-    setUploadNotice('');
-    try {
-      const files = Array.from(fileList);
-      const res = await api.parseTestCaseFiles(files);
-      setUploadWarnings(res.warnings);
-      if (res.testCases.length === 0) {
-        setUploadNotice('No valid paired test cases were found in the uploaded files.');
-        return;
-      }
-      const mapped: TestCase[] = res.testCases.map((tc, idx) => ({
-        id: `${isHidden ? 'htc' : 'stc'}-${Date.now()}-${idx}`,
-        input: tc.input,
-        expectedOutput: tc.expectedOutput,
-        isHidden,
-      }));
-      onChange(replaceOnUpload ? mapped : [...cases, ...mapped]);
-      setUploadNotice(`Imported ${mapped.length} test case(s) successfully.`);
-      setMode('manual');
-    } catch (err) {
-      setUploadWarnings([(err as Error).message]);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  return (
-    <div
-      style={{
-        background: 'var(--bg-secondary)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: '12px',
-        padding: '18px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '14px',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {isHidden ? <Lock size={15} color="var(--accent-purple)" /> : <Unlock size={15} color="var(--accent-amber)" />}
-            <h4 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {title} ({cases.length})
-            </h4>
-          </div>
-          <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{subtitle}</p>
-        </div>
-
-        {/* Dual Mode Switcher */}
-        <div
-          style={{
-            display: 'inline-flex',
-            background: 'var(--bg-tertiary)',
-            padding: '3px',
-            borderRadius: '8px',
-            border: '1px solid var(--border-subtle)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setMode('manual')}
-            style={{
-              background: mode === 'manual' ? 'var(--bg-secondary)' : 'transparent',
-              color: mode === 'manual' ? 'var(--text-primary)' : 'var(--text-secondary)',
-              border: 'none',
-              padding: '5px 10px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-            }}
-          >
-            <Edit3 size={12} /> Manual Input
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('upload')}
-            style={{
-              background: mode === 'upload' ? 'var(--bg-secondary)' : 'transparent',
-              color: mode === 'upload' ? 'var(--text-primary)' : 'var(--text-secondary)',
-              border: 'none',
-              padding: '5px 10px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-            }}
-          >
-            <Upload size={12} /> Upload Files / ZIP
-          </button>
-        </div>
-      </div>
-
-      {uploadNotice && (
-        <div
-          style={{
-            background: 'var(--verdict-ac-bg)',
-            border: '1px solid var(--verdict-ac-border)',
-            color: 'var(--verdict-ac)',
-            padding: '8px 12px',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          <CheckCircle2 size={14} /> {uploadNotice}
-        </div>
-      )}
-
-      {uploadWarnings.length > 0 && (
-        <div
-          style={{
-            background: 'var(--verdict-tle-bg)',
-            border: '1px solid var(--verdict-tle-border)',
-            color: 'var(--text-primary)',
-            padding: '10px 12px',
-            borderRadius: '8px',
-            fontSize: '12px',
-          }}
-        >
-          <div style={{ fontWeight: 700, marginBottom: '4px', color: 'var(--verdict-tle)' }}>Upload Notes:</div>
-          {uploadWarnings.map((w, i) => (
-            <div key={i}>• {w}</div>
-          ))}
-        </div>
-      )}
-
-      {mode === 'upload' ? (
-        <div
-          style={{
-            border: '2px dashed var(--border-medium)',
-            borderRadius: '10px',
-            padding: '24px',
-            textAlign: 'center',
-            background: 'var(--bg-tertiary)',
-          }}
-        >
-          <FileArchive size={28} color="var(--accent-amber)" style={{ margin: '0 auto 10px' }} />
-          <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', marginBottom: '4px' }}>
-            Upload Paired Test Case Files or ZIP Archive
-          </div>
-          <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' }}>
-            Supports <code>.in</code>/<code>.out</code>, <code>input01.txt</code>/<code>output01.txt</code>, or a <code>.zip</code> containing <code>input/</code> and <code>output/</code> folders.
-          </p>
-
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '14px', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={replaceOnUpload}
-              onChange={(e) => setReplaceOnUpload(e.target.checked)}
-              style={{ width: '14px', height: '14px' }}
-            />
-            Replace existing cases instead of appending
-          </label>
-          <br />
-          <label className="btn-primary" style={{ cursor: 'pointer', display: 'inline-flex' }}>
-            <Upload size={14} />
-            {uploading ? 'Parsing Files...' : 'Choose Files or .ZIP'}
-            <input
-              type="file"
-              multiple
-              accept=".zip,.in,.out,.txt,.ans"
-              onChange={(e) => handleFilesSelected(e.target.files)}
-              style={{ display: 'none' }}
-              disabled={uploading}
-            />
-          </label>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {cases.map((tc, idx) => (
-            <div
-              key={tc.id}
-              style={{
-                background: 'var(--bg-tertiary)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '10px',
-                padding: '12px',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                  {isHidden ? `Hidden Case #${idx + 1}` : `Sample Case #${idx + 1}`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onChange(cases.filter((_, i) => i !== idx))}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--verdict-wa)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11.5px' }}
-                >
-                  <Trash2 size={13} /> Remove
-                </button>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '3px' }}>
-                    INPUT (stdin)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={tc.input}
-                    onChange={(e) =>
-                      onChange(cases.map((c, i) => (i === idx ? { ...c, input: e.target.value } : c)))
-                    }
-                    placeholder="e.g. 4 9&#10;2 7 11 15"
-                    style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12px' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '3px' }}>
-                    EXPECTED OUTPUT (stdout)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={tc.expectedOutput}
-                    onChange={(e) =>
-                      onChange(cases.map((c, i) => (i === idx ? { ...c, expectedOutput: e.target.value } : c)))
-                    }
-                    placeholder="e.g. 0 1"
-                    style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12px' }}
-                  />
-                </div>
-              </div>
-
-              {!isHidden && (
-                <div style={{ marginTop: '8px' }}>
-                  <input
-                    type="text"
-                    value={tc.explanation || ''}
-                    onChange={(e) =>
-                      onChange(cases.map((c, i) => (i === idx ? { ...c, explanation: e.target.value } : c)))
-                    }
-                    placeholder="Optional explanation shown in Example block..."
-                    style={{ width: '100%', fontSize: '12px' }}
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-
-          <button
-            type="button"
-            onClick={() =>
-              onChange([
-                ...cases,
-                {
-                  id: `${isHidden ? 'htc' : 'stc'}-${Date.now()}`,
-                  input: '',
-                  expectedOutput: '',
-                  isHidden,
-                },
-              ])
-            }
-            className="btn-secondary"
-            style={{ alignSelf: 'flex-start', fontSize: '12px' }}
-          >
-            <Plus size={14} /> Add {isHidden ? 'Hidden' : 'Sample'} Test Case
-          </button>
-        </div>
-      )}
-    </div>
-  );
 };
 
 interface ProblemEditorProps {
@@ -343,6 +52,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
 
   const [loading, setLoading] = useState(isEditMode);
   const [saving, setSaving] = useState(false);
+  const [generatingTemplates, setGeneratingTemplates] = useState(false);
   const [error, setError] = useState('');
 
   const [title, setTitle] = useState('');
@@ -352,6 +62,11 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
   const [memoryLimitMb, setMemoryLimitMb] = useState(256);
 
+  const [problemType, setProblemType] = useState<ProblemType>('function');
+  const [functionSignature, setFunctionSignature] = useState<FunctionSignature>(
+    getDefaultSignatureForType('function')!
+  );
+
   const [description, setDescription] = useState('');
   const [descPreview, setDescPreview] = useState(false);
   const [inputFormat, setInputFormat] = useState('');
@@ -359,11 +74,12 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
   const [constraintsText, setConstraintsText] = useState('1 <= n <= 10^5');
   const [hintsText, setHintsText] = useState('');
 
-  const [boilerplate, setBoilerplate] = useState<BoilerplateCode>({ ...DEFAULT_TEMPLATES });
+  const [boilerplate, setBoilerplate] = useState<BoilerplateCode>({ ...DEFAULT_STDIO_TEMPLATES });
+  const [templateVersion, setTemplateVersion] = useState(0);
   const [activeLangTab, setActiveLangTab] = useState<Language>('javascript');
 
   const [sampleCases, setSampleCases] = useState<TestCase[]>([
-    { id: 'stc-1', input: '', expectedOutput: '', isHidden: false },
+    { id: 'stc-1', input: '', expectedOutput: '', isHidden: false, matchAnyLine: false },
   ]);
   const [hiddenCases, setHiddenCases] = useState<TestCase[]>([]);
 
@@ -373,8 +89,24 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
   const [verifying, setVerifying] = useState(false);
   const [verifyResult, setVerifyResult] = useState<ExecutionResult | null>(null);
 
+  const regenerateTemplates = async (type: ProblemType, sig: FunctionSignature | null) => {
+    setGeneratingTemplates(true);
+    try {
+      const res = await api.generateProblemTemplates({ problemType: type, functionSignature: sig });
+      setBoilerplate(res.boilerplate);
+      setTemplateVersion((v) => v + 1);
+    } catch {
+      // ignore fallback
+    } finally {
+      setGeneratingTemplates(false);
+    }
+  };
+
   useEffect(() => {
-    if (!initialProblemId) return;
+    if (!initialProblemId) {
+      regenerateTemplates('function', getDefaultSignatureForType('function'));
+      return;
+    }
     setLoading(true);
     api
       .getProblem(initialProblemId)
@@ -385,23 +117,52 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         setTagsText(p.tags.join(', '));
         setTimeLimitMs(p.timeLimitMs || 2000);
         setMemoryLimitMb(p.memoryLimitMb || 256);
+        setProblemType(p.problemType || 'function');
+        if (p.functionSignature) {
+          setFunctionSignature(p.functionSignature);
+        } else {
+          setFunctionSignature(getDefaultSignatureForType(p.problemType || 'function') || getDefaultSignatureForType('function')!);
+        }
         setDescription(p.description);
         setInputFormat(p.inputFormat || '');
         setOutputFormat(p.outputFormat || '');
         setConstraintsText(p.constraints.join('\n'));
         setHintsText(p.hints.join('\n'));
         setBoilerplate({
-          javascript: p.boilerplate.javascript || DEFAULT_TEMPLATES.javascript,
-          python: p.boilerplate.python || DEFAULT_TEMPLATES.python,
-          cpp: p.boilerplate.cpp || DEFAULT_TEMPLATES.cpp,
-          java: p.boilerplate.java || DEFAULT_TEMPLATES.java,
+          javascript: p.boilerplate.javascript || DEFAULT_STDIO_TEMPLATES.javascript,
+          python: p.boilerplate.python || DEFAULT_STDIO_TEMPLATES.python,
+          cpp: p.boilerplate.cpp || DEFAULT_STDIO_TEMPLATES.cpp,
+          java: p.boilerplate.java || DEFAULT_STDIO_TEMPLATES.java,
         });
+        setTemplateVersion((v) => v + 1);
         setSampleCases(p.sampleTestCases.length > 0 ? p.sampleTestCases : []);
         setHiddenCases(p.hiddenTestCases || []);
       })
       .catch((err) => setError((err as Error).message))
       .finally(() => setLoading(false));
   }, [initialProblemId]);
+
+  const handleProblemTypeChange = async (nextType: ProblemType) => {
+    setProblemType(nextType);
+    const nextSig = getDefaultSignatureForType(nextType);
+    if (nextSig) {
+      setFunctionSignature(nextSig);
+    }
+    if (!isEditMode) {
+      if (nextType === 'linked_list') {
+        setCategory('Data Structures');
+        setTagsText('Linked List');
+        setInputFormat('Line 1: integer n (node count, 0 for empty list)\nLine 2: n space-separated node values');
+        setSampleCases([{ id: `stc-${Date.now()}`, input: '5\n1 2 3 4 5', expectedOutput: '[5,4,3,2,1]', isHidden: false, matchAnyLine: false }]);
+      } else if (nextType === 'binary_tree') {
+        setCategory('Data Structures');
+        setTagsText('Tree, Binary Tree, DFS');
+        setInputFormat('Line 1: integer levels (0 for empty tree)\nLine 2: level-order traversal values (use null for missing nodes)');
+        setSampleCases([{ id: `stc-${Date.now()}`, input: '3\n1 null 2 3', expectedOutput: '[1,3,2]', isHidden: false, matchAnyLine: false }]);
+      }
+      await regenerateTemplates(nextType, nextSig);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -424,6 +185,8 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         tags: tagsText.split(',').map((t) => t.trim()).filter(Boolean),
         timeLimitMs: Number(timeLimitMs) || 2000,
         memoryLimitMb: Number(memoryLimitMb) || 256,
+        problemType,
+        functionSignature: problemType === 'stdio' ? null : functionSignature,
         description,
         inputFormat,
         outputFormat,
@@ -462,6 +225,8 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         testCases: allCases,
         timeLimitMs,
         memoryLimitMb,
+        problemType,
+        functionSignature: problemType === 'stdio' ? null : functionSignature,
       });
       setVerifyResult(res);
     } catch (err) {
@@ -511,7 +276,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         </div>
       )}
 
-      {/* Metadata & Limits */}
+      {/* 1. Metadata & Limits */}
       <div
         style={{
           background: 'var(--bg-secondary)',
@@ -524,8 +289,10 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         }}
       >
         <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-          1. Problem Metadata &amp; Execution Limits
+          1. Problem Metadata, Structure &amp; Execution Limits
         </h3>
+
+        <ProblemStructureSelector value={problemType} onChange={handleProblemTypeChange} />
 
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '14px' }}>
           <div>
@@ -614,9 +381,17 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
             />
           </div>
         </div>
+
+        <FunctionSignatureBuilder
+          problemType={problemType}
+          signature={functionSignature}
+          onChange={setFunctionSignature}
+          onGenerateTemplates={() => regenerateTemplates(problemType, functionSignature)}
+          generating={generatingTemplates}
+        />
       </div>
 
-      {/* Statement, I/O Format, Constraints */}
+      {/* 2. Statement, I/O Format, Constraints */}
       <div
         style={{
           background: 'var(--bg-secondary)',
@@ -668,26 +443,26 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
           <div>
             <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              INPUT FORMAT (stdin)
+              INPUT FORMAT
             </label>
             <textarea
               rows={3}
               value={inputFormat}
               onChange={(e) => setInputFormat(e.target.value)}
-              placeholder="First line contains n..."
+              placeholder="Describe arguments or input format..."
               style={{ width: '100%', fontSize: '13px' }}
             />
           </div>
 
           <div>
             <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              OUTPUT FORMAT (stdout)
+              OUTPUT FORMAT
             </label>
             <textarea
               rows={3}
               value={outputFormat}
               onChange={(e) => setOutputFormat(e.target.value)}
-              placeholder="Print a single integer..."
+              placeholder="Describe return value or stdout format..."
               style={{ width: '100%', fontSize: '13px' }}
             />
           </div>
@@ -720,7 +495,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         </div>
       </div>
 
-      {/* Starter Code Templates */}
+      {/* 3. Starter Code Templates */}
       <div
         style={{
           background: 'var(--bg-secondary)',
@@ -731,7 +506,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-            3. Starter Code Templates
+            3. Starter Code Templates (Shown to Contestants)
           </h3>
 
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -757,25 +532,21 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
 
             <button
               type="button"
-              onClick={() =>
-                setBoilerplate((prev) => ({
-                  ...prev,
-                  [activeLangTab]: DEFAULT_TEMPLATES[activeLangTab],
-                }))
-              }
+              onClick={() => regenerateTemplates(problemType, problemType === 'stdio' ? null : functionSignature)}
               className="btn-secondary"
               style={{ fontSize: '11.5px', padding: '4px 10px' }}
             >
-              Reset Default Template
+              Regenerate All
             </button>
           </div>
         </div>
 
         <div style={{ height: '220px', border: '1px solid var(--border-subtle)', borderRadius: '8px', overflow: 'hidden' }}>
           <Editor
+            key={`${activeLangTab}-${templateVersion}`}
             height="100%"
             language={activeLangTab}
-            value={boilerplate[activeLangTab]}
+            defaultValue={boilerplate[activeLangTab]}
             theme={theme === 'dark' ? 'vs-dark' : 'vs'}
             onChange={(val) => setBoilerplate((prev) => ({ ...prev, [activeLangTab]: val ?? '' }))}
             options={{
@@ -783,18 +554,20 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
               minimap: { enabled: false },
               scrollBeyondLastLine: false,
               automaticLayout: true,
+              autoIndent: 'advanced',
               fontFamily: "'JetBrains Mono', Consolas, monospace",
             }}
           />
         </div>
       </div>
 
-      {/* Test Cases: Sample & Hidden */}
+      {/* 4. Test Cases: Sample & Hidden */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
         <TestCaseSection
           title="4A. Sample Test Cases"
           subtitle="Visible to users in the problem workspace & Run Code."
           isHidden={false}
+          problemType={problemType}
           cases={sampleCases}
           onChange={setSampleCases}
         />
@@ -803,12 +576,13 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
           title="4B. Hidden Test Cases"
           subtitle="Used exclusively on Submit grading. Never exposed to contestants."
           isHidden={true}
+          problemType={problemType}
           cases={hiddenCases}
           onChange={setHiddenCases}
         />
       </div>
 
-      {/* Reference Solution Tester */}
+      {/* 5. Reference Solution Tester */}
       <details
         style={{
           background: 'var(--bg-secondary)',
@@ -848,7 +622,11 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
             rows={7}
             value={verifyCode}
             onChange={(e) => setVerifyCode(e.target.value)}
-            placeholder="Paste your complete reference solution here (stdin -> stdout) to validate all test cases..."
+            placeholder={
+              problemType === 'stdio'
+                ? 'Paste your complete reference solution here (stdin -> stdout)...'
+                : 'Paste your LeetCode-style function / Solution class here to verify all test cases...'
+            }
             style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
           />
 

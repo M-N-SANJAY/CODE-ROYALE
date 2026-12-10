@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sliders,
   Code,
@@ -15,13 +15,19 @@ import {
   Play,
   Square,
   Lock,
+  Award,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { Contest, Difficulty } from '../types';
 import { ProblemEditor } from './admin/ProblemEditor';
 import { ContestEditor } from './admin/ContestEditor';
 
-export const AdminStudio: React.FC = () => {
+interface AdminStudioProps {
+  initialAction?: 'create-contest' | 'create-problem' | null;
+  onActionHandled?: () => void;
+}
+
+export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActionHandled }) => {
   const {
     currentUser,
     problems,
@@ -29,6 +35,7 @@ export const AdminStudio: React.FC = () => {
     deleteProblem,
     deleteContest,
     updateContest,
+    finalizeContestRatings,
     refreshProblems,
     refreshContests,
   } = useCodeRoyale();
@@ -39,6 +46,18 @@ export const AdminStudio: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [diffFilter, setDiffFilter] = useState<string>('All');
   const [bannerMsg, setBannerMsg] = useState('');
+
+  useEffect(() => {
+    if (initialAction === 'create-contest') {
+      setActiveTab('contests');
+      setEditingContest(null);
+      if (onActionHandled) onActionHandled();
+    } else if (initialAction === 'create-problem') {
+      setActiveTab('problems');
+      setEditingProblemId(null);
+      if (onActionHandled) onActionHandled();
+    }
+  }, [initialAction, onActionHandled]);
 
   if (currentUser.role !== 'admin' && currentUser.role !== 'owner') {
     return (
@@ -67,7 +86,7 @@ export const AdminStudio: React.FC = () => {
 
   const showNotice = (msg: string) => {
     setBannerMsg(msg);
-    setTimeout(() => setBannerMsg(''), 4000);
+    setTimeout(() => setBannerMsg(''), 5000);
   };
 
   const getDiffBadge = (diff: Difficulty) => {
@@ -136,16 +155,15 @@ export const AdminStudio: React.FC = () => {
     return matchesSearch && matchesDiff;
   });
 
-  // Editor subviews
   if (editingProblemId !== undefined) {
     return (
       <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '28px 24px' }}>
         <div style={{ marginBottom: '20px' }}>
           <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)' }}>
-            {editingProblemId ? 'Edit Problem' : 'Create New Problem'}
+            {editingProblemId ? 'Edit Problem' : 'Create Custom Problem'}
           </h1>
           <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-            Configure problem metadata, Markdown statement, starter code templates, and sample/hidden test cases.
+            Configure problem structure (Function, Linked List, Binary Tree, or Stdin/Stdout), starter templates, and sample/hidden test cases with Match-Any-Testcase support.
           </p>
         </div>
 
@@ -170,7 +188,7 @@ export const AdminStudio: React.FC = () => {
             {editingContest ? 'Edit Contest' : 'Create New Contest'}
           </h1>
           <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-            Schedule contest timings, attach problems with custom point weights, and configure Sentinel anti-cheat.
+            Schedule timings, set penalty time and partial marking rules, attach platform or custom problems, and configure Sentinel anti-cheat.
           </p>
         </div>
 
@@ -208,7 +226,7 @@ export const AdminStudio: React.FC = () => {
             </h1>
           </div>
           <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', marginTop: '3px' }}>
-            Author problems with manual or ZIP/file test suites and manage live, upcoming, or archived contests.
+            Author LeetCode-style problems (including Linked Lists &amp; Trees) and manage rated or unrated contests.
           </p>
         </div>
 
@@ -338,10 +356,10 @@ export const AdminStudio: React.FC = () => {
                   }}
                 >
                   <th style={{ padding: '12px 16px' }}>Problem</th>
+                  <th style={{ padding: '12px 16px' }}>Structure</th>
                   <th style={{ padding: '12px 16px' }}>Difficulty</th>
                   <th style={{ padding: '12px 16px' }}>Limits</th>
                   <th style={{ padding: '12px 16px' }}>Test Cases</th>
-                  <th style={{ padding: '12px 16px' }}>Acceptance</th>
                   <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
@@ -358,6 +376,15 @@ export const AdminStudio: React.FC = () => {
                           {p.tags.join(', ')}
                         </div>
                       </td>
+                      <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                        {p.problemType === 'linked_list'
+                          ? 'Linked List'
+                          : p.problemType === 'binary_tree'
+                          ? 'Binary Tree'
+                          : p.problemType === 'stdio'
+                          ? 'Stdin/Stdout'
+                          : 'Function'}
+                      </td>
                       <td style={{ padding: '14px 16px' }}>{getDiffBadge(p.difficulty)}</td>
                       <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-secondary)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -371,9 +398,6 @@ export const AdminStudio: React.FC = () => {
                       </td>
                       <td style={{ padding: '14px 16px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
                         <strong>{p.sampleTestCases.length}</strong> sample • <strong>{hiddenCnt}</strong> hidden
-                      </td>
-                      <td style={{ padding: '14px 16px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {p.acceptanceRate}%
                       </td>
                       <td style={{ padding: '14px 16px', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', gap: '8px' }}>
@@ -416,107 +440,135 @@ export const AdminStudio: React.FC = () => {
             </button>
           </div>
 
-          {contests.map((c) => (
-            <div
-              key={c.id}
-              className="royale-card"
-              style={{
-                padding: '18px 20px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '16px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <div style={{ flex: 1, minWidth: '280px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                  {getContestStatusBadge(c.status)}
-                  {c.isPrivate && (
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        color: 'var(--accent-purple)',
-                        background: 'var(--accent-purple-bg)',
-                        border: '1px solid var(--accent-purple-border)',
-                        padding: '2px 8px',
-                        borderRadius: '999px',
-                      }}
-                    >
-                      <Lock size={11} /> PIN: {c.accessCode}
+          {contests.length === 0 ? (
+            <div className="royale-card" style={{ padding: '44px', textAlign: 'center', color: 'var(--text-muted)' }}>
+              No contests created yet. Click <strong>Create Contest</strong> to launch your first tournament.
+            </div>
+          ) : (
+            contests.map((c) => (
+              <div
+                key={c.id}
+                className="royale-card"
+                style={{
+                  padding: '18px 20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ flex: 1, minWidth: '280px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                    {getContestStatusBadge(c.status)}
+                    <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: c.isRated ? 'var(--accent-amber-bg)' : 'var(--bg-tertiary)', color: c.isRated ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                      {c.isRated ? (c.ratingsFinalized ? 'Rated • Finalized' : 'Rated') : 'Unrated'}
                     </span>
-                  )}
-                  <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                    {c.problems.length} problems • {c.durationMinutes} mins
-                  </span>
+                    <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}>
+                      Penalty: {c.penaltyMinutes}m
+                    </span>
+                    <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}>
+                      {c.allowPartialScoring ? 'Partial Marking' : 'All-or-Nothing'}
+                    </span>
+                    {c.isPrivate && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: 'var(--accent-purple)',
+                          background: 'var(--accent-purple-bg)',
+                          border: '1px solid var(--accent-purple-border)',
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                        }}
+                      >
+                        <Lock size={11} /> PIN: {c.accessCode}
+                      </span>
+                    )}
+                    <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                      {c.problems.length} problems • {c.durationMinutes} mins
+                    </span>
+                  </div>
+
+                  <h3 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)' }}>{c.title}</h3>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                    {new Date(c.startTime).toLocaleString()} → {new Date(c.endTime).toLocaleString()}
+                  </p>
                 </div>
 
-                <h3 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)' }}>{c.title}</h3>
-                <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '3px' }}>
-                  {new Date(c.startTime).toLocaleString()} → {new Date(c.endTime).toLocaleString()}
-                </p>
-              </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '8px' }}>
+                    <Users size={14} /> {c.participantCount ?? c.registeredUserIds.length} joined
+                  </span>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '8px' }}>
-                  <Users size={14} /> {c.participantCount ?? c.registeredUserIds.length} joined
-                </span>
+                  {c.status !== 'LIVE' && (
+                    <button
+                      onClick={async () => {
+                        const nowIso = new Date().toISOString();
+                        const endIso = new Date(Date.now() + c.durationMinutes * 60 * 1000).toISOString();
+                        await updateContest(c.id, { statusOverride: 'LIVE', startTime: nowIso, endTime: endIso });
+                        showNotice(`Contest "${c.title}" is now LIVE.`);
+                      }}
+                      className="btn-success"
+                      style={{ padding: '6px 12px', fontSize: '12px' }}
+                    >
+                      <Play size={13} /> Go Live
+                    </button>
+                  )}
 
-                {c.status !== 'LIVE' && (
+                  {c.status === 'LIVE' && (
+                    <button
+                      onClick={async () => {
+                        await updateContest(c.id, { statusOverride: 'ENDED', endTime: new Date().toISOString() });
+                        showNotice(`Contest "${c.title}" ended.`);
+                      }}
+                      className="btn-secondary"
+                      style={{ padding: '6px 12px', fontSize: '12px' }}
+                    >
+                      <Square size={12} /> End Contest
+                    </button>
+                  )}
+
+                  {c.isRated && !c.ratingsFinalized && c.status === 'ENDED' && (
+                    <button
+                      onClick={async () => {
+                        const res = await finalizeContestRatings(c.id);
+                        showNotice(`Finalized ratings for "${c.title}" (${res.changes.length} participants updated).`);
+                      }}
+                      className="btn-primary"
+                      style={{ padding: '6px 12px', fontSize: '12px' }}
+                    >
+                      <Award size={13} /> Finalize Ratings
+                    </button>
+                  )}
+
                   <button
-                    onClick={async () => {
-                      const nowIso = new Date().toISOString();
-                      const endIso = new Date(Date.now() + c.durationMinutes * 60 * 1000).toISOString();
-                      await updateContest(c.id, { statusOverride: 'LIVE', startTime: nowIso, endTime: endIso });
-                      showNotice(`Contest "${c.title}" is now LIVE.`);
-                    }}
-                    className="btn-success"
-                    style={{ padding: '6px 12px', fontSize: '12px' }}
-                  >
-                    <Play size={13} /> Go Live
-                  </button>
-                )}
-
-                {c.status === 'LIVE' && (
-                  <button
-                    onClick={async () => {
-                      await updateContest(c.id, { statusOverride: 'ENDED', endTime: new Date().toISOString() });
-                      showNotice(`Contest "${c.title}" ended.`);
-                    }}
+                    onClick={() => setEditingContest(c)}
                     className="btn-secondary"
                     style={{ padding: '6px 12px', fontSize: '12px' }}
                   >
-                    <Square size={12} /> End Contest
+                    <Edit3 size={13} /> Edit
                   </button>
-                )}
 
-                <button
-                  onClick={() => setEditingContest(c)}
-                  className="btn-secondary"
-                  style={{ padding: '6px 12px', fontSize: '12px' }}
-                >
-                  <Edit3 size={13} /> Edit
-                </button>
-
-                <button
-                  onClick={async () => {
-                    if (window.confirm(`Delete contest "${c.title}"?`)) {
-                      await deleteContest(c.id);
-                      showNotice(`Deleted contest "${c.title}".`);
-                    }
-                  }}
-                  className="btn-danger"
-                  style={{ padding: '6px 10px', fontSize: '12px' }}
-                >
-                  <Trash2 size={13} />
-                </button>
+                  <button
+                    onClick={async () => {
+                      if (window.confirm(`Delete contest "${c.title}"?`)) {
+                        await deleteContest(c.id);
+                        showNotice(`Deleted contest "${c.title}".`);
+                      }
+                    }}
+                    className="btn-danger"
+                    style={{ padding: '6px 10px', fontSize: '12px' }}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       )}
     </div>

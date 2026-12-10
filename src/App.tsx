@@ -7,6 +7,7 @@ import { ProblemWorkspace } from './components/ProblemWorkspace';
 import { ContestList } from './components/ContestList';
 import { ContestArena } from './components/ContestArena';
 import { ContestLeaderboard } from './components/ContestLeaderboard';
+import { GlobalRankings } from './components/GlobalRankings';
 import { AdminStudio } from './components/AdminStudio';
 import { AdminProctorHub } from './components/AdminProctorHub';
 import { OwnerSuperPanel } from './components/OwnerSuperPanel';
@@ -18,7 +19,8 @@ const MainApp: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<string>('problems');
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
   const [selectedContestId, setSelectedContestId] = useState<string | null>(null);
-  const [activeLeaderboardContestId, setActiveLeaderboardContestId] = useState<string>('contest-108');
+  const [activeLeaderboardContestId, setActiveLeaderboardContestId] = useState<string>('');
+  const [adminStudioAction, setAdminStudioAction] = useState<'create-contest' | 'create-problem' | null>(null);
 
   const selectedProblem = problems.find((p) => p.id === selectedProblemId) || null;
   const selectedContest = contests.find((c) => c.id === selectedContestId) || null;
@@ -80,7 +82,10 @@ const MainApp: React.FC = () => {
         {isAuthenticated && currentTab === 'contests' && (
           <ContestList
             onSelectContest={handleSelectContest}
-            onOpenCreateContest={() => setCurrentTab('admin-studio')}
+            onOpenCreateContest={() => {
+              setAdminStudioAction('create-contest');
+              setCurrentTab('admin-studio');
+            }}
             onOpenLeaderboard={handleOpenLeaderboard}
           />
         )}
@@ -93,15 +98,22 @@ const MainApp: React.FC = () => {
           />
         )}
 
+        {isAuthenticated && currentTab === 'rankings' && (
+          <GlobalRankings />
+        )}
+
         {isAuthenticated && currentTab === 'leaderboard' && (
           <ContestLeaderboard
-            contestId={activeLeaderboardContestId}
+            contestId={activeLeaderboardContestId || contests[0]?.id}
             onBack={() => setCurrentTab('contests')}
           />
         )}
 
         {isAuthenticated && currentTab === 'admin-studio' && (
-          <AdminStudio />
+          <AdminStudio
+            initialAction={adminStudioAction}
+            onActionHandled={() => setAdminStudioAction(null)}
+          />
         )}
 
         {isAuthenticated && currentTab === 'sentinel-hub' && (

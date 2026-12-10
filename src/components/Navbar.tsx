@@ -8,12 +8,14 @@ import {
   ChevronDown,
   Check,
   Zap,
+  Award,
   LogOut,
   Sun,
   Moon,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { useTheme } from '../context/ThemeContext';
+import { formatRating, getRatingTier } from '../utils/ratingTiers';
 
 interface NavbarProps {
   currentTab: string;
@@ -21,10 +23,13 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => {
-  const { currentUser, switchRole, switchUser, users, antiCheatEvents, logout, isAuthenticated } = useCodeRoyale();
+  const { currentUser, switchRole, switchUser, users, contests, antiCheatEvents, logout, isAuthenticated } = useCodeRoyale();
   const { theme, toggleTheme } = useTheme();
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+
+  const hasLiveContest = contests.some((c) => c.status === 'LIVE');
+  const myTier = getRatingTier(currentUser.rating);
 
   const criticalEventsCount = antiCheatEvents.filter(
     (e) => e.severity === 'critical' || e.severity === 'high'
@@ -162,19 +167,44 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             >
               <Trophy size={15} />
               Contests
-              <span
-                style={{
-                  fontSize: '9.5px',
-                  background: 'var(--verdict-ac-bg)',
-                  color: 'var(--verdict-ac)',
-                  border: '1px solid var(--verdict-ac-border)',
-                  fontWeight: 800,
-                  padding: '1px 6px',
-                  borderRadius: '999px',
-                }}
-              >
-                LIVE
-              </span>
+              {hasLiveContest && (
+                <span
+                  style={{
+                    fontSize: '9.5px',
+                    background: 'var(--verdict-ac-bg)',
+                    color: 'var(--verdict-ac)',
+                    border: '1px solid var(--verdict-ac-border)',
+                    fontWeight: 800,
+                    padding: '1px 6px',
+                    borderRadius: '999px',
+                  }}
+                >
+                  LIVE
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setCurrentTab('rankings')}
+              style={{
+                background: currentTab === 'rankings' ? 'var(--bg-tertiary)' : 'transparent',
+                color: currentTab === 'rankings' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                border:
+                  currentTab === 'rankings'
+                    ? '1px solid var(--border-medium)'
+                    : '1px solid transparent',
+                padding: '6px 12px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
+                fontSize: '13px',
+                fontWeight: currentTab === 'rankings' ? 700 : 500,
+              }}
+            >
+              <Award size={15} />
+              Rankings
             </button>
 
             <button
@@ -460,8 +490,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                   <div style={{ fontSize: '12.5px', fontWeight: 700, lineHeight: 1.15, color: 'var(--text-primary)' }}>
                     {currentUser.username}
                   </div>
-                  <div style={{ fontSize: '10.5px', color: 'var(--accent-amber)', fontWeight: 600 }}>
-                    ★ {currentUser.rating}
+                  <div style={{ fontSize: '10.5px', color: myTier.color, fontWeight: 700 }}>
+                    {currentUser.rating !== null ? `★ ${formatRating(currentUser.rating)}` : 'Unrated'}
                   </div>
                 </div>
                 <ChevronDown size={13} color="var(--text-muted)" />

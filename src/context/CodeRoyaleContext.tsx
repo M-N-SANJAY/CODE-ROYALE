@@ -5,6 +5,7 @@ import {
   ContestStanding,
   PlagiarismReport,
   Problem,
+  RatingChangeItem,
   Role,
   Submission,
   SystemAuditLog,
@@ -19,7 +20,9 @@ const FALLBACK_GUEST: User = {
   email: 'guest@coderoyale.dev',
   role: 'consumer',
   avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=guest',
-  rating: 1500,
+  rating: null,
+  maxRating: null,
+  contestsParticipated: 0,
   solvedCount: { easy: 0, medium: 0, hard: 0 },
   country: 'US',
   registeredAt: new Date().toISOString(),
@@ -84,6 +87,11 @@ interface CodeRoyaleContextType {
   pardonParticipant: (contestId: string, userId: string) => Promise<void>;
   updatePlagiarismStatus: (reportId: string, status: PlagiarismReport['status']) => Promise<void>;
   getContestStandings: (contestId: string) => ContestStanding[];
+  finalizeContestRatings: (contestId: string) => Promise<{
+    alreadyFinalized: boolean;
+    isRated: boolean;
+    changes: RatingChangeItem[];
+  }>;
 }
 
 const CodeRoyaleContext = createContext<CodeRoyaleContextType | undefined>(undefined);
@@ -397,6 +405,18 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return standingsMap[contestId] || [];
   };
 
+  const finalizeContestRatings = async (contestId: string) => {
+    const res = await api.finalizeContestRatings(contestId);
+    await Promise.all([refreshContests(), fetchStandings(contestId), loadRoleScopedData(currentUser)]);
+    const meRes = await api.me().catch(() => null);
+    if (meRes?.user) setCurrentUser(meRes.user);
+    return {
+      alreadyFinalized: res.alreadyFinalized,
+      isRated: res.isRated,
+      changes: res.changes,
+    };
+  };
+
   return (
     <CodeRoyaleContext.Provider
       value={{
@@ -440,6 +460,7 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         pardonParticipant,
         updatePlagiarismStatus,
         getContestStandings,
+        finalizeContestRatings,
       }}
     >
       {children}

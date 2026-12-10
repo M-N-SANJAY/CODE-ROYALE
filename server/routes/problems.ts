@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { getDb } from '../db.ts';
+import { generateStarterBoilerplate } from '../executor/codeHarness.ts';
 import { AuthenticatedRequest, recordAuditLog, requireAdmin } from '../middleware/auth.ts';
+import { FunctionSignature, Language, ProblemType } from '../types.ts';
 import { parseUploadedTestCaseFiles } from '../utils/testcaseParser.ts';
 
 const router = Router();
@@ -29,6 +31,9 @@ interface ProblemRow {
   constraints_json: string;
   hints_json: string;
   boilerplate_json: string;
+  problem_type: ProblemType;
+  function_signature_json: string | null;
+  driver_code_json: string | null;
   created_by: string | null;
   created_at: string;
 }
@@ -40,7 +45,17 @@ interface TestCaseRow {
   expected_output: string;
   explanation: string | null;
   is_hidden: number;
+  match_any_line: number;
   order_index: number;
+}
+
+function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
 }
 
 function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
@@ -57,6 +72,7 @@ function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
       expectedOutput: c.expected_output,
       explanation: c.explanation || undefined,
       isHidden: false,
+      matchAnyLine: !!c.match_any_line,
     }));
 
   const hiddenRows = cases.filter((c) => c.is_hidden === 1);
@@ -66,6 +82,7 @@ function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
         input: c.input,
         expectedOutput: c.expected_output,
         isHidden: true,
+        matchAnyLine: !!c.match_any_line,
       }))
     : [];
 
@@ -75,7 +92,7 @@ function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
     slug: row.slug,
     difficulty: row.difficulty,
     category: row.category,
-    tags: JSON.parse(row.tags_json),
+    tags: safeJsonParse<string[]>(row.tags_json, []),
     timeLimitMs: row.time_limit_ms,
     memoryLimitMb: row.memory_limit_mb,
     acceptanceRate: row.acceptance_rate,
@@ -84,10 +101,13 @@ function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
     description: row.description,
     inputFormat: row.input_format,
     outputFormat: row.output_format,
-    examples: JSON.parse(row.examples_json),
-    constraints: JSON.parse(row.constraints_json),
-    hints: JSON.parse(row.hints_json),
-    boilerplate: JSON.parse(row.boilerplate_json),
+    examples: safeJsonParse(row.examples_json, []),
+    constraints: safeJsonParse(row.constraints_json, []),
+    hints: safeJsonParse(row.hints_json, []),
+    boilerplate: safeJsonParse(row.boilerplate_json, { javascript: '', python: '', cpp: '', java: '' }),
+    problemType: row.problem_type || 'function',
+    functionSignature: safeJsonParse<FunctionSignature | null>(row.function_signature_json, null),
+    driverCode: includeHidden ? safeJsonParse<Partial<Record<Language, string>> | null>(row.driver_code_json, null) : null,
     sampleTestCases,
     hiddenTestCases,
     hiddenTestCasesCount: hiddenRows.length,
@@ -113,6 +133,15 @@ router.get('/problems/:id', (req: AuthenticatedRequest, res) => {
     return;
   }
   res.json({ problem: hydrateProblem(row, includeHidden) });
+});
+
+router.post('/admin/problems/generate-templates', requireAdmin, (req, res) => {
+  const { problemType, functionSignature } = req.body as {
+    problemType?: ProblemType;
+    functionSignature?: FunctionSignature | null;
+  };
+  const boilerplate = generateStarterBoilerplate(problemType || 'function', functionSignature || null);
+  res.json({ boilerplate });
 });
 
 router.post('/admin/problems/parse-testcases', requireAdmin, upload.array('files', 100), (req, res) => {
@@ -145,8 +174,22 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
     constraints?: string[];
     hints?: string[];
     boilerplate?: Record<string, string>;
-    sampleTestCases?: Array<{ id?: string; input: string; expectedOutput: string; explanation?: string }>;
-    hiddenTestCases?: Array<{ id?: string; input: string; expectedOutput: string }>;
+    problemType?: ProblemType;
+    functionSignature?: FunctionSignature | null;
+    driverCode?: Partial<Record<Language, string>> | null;
+    sampleTestCases?: Array<{
+      id?: string;
+      input: string;
+      expectedOutput: string;
+      explanation?: string;
+      matchAnyLine?: boolean;
+    }>;
+    hiddenTestCases?: Array<{
+      id?: string;
+      input: string;
+      expectedOutput: string;
+      matchAnyLine?: boolean;
+    }>;
   };
 
   if (!body.title?.trim()) {
@@ -165,6 +208,34 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
   const slug = existingSlug ? `${baseSlug}-${Date.now().toString(36)}` : baseSlug;
   const now = new Date().toISOString();
 
+  const problemType: ProblemType = body.problemType || 'function';
+  const functionSignature: FunctionSignature | null =
+    problemType === 'stdio'
+      ? null
+      : body.functionSignature || {
+          functionName: 'solve',
+          params:
+            problemType === 'linked_list'
+              ? [{ name: 'head', type: 'ListNode' }]
+              : problemType === 'binary_tree'
+              ? [{ name: 'root', type: 'TreeNode' }]
+              : [{ name: 'nums', type: 'int[]' }],
+          returnType:
+            problemType === 'linked_list'
+              ? 'ListNode'
+              : problemType === 'binary_tree'
+              ? 'int[]'
+              : 'int',
+        };
+
+  const generatedTemplates = generateStarterBoilerplate(problemType, functionSignature);
+  const boilerplate = {
+    javascript: body.boilerplate?.javascript?.trim() ? body.boilerplate.javascript : generatedTemplates.javascript,
+    python: body.boilerplate?.python?.trim() ? body.boilerplate.python : generatedTemplates.python,
+    cpp: body.boilerplate?.cpp?.trim() ? body.boilerplate.cpp : generatedTemplates.cpp,
+    java: body.boilerplate?.java?.trim() ? body.boilerplate.java : generatedTemplates.java,
+  };
+
   const samples = Array.isArray(body.sampleTestCases) ? body.sampleTestCases : [];
   const hiddens = Array.isArray(body.hiddenTestCases) ? body.hiddenTestCases : [];
   const examples =
@@ -180,8 +251,9 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
     `INSERT INTO problems (
       id, title, slug, difficulty, category, tags_json, time_limit_ms, memory_limit_mb,
       acceptance_rate, likes, dislikes, description, input_format, output_format,
-      examples_json, constraints_json, hints_json, boilerplate_json, created_by, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      examples_json, constraints_json, hints_json, boilerplate_json,
+      problem_type, function_signature_json, driver_code_json, created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     body.title.trim(),
@@ -197,21 +269,17 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
     JSON.stringify(examples),
     JSON.stringify(body.constraints || []),
     JSON.stringify(body.hints || []),
-    JSON.stringify(
-      body.boilerplate || {
-        javascript: '',
-        python: '',
-        cpp: '',
-        java: '',
-      }
-    ),
+    JSON.stringify(boilerplate),
+    problemType,
+    functionSignature ? JSON.stringify(functionSignature) : null,
+    body.driverCode ? JSON.stringify(body.driverCode) : null,
     req.user!.id,
     now
   );
 
   const insertTc = db.prepare(
-    `INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, order_index)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, match_any_line, order_index)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   );
 
   samples.forEach((tc, idx) => {
@@ -222,6 +290,7 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
       tc.expectedOutput ?? '',
       tc.explanation || null,
       0,
+      tc.matchAnyLine ? 1 : 0,
       idx
     );
   });
@@ -234,6 +303,7 @@ router.post('/admin/problems', requireAdmin, (req: AuthenticatedRequest, res) =>
       tc.expectedOutput ?? '',
       null,
       1,
+      tc.matchAnyLine ? 1 : 0,
       idx
     );
   });
@@ -275,8 +345,22 @@ router.put('/admin/problems/:id', requireAdmin, (req: AuthenticatedRequest, res)
     constraints: string[];
     hints: string[];
     boilerplate: Record<string, string>;
-    sampleTestCases: Array<{ id?: string; input: string; expectedOutput: string; explanation?: string }>;
-    hiddenTestCases: Array<{ id?: string; input: string; expectedOutput: string }>;
+    problemType: ProblemType;
+    functionSignature: FunctionSignature | null;
+    driverCode: Partial<Record<Language, string>> | null;
+    sampleTestCases: Array<{
+      id?: string;
+      input: string;
+      expectedOutput: string;
+      explanation?: string;
+      matchAnyLine?: boolean;
+    }>;
+    hiddenTestCases: Array<{
+      id?: string;
+      input: string;
+      expectedOutput: string;
+      matchAnyLine?: boolean;
+    }>;
   }>;
 
   const samples = body.sampleTestCases;
@@ -287,12 +371,29 @@ router.put('/admin/problems/:id', requireAdmin, (req: AuthenticatedRequest, res)
       ? samples.map((s) => ({ input: s.input, output: s.expectedOutput, explanation: s.explanation }))
       : JSON.parse(existing.examples_json));
 
+  const nextType: ProblemType = body.problemType ?? existing.problem_type ?? 'function';
+  const nextSigJson =
+    nextType === 'stdio'
+      ? null
+      : body.functionSignature !== undefined
+      ? body.functionSignature
+        ? JSON.stringify(body.functionSignature)
+        : null
+      : existing.function_signature_json;
+  const nextDriverJson =
+    body.driverCode !== undefined
+      ? body.driverCode
+        ? JSON.stringify(body.driverCode)
+        : null
+      : existing.driver_code_json;
+
   db.prepare(
     `UPDATE problems SET
       title = ?, difficulty = ?, category = ?, tags_json = ?,
       time_limit_ms = ?, memory_limit_mb = ?, description = ?,
       input_format = ?, output_format = ?, examples_json = ?,
-      constraints_json = ?, hints_json = ?, boilerplate_json = ?
+      constraints_json = ?, hints_json = ?, boilerplate_json = ?,
+      problem_type = ?, function_signature_json = ?, driver_code_json = ?
      WHERE id = ?`
   ).run(
     body.title?.trim() ?? existing.title,
@@ -308,26 +409,44 @@ router.put('/admin/problems/:id', requireAdmin, (req: AuthenticatedRequest, res)
     JSON.stringify(body.constraints ?? JSON.parse(existing.constraints_json)),
     JSON.stringify(body.hints ?? JSON.parse(existing.hints_json)),
     JSON.stringify(body.boilerplate ?? JSON.parse(existing.boilerplate_json)),
+    nextType,
+    nextSigJson,
+    nextDriverJson,
     id
   );
 
   if (samples !== undefined) {
     db.prepare('DELETE FROM test_cases WHERE problem_id = ? AND is_hidden = 0').run(id);
     const ins = db.prepare(
-      'INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, order_index) VALUES (?, ?, ?, ?, ?, 0, ?)'
+      'INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, match_any_line, order_index) VALUES (?, ?, ?, ?, ?, 0, ?, ?)'
     );
     samples.forEach((tc, idx) => {
-      ins.run(tc.id || `stc-${Date.now()}-${idx}`, id, tc.input ?? '', tc.expectedOutput ?? '', tc.explanation || null, idx);
+      ins.run(
+        tc.id || `stc-${Date.now()}-${idx}`,
+        id,
+        tc.input ?? '',
+        tc.expectedOutput ?? '',
+        tc.explanation || null,
+        tc.matchAnyLine ? 1 : 0,
+        idx
+      );
     });
   }
 
   if (hiddens !== undefined) {
     db.prepare('DELETE FROM test_cases WHERE problem_id = ? AND is_hidden = 1').run(id);
     const ins = db.prepare(
-      'INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, order_index) VALUES (?, ?, ?, ?, NULL, 1, ?)'
+      'INSERT INTO test_cases (id, problem_id, input, expected_output, explanation, is_hidden, match_any_line, order_index) VALUES (?, ?, ?, ?, NULL, 1, ?, ?)'
     );
     hiddens.forEach((tc, idx) => {
-      ins.run(tc.id || `htc-${Date.now()}-${idx}`, id, tc.input ?? '', tc.expectedOutput ?? '', idx);
+      ins.run(
+        tc.id || `htc-${Date.now()}-${idx}`,
+        id,
+        tc.input ?? '',
+        tc.expectedOutput ?? '',
+        tc.matchAnyLine ? 1 : 0,
+        idx
+      );
     });
   }
 

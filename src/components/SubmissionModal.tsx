@@ -244,8 +244,51 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({ result, proble
                 </div>
               )}
 
+              {result.failedTestCase.userStdout && (
+                <div>
+                  <div style={{ color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                    Stdout (Your Debug Logs)
+                  </div>
+                  <pre
+                    style={{
+                      color: 'var(--text-secondary)',
+                      background: 'var(--bg-code)',
+                      border: '1px solid var(--accent-amber-border)',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '12px',
+                      overflowX: 'auto',
+                    }}
+                  >
+                    {result.failedTestCase.userStdout}
+                  </pre>
+                </div>
+              )}
+
               {result.failedTestCase.expected !== undefined && result.failedTestCase.actual !== undefined && (
-                <OutputDiff expected={result.failedTestCase.expected} actual={result.failedTestCase.actual} />
+                result.failedTestCase.matchAnyLine ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div>
+                      <div style={{ color: 'var(--verdict-wa)', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                        Your Output
+                      </div>
+                      <pre style={{ background: 'var(--bg-code)', border: '1px solid var(--border-subtle)', padding: '8px 10px', borderRadius: '6px', fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
+                        {result.failedTestCase.actual || '(empty)'}
+                      </pre>
+                    </div>
+                    <div>
+                      <div style={{ color: 'var(--verdict-ac)', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                        Accepted Answers (Any Line)
+                      </div>
+                      <pre style={{ background: 'var(--bg-code)', border: '1px solid var(--border-subtle)', padding: '8px 10px', borderRadius: '6px', fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--verdict-ac)' }}>
+                        {result.failedTestCase.expected}
+                      </pre>
+                    </div>
+                  </div>
+                ) : (
+                  <OutputDiff expected={result.failedTestCase.expected} actual={result.failedTestCase.actual} />
+                )
               )}
             </div>
           )}

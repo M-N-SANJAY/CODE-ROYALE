@@ -15,6 +15,7 @@ import {
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { Problem, Difficulty } from '../types';
 import { AddProblemModal } from './AddProblemModal';
+import { formatRating, getRatingTier } from '../utils/ratingTiers';
 
 interface ProblemListProps {
   onSelectProblem: (problem: Problem) => void;
@@ -205,11 +206,11 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
               <Award size={16} color="var(--accent-purple)" />
             </div>
 
-            <div style={{ fontSize: '30px', fontWeight: 900, color: 'var(--accent-amber)', marginBottom: '4px' }}>
-              ★ {currentUser.rating}
+            <div style={{ fontSize: '28px', fontWeight: 900, color: getRatingTier(currentUser.rating).color, marginBottom: '4px' }}>
+              {currentUser.rating !== null ? `★ ${formatRating(currentUser.rating)}` : 'Unrated'}
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              Signed in as <strong>@{currentUser.username}</strong>
+              {getRatingTier(currentUser.rating).name} • <strong>@{currentUser.username}</strong>
             </div>
           </div>
 
@@ -345,7 +346,19 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                       )}
                     </td>
                     <td style={{ padding: '14px 16px', fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
-                      {prob.title}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span>{prob.title}</span>
+                        {prob.problemType === 'linked_list' && (
+                          <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 7px', borderRadius: '999px', background: 'var(--accent-amber-bg)', color: 'var(--accent-amber)', border: '1px solid var(--accent-amber-border)' }}>
+                            Linked List
+                          </span>
+                        )}
+                        {prob.problemType === 'binary_tree' && (
+                          <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 7px', borderRadius: '999px', background: 'var(--accent-purple-bg)', color: 'var(--accent-purple)', border: '1px solid var(--accent-purple-border)' }}>
+                            Binary Tree
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-muted)' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>

@@ -1,4 +1,11 @@
-import { ExecutionDriver, ExecutionSummary, ExecutionTestCaseInput, Language, RuntimeStatus } from '../types.ts';
+import {
+  ExecutionDriver,
+  ExecutionHarnessConfig,
+  ExecutionSummary,
+  ExecutionTestCaseInput,
+  Language,
+  RuntimeStatus,
+} from '../types.ts';
 import { DockerExecutionDriver } from './dockerRunner.ts';
 import { Judge0ExecutionDriver } from './judge0Runner.ts';
 import { LocalExecutionDriver, refreshLocalRuntimes } from './localRunner.ts';
@@ -25,6 +32,7 @@ export async function executeAgainstTestCases(params: {
   timeLimitMs: number;
   memoryLimitMb: number;
   stopOnFirstFail?: boolean;
+  harness?: ExecutionHarnessConfig;
 }): Promise<ExecutionSummary> {
   const driver = getActiveDriver();
   return driver.execute(params);

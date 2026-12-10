@@ -8,10 +8,13 @@ import {
   Search,
   AlertCircle,
   KeyRound,
+  Award,
+  Clock,
+  CheckSquare,
 } from 'lucide-react';
 import { useCodeRoyale } from '../../context/CodeRoyaleContext';
 import { api } from '../../services/api';
-import { AntiCheatStrictness, Contest, Problem } from '../../types';
+import { AntiCheatStrictness, Contest, Language, Problem } from '../../types';
 import { AddProblemModal } from '../AddProblemModal';
 
 function toLocalDateTimeInput(iso: string): string {
@@ -20,6 +23,13 @@ function toLocalDateTimeInput(iso: string): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+const ALL_LANGUAGES: Array<{ id: Language; label: string }> = [
+  { id: 'javascript', label: 'JavaScript' },
+  { id: 'python', label: 'Python 3' },
+  { id: 'java', label: 'Java 21' },
+  { id: 'cpp', label: 'C++ 17' },
+];
 
 interface ContestEditorProps {
   initialContest?: Contest | null;
@@ -46,7 +56,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
   const [description, setDescription] = useState(
     initialContest?.description || 'Solve algorithmic problems under real-time execution and Sentinel proctoring.'
   );
-  const [isPrivate, setIsPrivate] = useState(initialContest ? initialContest.isPrivate : true);
+  const [isPrivate, setIsPrivate] = useState(initialContest ? initialContest.isPrivate : false);
   const [accessCode, setAccessCode] = useState(initialContest?.accessCode || 'ROYALE-2026');
   const [startLocal, setStartLocal] = useState(defaultStart);
   const [endLocal, setEndLocal] = useState(defaultEnd);
@@ -58,13 +68,30 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
     initialContest?.statusOverride || 'AUTO'
   );
 
+  // HackerRank-inspired Contest Scoring & Rating Rules
+  const [penaltyMinutes, setPenaltyMinutes] = useState<number>(
+    initialContest?.penaltyMinutes !== undefined ? initialContest.penaltyMinutes : 5
+  );
+  const [allowPartialScoring, setAllowPartialScoring] = useState<boolean>(
+    initialContest ? !!initialContest.allowPartialScoring : false
+  );
+  const [isRated, setIsRated] = useState<boolean>(
+    initialContest ? initialContest.isRated !== false : true
+  );
+  const [allowedLanguages, setAllowedLanguages] = useState<Language[]>(
+    initialContest?.allowedLanguages && initialContest.allowedLanguages.length > 0
+      ? initialContest.allowedLanguages
+      : ['javascript', 'python', 'java', 'cpp']
+  );
+
   const [attachedProblems, setAttachedProblems] = useState<Array<{ problemId: string; points: number }>>(
     initialContest
       ? initialContest.problems.map((p) => ({ problemId: p.problemId, points: p.points }))
-      : problems.slice(0, 2).map((p, i) => ({ problemId: p.id, points: i === 0 ? 3 : 5 }))
+      : []
   );
 
   const [probSearch, setProbSearch] = useState('');
+  const [diffFilter, setDiffFilter] = useState('All');
   const [showAddProblemModal, setShowAddProblemModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -95,12 +122,22 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
     }
   };
 
+  const toggleLanguage = (lang: Language) => {
+    setAllowedLanguages((prev) => {
+      if (prev.includes(lang)) {
+        if (prev.length <= 1) return prev;
+        return prev.filter((l) => l !== lang);
+      }
+      return [...prev, lang];
+    });
+  };
+
   const toggleProblem = (probId: string) => {
     setAttachedProblems((prev) => {
       if (prev.some((p) => p.problemId === probId)) {
         return prev.filter((p) => p.problemId !== probId);
       }
-      return [...prev, { problemId: probId, points: 5 }];
+      return [...prev, { problemId: probId, points: allowPartialScoring ? 100 : 10 }];
     });
   };
 
@@ -121,7 +158,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
       return;
     }
     if (attachedProblems.length === 0) {
-      setError('Attach at least one problem to the contest.');
+      setError('Attach at least one problem from the bank or create a custom problem.');
       return;
     }
 
@@ -146,6 +183,10 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
         antiCheatStrictness: strictness,
         allowPaste: strictness === 'standard',
         maxTabSwitchesAllowed: strictness === 'extreme' ? 1 : strictness === 'strict' ? 3 : 5,
+        penaltyMinutes: Math.max(0, Number(penaltyMinutes) || 0),
+        allowPartialScoring,
+        isRated,
+        allowedLanguages,
         problems: attachedProblems as Contest['problems'],
       };
 
@@ -161,11 +202,13 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
     }
   };
 
-  const filteredProblems = problems.filter(
-    (p) =>
+  const filteredProblems = problems.filter((p) => {
+    const matchesSearch =
       p.title.toLowerCase().includes(probSearch.toLowerCase()) ||
-      p.tags.some((t) => t.toLowerCase().includes(probSearch.toLowerCase()))
-  );
+      p.tags.some((t) => t.toLowerCase().includes(probSearch.toLowerCase()));
+    const matchesDiff = diffFilter === 'All' || p.difficulty === diffFilter;
+    return matchesSearch && matchesDiff;
+  });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -177,7 +220,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
 
           <button type="submit" disabled={saving} className="btn-primary" style={{ padding: '10px 22px' }}>
             <Save size={15} />
-            {saving ? 'Saving...' : isEditMode ? 'Update Contest' : 'Create Contest'}
+            {saving ? 'Saving...' : isEditMode ? 'Update Contest' : 'Create & Launch Contest'}
           </button>
         </div>
 
@@ -200,7 +243,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
           </div>
         )}
 
-        {/* Contest Metadata & Schedule */}
+        {/* 1. Contest Metadata & Schedule */}
         <div
           style={{
             background: 'var(--bg-secondary)',
@@ -225,7 +268,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. CODE ROYALE Weekly Round #12"
+                placeholder="e.g. CODE ROYALE Round #1"
                 style={{ width: '100%' }}
                 required
               />
@@ -353,7 +396,139 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
           </div>
         </div>
 
-        {/* Attached Problems Order & Points */}
+        {/* 2. Scoring, Penalty & Rating Rules */}
+        <div
+          style={{
+            background: 'var(--bg-secondary)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: '12px',
+            padding: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px',
+          }}
+        >
+          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Award size={17} color="var(--accent-amber)" />
+            2. Scoring, Penalty &amp; Rating Rules
+          </h3>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+            {/* Wrong Submission Penalty */}
+            <div style={{ background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+              <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '6px' }}>
+                <Clock size={12} color="var(--accent-amber)" />
+                WRONG SUBMISSION PENALTY (MINUTES)
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <input
+                  type="number"
+                  min={0}
+                  max={120}
+                  value={penaltyMinutes}
+                  onChange={(e) => setPenaltyMinutes(Math.max(0, Number(e.target.value)))}
+                  style={{ width: '90px', fontWeight: 700, textAlign: 'center' }}
+                />
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  {[0, 5, 10, 20].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setPenaltyMinutes(preset)}
+                      className="btn-secondary"
+                      style={{
+                        padding: '4px 8px',
+                        fontSize: '11px',
+                        borderColor: penaltyMinutes === preset ? 'var(--accent-amber-border)' : undefined,
+                        color: penaltyMinutes === preset ? 'var(--accent-amber)' : undefined,
+                      }}
+                    >
+                      {preset}m
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px' }}>
+                {penaltyMinutes === 0
+                  ? 'No penalty time added for wrong submissions.'
+                  : `Each wrong attempt before solving adds +${penaltyMinutes} min tiebreaker penalty.`}
+              </p>
+            </div>
+
+            {/* Partial Marking Toggle */}
+            <div style={{ background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                <input
+                  type="checkbox"
+                  checked={allowPartialScoring}
+                  onChange={(e) => setAllowPartialScoring(e.target.checked)}
+                  style={{ width: '16px', height: '16px' }}
+                />
+                Allow Partial Marking
+              </label>
+              <p style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.45 }}>
+                {allowPartialScoring
+                  ? 'Enabled: Contestants earn proportional points (maxPoints × passed / total testcases).'
+                  : 'Disabled: All-or-nothing scoring (points awarded only when all test cases pass).'}
+              </p>
+            </div>
+
+            {/* Rated Contest Toggle */}
+            <div style={{ background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                <input
+                  type="checkbox"
+                  checked={isRated}
+                  onChange={(e) => setIsRated(e.target.checked)}
+                  style={{ width: '16px', height: '16px' }}
+                />
+                Rated Contest (Elo-MMR)
+              </label>
+              <p style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.45 }}>
+                {isRated
+                  ? 'Rated: Player ratings update after contest completion using our Elo-MMR engine.'
+                  : 'Unrated: Practice / fun round that does not affect player ratings.'}
+              </p>
+            </div>
+          </div>
+
+          {/* Allowed Languages */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', paddingTop: '4px' }}>
+            <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <CheckSquare size={13} color="var(--accent-purple)" /> ALLOWED LANGUAGES:
+            </span>
+            {ALL_LANGUAGES.map((lang) => {
+              const checked = allowedLanguages.includes(lang.id);
+              return (
+                <label
+                  key={lang.id}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: '4px 10px',
+                    borderRadius: '6px',
+                    background: checked ? 'var(--bg-tertiary)' : 'transparent',
+                    border: checked ? '1px solid var(--border-medium)' : '1px solid var(--border-subtle)',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleLanguage(lang.id)}
+                    style={{ width: '14px', height: '14px' }}
+                  />
+                  {lang.label}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 3. Attached Problems Order & Points */}
         <div
           style={{
             background: 'var(--bg-secondary)',
@@ -368,21 +543,21 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                2. Contest Problems ({attachedProblems.length} Selected)
+                3. Contest Problems ({attachedProblems.length} Selected)
               </h3>
               <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Attach existing problems with custom point values, reorder them, or create a new problem inline.
+                Add problems directly from the platform bank below, or create a brand-new custom problem inline.
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => setShowAddProblemModal(true)}
-              className="btn-secondary"
+              className="btn-primary"
               style={{ fontSize: '12.5px' }}
             >
-              <Plus size={14} color="var(--accent-amber)" />
-              Create &amp; Attach New Problem
+              <Plus size={14} />
+              Create &amp; Attach Custom Problem
             </button>
           </div>
 
@@ -402,6 +577,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: '12px',
+                      flexWrap: 'wrap',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -413,7 +589,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                           {prob?.title || ap.problemId}
                         </div>
                         <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          {prob?.difficulty} • {prob?.sampleTestCases.length || 0} sample / {prob?.hiddenTestCasesCount ?? prob?.hiddenTestCases.length ?? 0} hidden cases
+                          {prob?.difficulty} • {prob?.problemType?.replace('_', ' ')} • {prob?.sampleTestCases.length || 0} sample / {prob?.hiddenTestCasesCount ?? prob?.hiddenTestCases.length ?? 0} hidden cases
                         </div>
                       </div>
                     </div>
@@ -423,7 +599,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                       <input
                         type="number"
                         min={1}
-                        max={100}
+                        max={1000}
                         value={ap.points}
                         onChange={(e) => {
                           const pts = Number(e.target.value);
@@ -431,7 +607,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                             prev.map((item) => (item.problemId === ap.problemId ? { ...item, points: pts } : item))
                           );
                         }}
-                        style={{ width: '68px', textAlign: 'center', fontWeight: 700, padding: '4px 6px' }}
+                        style={{ width: '74px', textAlign: 'center', fontWeight: 700, padding: '4px 6px' }}
                       />
                       <button
                         type="button"
@@ -468,18 +644,27 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
 
           {/* Available Problem Picker */}
           <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '14px' }}>
-            <div style={{ position: 'relative', marginBottom: '10px', maxWidth: '360px' }}>
-              <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '10px', top: '10px' }} />
-              <input
-                type="text"
-                value={probSearch}
-                onChange={(e) => setProbSearch(e.target.value)}
-                placeholder="Search problem bank to attach..."
-                style={{ width: '100%', paddingLeft: '32px', height: '34px', fontSize: '12.5px' }}
-              />
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
+              <div style={{ position: 'relative', flex: 1, minWidth: '240px', maxWidth: '380px' }}>
+                <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '10px', top: '10px' }} />
+                <input
+                  type="text"
+                  value={probSearch}
+                  onChange={(e) => setProbSearch(e.target.value)}
+                  placeholder="Search platform problems to attach..."
+                  style={{ width: '100%', paddingLeft: '32px', height: '34px', fontSize: '12.5px' }}
+                />
+              </div>
+
+              <select value={diffFilter} onChange={(e) => setDiffFilter(e.target.value)} style={{ height: '34px', fontSize: '12.5px' }}>
+                <option value="All">All Difficulties</option>
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '8px', maxHeight: '220px', overflowY: 'auto' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
               {filteredProblems.map((p) => {
                 const isAttached = attachedProblems.some((ap) => ap.problemId === p.id);
                 return (
@@ -502,7 +687,9 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                       <div style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {p.title}
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{p.difficulty}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {p.difficulty} • {p.problemType === 'linked_list' ? 'Linked List' : p.problemType === 'binary_tree' ? 'Binary Tree' : p.problemType === 'stdio' ? 'Stdin/Stdout' : 'Function'}
+                      </div>
                     </div>
                     <span style={{ fontSize: '11px', fontWeight: 700, color: isAttached ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
                       {isAttached ? 'Attached' : '+ Attach'}
@@ -520,7 +707,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
         onClose={() => setShowAddProblemModal(false)}
         onProblemCreated={async (newProb: Problem) => {
           await refreshProblems();
-          setAttachedProblems((prev) => [...prev, { problemId: newProb.id, points: 5 }]);
+          setAttachedProblems((prev) => [...prev, { problemId: newProb.id, points: allowPartialScoring ? 100 : 10 }]);
         }}
       />
     </div>

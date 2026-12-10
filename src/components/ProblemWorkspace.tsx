@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import Editor from '@monaco-editor/react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import Editor, { OnMount } from '@monaco-editor/react';
 import {
   Play,
   Send,
@@ -10,6 +10,7 @@ import {
   Shield,
   AlertTriangle,
   Maximize2,
+  Minimize2,
   Terminal as TerminalIcon,
   CheckCircle2,
   Clock,
@@ -22,6 +23,11 @@ import {
   ChevronUp,
   GripVertical,
   GripHorizontal,
+  Code2,
+  GitBranch,
+  ListOrdered,
+  WrapText,
+  Sparkles,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { useTheme } from '../context/ThemeContext';
@@ -37,47 +43,178 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { OutputDiff } from './OutputDiff';
 import { VerdictBadge, getVerdictMeta } from './VerdictBadge';
 import { requestContestFullscreen } from '../services/antiCheatEngine';
+import {
+  formatBinaryTreeInput,
+  formatLinkedListInput,
+  parseBinaryTreePreview,
+  parseLinkedListPreview,
+} from '../utils/structurePreview';
 
 interface ProblemWorkspaceProps {
   problem: Problem;
   onBack: () => void;
   contestId?: string;
-  onNextProblem?: () => void;
-  onPrevProblem?: () => void;
+  onSubmitted?: () => void;
 }
 
-const DRAFT_KEY = (probId: string, lang: Language) => `code_royale_draft_${probId}_${lang}`;
+const DRAFT_KEY = (probId: string, lang: Language) => `code_royale_draft_v2_${probId}_${lang}`;
+
+function getInitialDraft(problem: Problem, lang: Language): string {
+  try {
+    const saved = localStorage.getItem(DRAFT_KEY(problem.id, lang));
+    if (saved !== null) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return problem.boilerplate[lang] || '';
+}
+
+const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; input: string }> = ({
+  problemType,
+  input,
+}) => {
+  if (problemType === 'linked_list') {
+    const parsed = parseLinkedListPreview(input);
+    return (
+      <div
+        style={{
+          marginTop: '6px',
+          padding: '8px 10px',
+          borderRadius: '6px',
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--border-subtle)',
+          fontSize: '12px',
+          fontFamily: 'var(--font-mono)',
+        }}
+      >
+        <div style={{ fontSize: '10px', color: 'var(--accent-amber)', fontWeight: 800, marginBottom: '4px' }}>
+          LINKED LIST VISUAL ({parsed.isEmpty ? 'Empty' : `${parsed.count} nodes`})
+        </div>
+        {!parsed.isValid ? (
+          <span style={{ color: 'var(--verdict-wa)', fontSize: '11.5px' }}>{parsed.warning}</span>
+        ) : parsed.isEmpty ? (
+          <span style={{ color: 'var(--text-muted)' }}>head → null</span>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+            {parsed.values.map((v, idx) => (
+              <React.Fragment key={idx}>
+                <span
+                  style={{
+                    padding: '2px 8px',
+                    borderRadius: '5px',
+                    background: 'var(--accent-amber-bg)',
+                    border: '1px solid var(--accent-amber-border)',
+                    color: 'var(--text-primary)',
+                    fontWeight: 700,
+                  }}
+                >
+                  {v}
+                </span>
+                <span style={{ color: 'var(--text-muted)' }}>→</span>
+              </React.Fragment>
+            ))}
+            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>null</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (problemType === 'binary_tree') {
+    const parsed = parseBinaryTreePreview(input);
+    return (
+      <div
+        style={{
+          marginTop: '6px',
+          padding: '8px 10px',
+          borderRadius: '6px',
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--border-subtle)',
+          fontSize: '12px',
+          fontFamily: 'var(--font-mono)',
+        }}
+      >
+        <div style={{ fontSize: '10px', color: 'var(--accent-purple)', fontWeight: 800, marginBottom: '4px' }}>
+          BINARY TREE VISUAL ({parsed.isEmpty ? 'Level 0 • Empty Tree' : `${parsed.levels} level(s)`})
+        </div>
+        {!parsed.isValid ? (
+          <span style={{ color: 'var(--verdict-wa)', fontSize: '11.5px' }}>{parsed.warning}</span>
+        ) : parsed.isEmpty ? (
+          <span style={{ color: 'var(--text-muted)' }}>root = null</span>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            {parsed.nodesByLevel.map((row, lvlIdx) => (
+              <div key={lvlIdx} style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '10.5px', color: 'var(--text-dim)', minWidth: '30px' }}>L{lvlIdx + 1}:</span>
+                {row.map((val, nIdx) => (
+                  <span
+                    key={nIdx}
+                    style={{
+                      padding: '1px 7px',
+                      borderRadius: '5px',
+                      background: val === null ? 'transparent' : 'var(--accent-purple-bg)',
+                      border: val === null ? '1px dashed var(--border-subtle)' : '1px solid var(--accent-purple-border)',
+                      color: val === null ? 'var(--text-dim)' : 'var(--text-primary)',
+                      fontWeight: val === null ? 400 : 700,
+                      fontSize: '11.5px',
+                    }}
+                  >
+                    {val === null ? 'null' : val}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return null;
+};
 
 export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   problem,
   onBack,
   contestId,
+  onSubmitted,
 }) => {
   const { currentUser, refreshSubmissions, logAntiCheatEvent, contests, submissions } = useCodeRoyale();
   const { theme } = useTheme();
 
   const contest = contestId ? contests.find((c) => c.id === contestId) : null;
   const isContestMode = !!contest;
+  const allowedLanguages = useMemo<Language[]>(
+    () =>
+      contest && contest.allowedLanguages && contest.allowedLanguages.length > 0
+        ? contest.allowedLanguages
+        : ['javascript', 'python', 'java', 'cpp'],
+    [contest]
+  );
 
   // Editor & Runtimes
-  const [selectedLanguage, setSelectedLanguage] = useState<Language>('javascript');
-  const [code, setCode] = useState<string>(() => {
-    try {
-      const saved = localStorage.getItem(DRAFT_KEY(problem.id, 'javascript'));
-      if (saved !== null) return saved;
-    } catch {
-      // ignore
-    }
-    return problem.boilerplate.javascript || '';
-  });
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>(() =>
+    allowedLanguages.includes('javascript') ? 'javascript' : allowedLanguages[0]
+  );
+  const codeRef = useRef<string>(getInitialDraft(problem, selectedLanguage));
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const monacoRef = useRef<Parameters<OnMount>[1] | null>(null);
+  const suppressChangeRef = useRef<boolean>(false);
+
   const [fontSize, setFontSize] = useState<number>(14);
+  const [tabSize, setTabSize] = useState<number>(2);
+  const [wordWrap, setWordWrap] = useState<'on' | 'off'>('off');
+  const [isEditorExpanded, setIsEditorExpanded] = useState<boolean>(false);
+  const [cursorPos, setCursorPos] = useState<{ line: number; column: number }>({ line: 1, column: 1 });
+  const [copiedCode, setCopiedCode] = useState<boolean>(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [runtimes, setRuntimes] = useState<RuntimeStatusResponse | null>(null);
 
   // Split Pane Layout (percentages)
   const containerRef = useRef<HTMLDivElement>(null);
   const rightPaneRef = useRef<HTMLDivElement>(null);
   const [leftWidthPct, setLeftWidthPct] = useState<number>(45);
-  const [editorHeightPct, setEditorHeightPct] = useState<number>(60);
+  const [editorHeightPct, setEditorHeightPct] = useState<number>(62);
   const [isConsoleCollapsed, setIsConsoleCollapsed] = useState<boolean>(false);
   const [draggingAxis, setDraggingAxis] = useState<'h' | 'v' | null>(null);
 
@@ -85,11 +222,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const [leftTab, setLeftTab] = useState<'description' | 'submissions'>('description');
   const [consoleTab, setConsoleTab] = useState<'testcase' | 'result'>('testcase');
 
-  // Testcases
+  // Testcases & Quick Converters
   const [customTestCases, setCustomTestCases] = useState<TestCase[]>(problem.sampleTestCases);
   const [activeTestCaseIndex, setActiveTestCaseIndex] = useState<number>(0);
   const [activeResultCaseIndex, setActiveResultCaseIndex] = useState<number>(0);
   const [copiedExampleIdx, setCopiedExampleIdx] = useState<number | null>(null);
+  const [quickListStr, setQuickListStr] = useState<string>('');
+  const [quickTreeLevels, setQuickTreeLevels] = useState<number>(3);
+  const [quickTreeStr, setQuickTreeStr] = useState<string>('');
 
   // Execution
   const [isRunning, setIsRunning] = useState<boolean>(false);
@@ -110,21 +250,41 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       .catch(() => {});
   }, []);
 
-  // Sync editor draft when problem or language changes
+  // Ensure selectedLanguage stays allowed in contest mode
   useEffect(() => {
-    let initial = problem.boilerplate[selectedLanguage] || '';
-    try {
-      const saved = localStorage.getItem(DRAFT_KEY(problem.id, selectedLanguage));
-      if (saved !== null) initial = saved;
-    } catch {
-      // ignore
+    if (!allowedLanguages.includes(selectedLanguage)) {
+      setSelectedLanguage(allowedLanguages[0]);
     }
-    setCode(initial);
-  }, [problem.id, problem.boilerplate, selectedLanguage]);
+  }, [contestId, allowedLanguages, selectedLanguage]);
+
+  // Adjust sensible default tabSize when switching languages
+  useEffect(() => {
+    setTabSize(selectedLanguage === 'javascript' ? 2 : 4);
+  }, [selectedLanguage]);
+
+  // Sync editor draft imperatively ONLY when problem or language changes (prevents cursor jumping!)
+  const applyCodeToEditor = useCallback((nextCode: string) => {
+    codeRef.current = nextCode;
+    const editor = editorRef.current;
+    if (editor && editor.getValue() !== nextCode) {
+      suppressChangeRef.current = true;
+      editor.setValue(nextCode);
+      suppressChangeRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    const initial = getInitialDraft(problem, selectedLanguage);
+    applyCodeToEditor(initial);
+  }, [problem, selectedLanguage, applyCodeToEditor]);
 
   // Reset test cases & results when switching problems
   useEffect(() => {
-    setCustomTestCases(problem.sampleTestCases.length > 0 ? problem.sampleTestCases : [{ id: 'custom-1', input: '', expectedOutput: '' }]);
+    setCustomTestCases(
+      problem.sampleTestCases.length > 0
+        ? problem.sampleTestCases
+        : [{ id: 'custom-1', input: '', expectedOutput: '' }]
+    );
     setActiveTestCaseIndex(0);
     setActiveResultCaseIndex(0);
     setRunResult(null);
@@ -229,39 +389,45 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     };
   }, [isContestMode, contestId, currentUser, problem.id, problem.title, contest, logAntiCheatEvent]);
 
-  const handleEditorChange = (newCode: string | undefined) => {
-    const val = newCode ?? '';
-    const diff = val.length - code.length;
-    if (isContestMode && contestId && !contest?.allowPaste && diff > 60) {
-      logAntiCheatEvent({
-        contestId,
-        userId: currentUser.id,
-        username: currentUser.username,
-        problemId: problem.id,
-        type: 'PASTE_DROP',
-        severity: 'high',
-        details: `Large code insertion detected: ${diff} characters pasted`,
-      });
-      setCheatWarningMsg(`Proctor Alert: Large paste of ${diff} characters flagged by CODE ROYALE Sentinel.`);
-      setShowCheatWarning(true);
-    }
-    setCode(val);
-    try {
-      localStorage.setItem(DRAFT_KEY(problem.id, selectedLanguage), val);
-    } catch {
-      // ignore
-    }
-  };
+  const handleEditorChange = useCallback(
+    (newCode: string | undefined) => {
+      if (suppressChangeRef.current) return;
+      const val = newCode ?? '';
+      const diff = val.length - codeRef.current.length;
+      if (isContestMode && contestId && !contest?.allowPaste && diff > 60) {
+        logAntiCheatEvent({
+          contestId,
+          userId: currentUser.id,
+          username: currentUser.username,
+          problemId: problem.id,
+          type: 'PASTE_DROP',
+          severity: 'high',
+          details: `Large code insertion detected: ${diff} characters pasted`,
+        });
+        setCheatWarningMsg(`Proctor Alert: Large paste of ${diff} characters flagged by CODE ROYALE Sentinel.`);
+        setShowCheatWarning(true);
+      }
+      codeRef.current = val;
+      try {
+        localStorage.setItem(DRAFT_KEY(problem.id, selectedLanguage), val);
+        setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      } catch {
+        // ignore
+      }
+    },
+    [isContestMode, contestId, contest?.allowPaste, currentUser, problem.id, selectedLanguage, logAntiCheatEvent]
+  );
 
   const handleRunCode = useCallback(async () => {
     if (isRunning || isSubmitting) return;
+    const currentCode = editorRef.current?.getValue() ?? codeRef.current;
     setIsRunning(true);
     setRunError(null);
     setConsoleTab('result');
     setIsConsoleCollapsed(false);
     try {
       const cases = customTestCases.length > 0 ? customTestCases : problem.sampleTestCases;
-      const res = await runSampleCode(problem, selectedLanguage, code, cases);
+      const res = await runSampleCode(problem, selectedLanguage, currentCode, cases);
       setRunResult(res);
       setActiveResultCaseIndex(0);
     } catch (err) {
@@ -269,16 +435,18 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     } finally {
       setIsRunning(false);
     }
-  }, [isRunning, isSubmitting, customTestCases, problem, selectedLanguage, code]);
+  }, [isRunning, isSubmitting, customTestCases, problem, selectedLanguage]);
 
   const handleSubmitCode = useCallback(async () => {
     if (isRunning || isSubmitting) return;
+    const currentCode = editorRef.current?.getValue() ?? codeRef.current;
     setIsSubmitting(true);
     setRunError(null);
     try {
-      const res = await submitSolutionCode(problem, selectedLanguage, code, contestId);
+      const res = await submitSolutionCode(problem, selectedLanguage, currentCode, contestId);
       setSubmissionResult(res);
       await refreshSubmissions();
+      if (onSubmitted) onSubmitted();
     } catch (err) {
       setRunError((err as Error).message);
       setConsoleTab('result');
@@ -286,25 +454,59 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     } finally {
       setIsSubmitting(false);
     }
-  }, [isRunning, isSubmitting, problem, selectedLanguage, code, contestId, refreshSubmissions]);
+  }, [isRunning, isSubmitting, problem, selectedLanguage, contestId, refreshSubmissions, onSubmitted]);
 
-  // Keyboard shortcuts Ctrl+Enter / Ctrl+Shift+Enter
+  // Keep latest handlers in refs so Monaco commands always invoke fresh callbacks
+  const runHandlerRef = useRef(handleRunCode);
+  const submitHandlerRef = useRef(handleSubmitCode);
+  useEffect(() => {
+    runHandlerRef.current = handleRunCode;
+    submitHandlerRef.current = handleSubmitCode;
+  }, [handleRunCode, handleSubmitCode]);
+
+  const handleEditorMount: OnMount = (editor, monaco) => {
+    editorRef.current = editor;
+    monacoRef.current = monaco;
+
+    // Ensure initial value matches current draft
+    const initial = getInitialDraft(problem, selectedLanguage);
+    if (editor.getValue() !== initial) {
+      suppressChangeRef.current = true;
+      editor.setValue(initial);
+      suppressChangeRef.current = false;
+    }
+
+    editor.onDidChangeCursorPosition((e) => {
+      setCursorPos({ line: e.position.lineNumber, column: e.position.column });
+    });
+
+    // Override Ctrl+Enter inside Monaco so it runs code instead of inserting a blank line
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+      runHandlerRef.current();
+    });
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => {
+      submitHandlerRef.current();
+    });
+  };
+
+  // Global shortcut fallback when focus is outside Monaco
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (editorRef.current?.hasTextFocus()) return;
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
-        if (e.shiftKey) handleSubmitCode();
-        else handleRunCode();
+        if (e.shiftKey) submitHandlerRef.current();
+        else runHandlerRef.current();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleRunCode, handleSubmitCode]);
+  }, []);
 
   const handleResetCode = () => {
     if (window.confirm('Reset editor to starter template?')) {
       const starter = problem.boilerplate[selectedLanguage] || '';
-      setCode(starter);
+      applyCodeToEditor(starter);
       try {
         localStorage.removeItem(DRAFT_KEY(problem.id, selectedLanguage));
       } catch {
@@ -313,11 +515,24 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     }
   };
 
+  const handleCopyCode = () => {
+    const currentCode = editorRef.current?.getValue() ?? codeRef.current;
+    navigator.clipboard?.writeText(currentCode);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 1500);
+  };
+
   const handleAddCustomCase = () => {
     const nextIdx = customTestCases.length + 1;
+    const defaultInput =
+      problem.problemType === 'linked_list'
+        ? '3\n1 2 3'
+        : problem.problemType === 'binary_tree'
+        ? '2\n1 2 3'
+        : '';
     setCustomTestCases((prev) => [
       ...prev,
-      { id: `custom-${Date.now()}`, input: '', expectedOutput: '' },
+      { id: `custom-${Date.now()}`, input: defaultInput, expectedOutput: '' },
     ]);
     setActiveTestCaseIndex(nextIdx - 1);
   };
@@ -334,13 +549,95 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     return <span className="badge-hard">Hard</span>;
   };
 
+  const getStructureBadge = () => {
+    if (problem.problemType === 'linked_list') {
+      return (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            fontSize: '11px',
+            padding: '2px 8px',
+            borderRadius: '999px',
+            background: 'var(--accent-amber-bg)',
+            border: '1px solid var(--accent-amber-border)',
+            color: 'var(--accent-amber)',
+            fontWeight: 700,
+          }}
+        >
+          <ListOrdered size={11} /> Linked List (ListNode)
+        </span>
+      );
+    }
+    if (problem.problemType === 'binary_tree') {
+      return (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            fontSize: '11px',
+            padding: '2px 8px',
+            borderRadius: '999px',
+            background: 'var(--accent-purple-bg)',
+            border: '1px solid var(--accent-purple-border)',
+            color: 'var(--accent-purple)',
+            fontWeight: 700,
+          }}
+        >
+          <GitBranch size={11} /> Binary Tree (TreeNode)
+        </span>
+      );
+    }
+    if (problem.problemType === 'stdio') {
+      return (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            fontSize: '11px',
+            padding: '2px 8px',
+            borderRadius: '999px',
+            background: 'var(--bg-tertiary)',
+            border: '1px solid var(--border-subtle)',
+            color: 'var(--text-secondary)',
+            fontWeight: 700,
+          }}
+        >
+          <TerminalIcon size={11} /> Stdin / Stdout
+        </span>
+      );
+    }
+    return (
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '4px',
+          fontSize: '11px',
+          padding: '2px 8px',
+          borderRadius: '999px',
+          background: 'var(--verdict-ac-bg)',
+          border: '1px solid var(--verdict-ac-border)',
+          color: 'var(--verdict-ac)',
+          fontWeight: 700,
+        }}
+      >
+        <Code2 size={11} /> LeetCode Function Mode
+      </span>
+    );
+  };
+
   const problemSubmissions = submissions.filter((s) => s.problemId === problem.id);
   const activeCase = customTestCases[activeTestCaseIndex] || customTestCases[0];
   const activeResultCase = runResult?.results[activeResultCaseIndex] || runResult?.results[0];
   const selectedLangRuntime = runtimes?.languages[selectedLanguage];
+  const sig = problem.functionSignature;
 
   return (
-    <div style={{ height: 'calc(100vh - 58px)', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-app)' }}>
+    <div style={{ height: isContestMode ? '100%' : 'calc(100vh - 58px)', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-app)' }}>
       {/* Top Workspace Toolbar */}
       <div
         style={{
@@ -355,14 +652,16 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-          <button
-            onClick={onBack}
-            className="btn-secondary"
-            style={{ padding: '4px 10px', fontSize: '12px', height: '30px' }}
-          >
-            <ChevronLeft size={14} />
-            {isContestMode ? 'Contest Arena' : 'Problem List'}
-          </button>
+          {!isContestMode && (
+            <button
+              onClick={onBack}
+              className="btn-secondary"
+              style={{ padding: '4px 10px', fontSize: '12px', height: '30px' }}
+            >
+              <ChevronLeft size={14} />
+              Problem List
+            </button>
+          )}
 
           <span
             style={{
@@ -377,6 +676,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
             {problem.title}
           </span>
           {getDifficultyBadge(problem.difficulty)}
+          {getStructureBadge()}
 
           {isContestMode && (
             <span
@@ -482,331 +782,362 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         }}
       >
         {/* LEFT PANE: Problem Statement & Submissions */}
-        <div
-          style={{
-            width: `${leftWidthPct}%`,
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            backgroundColor: 'var(--bg-secondary)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '10px',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Left Tabs */}
-          <div
-            style={{
-              height: '40px',
-              borderBottom: '1px solid var(--border-subtle)',
-              display: 'flex',
-              alignItems: 'center',
-              padding: '0 10px',
-              gap: '4px',
-              backgroundColor: 'var(--bg-tertiary)',
-              flexShrink: 0,
-            }}
-          >
-            <button
-              onClick={() => setLeftTab('description')}
+        {!isEditorExpanded && (
+          <>
+            <div
               style={{
-                background: leftTab === 'description' ? 'var(--bg-secondary)' : 'transparent',
-                color: leftTab === 'description' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                border: leftTab === 'description' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                padding: '5px 12px',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '12.5px',
-                fontWeight: 600,
+                width: `${leftWidthPct}%`,
+                minWidth: 0,
                 display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
+                flexDirection: 'column',
+                backgroundColor: 'var(--bg-secondary)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '10px',
+                overflow: 'hidden',
               }}
             >
-              <FileText size={13} color="var(--accent-amber)" />
-              Description
-            </button>
+              {/* Left Tabs */}
+              <div
+                style={{
+                  height: '40px',
+                  borderBottom: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '0 10px',
+                  gap: '4px',
+                  backgroundColor: 'var(--bg-tertiary)',
+                  flexShrink: 0,
+                }}
+              >
+                <button
+                  onClick={() => setLeftTab('description')}
+                  style={{
+                    background: leftTab === 'description' ? 'var(--bg-secondary)' : 'transparent',
+                    color: leftTab === 'description' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    border: leftTab === 'description' ? '1px solid var(--border-subtle)' : '1px solid transparent',
+                    padding: '5px 12px',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <FileText size={13} color="var(--accent-amber)" />
+                  Description
+                </button>
 
-            <button
-              onClick={() => setLeftTab('submissions')}
-              style={{
-                background: leftTab === 'submissions' ? 'var(--bg-secondary)' : 'transparent',
-                color: leftTab === 'submissions' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                border: leftTab === 'submissions' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                padding: '5px 12px',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <History size={13} color="var(--accent-purple)" />
-              Submissions ({problemSubmissions.length})
-            </button>
-          </div>
+                <button
+                  onClick={() => setLeftTab('submissions')}
+                  style={{
+                    background: leftTab === 'submissions' ? 'var(--bg-secondary)' : 'transparent',
+                    color: leftTab === 'submissions' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    border: leftTab === 'submissions' ? '1px solid var(--border-subtle)' : '1px solid transparent',
+                    padding: '5px 12px',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <History size={13} color="var(--accent-purple)" />
+                  Submissions ({problemSubmissions.length})
+                </button>
+              </div>
 
-          {/* Left Scroll Area */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '20px 22px' }}>
-            {leftTab === 'description' ? (
-              <div>
-                <h1 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
-                  {problem.title}
-                </h1>
+              {/* Left Scroll Area */}
+              <div style={{ flex: 1, overflowY: 'auto', padding: '20px 22px' }}>
+                {leftTab === 'description' ? (
+                  <div>
+                    <h1 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
+                      {problem.title}
+                    </h1>
 
-                {/* Meta Badges */}
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '18px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {getDifficultyBadge(problem.difficulty)}
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '11.5px',
-                      padding: '2px 9px',
-                      borderRadius: '999px',
-                      background: 'var(--bg-tertiary)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-secondary)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    <Clock size={12} /> {problem.timeLimitMs} ms
-                  </span>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '11.5px',
-                      padding: '2px 9px',
-                      borderRadius: '999px',
-                      background: 'var(--bg-tertiary)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-secondary)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    <Cpu size={12} /> {problem.memoryLimitMb} MB
-                  </span>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    Acceptance: <strong style={{ color: 'var(--text-primary)' }}>{problem.acceptanceRate}%</strong>
-                  </span>
-                </div>
-
-                {/* Tags */}
-                {problem.tags.length > 0 && (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '18px' }}>
-                    {problem.tags.map((tag) => (
+                    {/* Meta Badges */}
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      {getDifficultyBadge(problem.difficulty)}
                       <span
-                        key={tag}
                         style={{
-                          fontSize: '11px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '11.5px',
+                          padding: '2px 9px',
+                          borderRadius: '999px',
                           background: 'var(--bg-tertiary)',
-                          color: 'var(--text-secondary)',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
                           border: '1px solid var(--border-subtle)',
+                          color: 'var(--text-secondary)',
                           fontWeight: 600,
                         }}
                       >
-                        {tag}
+                        <Clock size={12} /> {problem.timeLimitMs} ms
                       </span>
-                    ))}
-                  </div>
-                )}
-
-                {/* Markdown Description */}
-                <MarkdownRenderer content={problem.description} />
-
-                {/* Input & Output Format */}
-                {problem.inputFormat && (
-                  <div style={{ marginTop: '18px' }}>
-                    <h3 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                      Input Format
-                    </h3>
-                    <MarkdownRenderer content={problem.inputFormat} />
-                  </div>
-                )}
-
-                {problem.outputFormat && (
-                  <div style={{ marginTop: '14px' }}>
-                    <h3 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                      Output Format
-                    </h3>
-                    <MarkdownRenderer content={problem.outputFormat} />
-                  </div>
-                )}
-
-                {/* Examples */}
-                {problem.examples.length > 0 && (
-                  <div style={{ marginTop: '20px' }}>
-                    <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '10px', color: 'var(--text-primary)' }}>
-                      Examples
-                    </h3>
-                    {problem.examples.map((ex, i) => (
-                      <div
-                        key={i}
+                      <span
                         style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '11.5px',
+                          padding: '2px 9px',
+                          borderRadius: '999px',
                           background: 'var(--bg-tertiary)',
                           border: '1px solid var(--border-subtle)',
-                          borderRadius: '8px',
-                          padding: '12px 14px',
-                          marginBottom: '10px',
-                          fontSize: '12.5px',
+                          color: 'var(--text-secondary)',
+                          fontWeight: 600,
                         }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                          <span style={{ fontWeight: 700, color: 'var(--accent-amber)' }}>Example {i + 1}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard?.writeText(ex.input);
-                              setCopiedExampleIdx(i);
-                              setTimeout(() => setCopiedExampleIdx(null), 1500);
-                            }}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              color: 'var(--text-muted)',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              fontSize: '11px',
-                            }}
-                          >
-                            {copiedExampleIdx === i ? <Check size={12} color="var(--verdict-ac)" /> : <Copy size={12} />}
-                            {copiedExampleIdx === i ? 'Copied' : 'Copy Input'}
-                          </button>
-                        </div>
+                        <Cpu size={12} /> {problem.memoryLimitMb} MB
+                      </span>
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        Acceptance: <strong style={{ color: 'var(--text-primary)' }}>{problem.acceptanceRate}%</strong>
+                      </span>
+                    </div>
 
-                        <div style={{ fontFamily: 'var(--font-mono)', marginBottom: '6px' }}>
-                          <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontWeight: 700 }}>Input:</div>
-                          <pre style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>{ex.input}</pre>
-                        </div>
-                        <div style={{ fontFamily: 'var(--font-mono)' }}>
-                          <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontWeight: 700 }}>Output:</div>
-                          <pre style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>{ex.output}</pre>
-                        </div>
-                        {ex.explanation && (
-                          <div style={{ color: 'var(--text-secondary)', marginTop: '6px', fontSize: '12px' }}>
-                            <strong>Explanation:</strong> {ex.explanation}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Constraints */}
-                {problem.constraints.length > 0 && (
-                  <div style={{ marginTop: '18px' }}>
-                    <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
-                      Constraints
-                    </h3>
-                    <ul style={{ paddingLeft: '20px', color: 'var(--text-secondary)', fontSize: '12.5px', lineHeight: 1.8 }}>
-                      {problem.constraints.map((c, i) => (
-                        <li key={i} style={{ fontFamily: 'var(--font-mono)' }}>{c}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Hints */}
-                {problem.hints.length > 0 && (
-                  <div style={{ marginTop: '18px' }}>
-                    <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
-                      Hints
-                    </h3>
-                    {problem.hints.map((h, i) => (
-                      <details
-                        key={i}
-                        style={{
-                          background: 'var(--bg-tertiary)',
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: '8px',
-                          padding: '9px 12px',
-                          marginBottom: '8px',
-                          fontSize: '13px',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <summary style={{ fontWeight: 600, color: 'var(--accent-amber)' }}>Hint {i + 1}</summary>
-                        <p style={{ marginTop: '8px', color: 'var(--text-secondary)' }}>{h}</p>
-                      </details>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div>
-                <h2 style={{ fontSize: '16px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
-                  Your Submission History
-                </h2>
-                {problemSubmissions.length === 0 ? (
-                  <div style={{ color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', padding: '40px 16px' }}>
-                    No submissions yet for this problem.
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {problemSubmissions.map((sub) => (
+                    {/* Function Signature Card */}
+                    {problem.problemType !== 'stdio' && sig && (
                       <div
-                        key={sub.id}
                         style={{
                           background: 'var(--bg-tertiary)',
-                          border: '1px solid var(--border-subtle)',
+                          border: '1px solid var(--border-medium)',
                           borderRadius: '8px',
                           padding: '10px 14px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '10px',
+                          marginBottom: '16px',
+                          fontSize: '12px',
                         }}
                       >
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                            <VerdictBadge verdict={sub.verdict} size="sm" />
-                            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                              {sub.passedTestCases}/{sub.totalTestCases} passed
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                            {new Date(sub.submittedAt).toLocaleString()} • {sub.language.toUpperCase()} • {sub.runtimeMs} ms
-                          </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', fontWeight: 800, marginBottom: '4px', fontSize: '11px', textTransform: 'uppercase' }}>
+                          <Sparkles size={12} /> Hidden I/O Driver Active • Complete Only This Function
                         </div>
-
-                        <button
-                          onClick={() => {
-                            setSelectedLanguage(sub.language);
-                            setCode(sub.code);
-                          }}
-                          className="btn-secondary"
-                          style={{ padding: '4px 10px', fontSize: '11.5px' }}
-                        >
-                          Load Code
-                        </button>
+                        <code style={{ fontFamily: 'var(--font-mono)', fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                          {sig.functionName}({sig.params.map((p) => `${p.name}: ${p.type}`).join(', ')}) → {sig.returnType}
+                        </code>
                       </div>
-                    ))}
+                    )}
+
+                    {/* Tags */}
+                    {problem.tags.length > 0 && (
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '18px' }}>
+                        {problem.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            style={{
+                              fontSize: '11px',
+                              background: 'var(--bg-tertiary)',
+                              color: 'var(--text-secondary)',
+                              padding: '2px 8px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--border-subtle)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <MarkdownRenderer content={problem.description} />
+
+                    {problem.inputFormat && (
+                      <div style={{ marginTop: '18px' }}>
+                        <h3 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                          Input Format
+                        </h3>
+                        <MarkdownRenderer content={problem.inputFormat} />
+                      </div>
+                    )}
+
+                    {problem.outputFormat && (
+                      <div style={{ marginTop: '14px' }}>
+                        <h3 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                          Output Format
+                        </h3>
+                        <MarkdownRenderer content={problem.outputFormat} />
+                      </div>
+                    )}
+
+                    {/* Examples */}
+                    {problem.examples.length > 0 && (
+                      <div style={{ marginTop: '20px' }}>
+                        <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '10px', color: 'var(--text-primary)' }}>
+                          Examples
+                        </h3>
+                        {problem.examples.map((ex, i) => (
+                          <div
+                            key={i}
+                            style={{
+                              background: 'var(--bg-tertiary)',
+                              border: '1px solid var(--border-subtle)',
+                              borderRadius: '8px',
+                              padding: '12px 14px',
+                              marginBottom: '10px',
+                              fontSize: '12.5px',
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                              <span style={{ fontWeight: 700, color: 'var(--accent-amber)' }}>Example {i + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(ex.input);
+                                  setCopiedExampleIdx(i);
+                                  setTimeout(() => setCopiedExampleIdx(null), 1500);
+                                }}
+                                style={{
+                                  background: 'transparent',
+                                  border: 'none',
+                                  color: 'var(--text-muted)',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  fontSize: '11px',
+                                }}
+                              >
+                                {copiedExampleIdx === i ? <Check size={12} color="var(--verdict-ac)" /> : <Copy size={12} />}
+                                {copiedExampleIdx === i ? 'Copied' : 'Copy Input'}
+                              </button>
+                            </div>
+
+                            <div style={{ fontFamily: 'var(--font-mono)', marginBottom: '6px' }}>
+                              <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontWeight: 700 }}>Input:</div>
+                              <pre style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>{ex.input || '(empty)'}</pre>
+                            </div>
+
+                            <StructurePreviewBadge problemType={problem.problemType} input={ex.input} />
+
+                            <div style={{ fontFamily: 'var(--font-mono)', marginTop: '6px' }}>
+                              <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontWeight: 700 }}>Output:</div>
+                              <pre style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>{ex.output}</pre>
+                            </div>
+                            {ex.explanation && (
+                              <div style={{ color: 'var(--text-secondary)', marginTop: '6px', fontSize: '12px' }}>
+                                <strong>Explanation:</strong> {ex.explanation}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Constraints */}
+                    {problem.constraints.length > 0 && (
+                      <div style={{ marginTop: '18px' }}>
+                        <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                          Constraints
+                        </h3>
+                        <ul style={{ paddingLeft: '20px', color: 'var(--text-secondary)', fontSize: '12.5px', lineHeight: 1.8 }}>
+                          {problem.constraints.map((c, i) => (
+                            <li key={i} style={{ fontFamily: 'var(--font-mono)' }}>{c}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Hints */}
+                    {problem.hints.length > 0 && (
+                      <div style={{ marginTop: '18px' }}>
+                        <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                          Hints
+                        </h3>
+                        {problem.hints.map((h, i) => (
+                          <details
+                            key={i}
+                            style={{
+                              background: 'var(--bg-tertiary)',
+                              border: '1px solid var(--border-subtle)',
+                              borderRadius: '8px',
+                              padding: '9px 12px',
+                              marginBottom: '8px',
+                              fontSize: '13px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <summary style={{ fontWeight: 600, color: 'var(--accent-amber)' }}>Hint {i + 1}</summary>
+                            <p style={{ marginTop: '8px', color: 'var(--text-secondary)' }}>{h}</p>
+                          </details>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <h2 style={{ fontSize: '16px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
+                      Your Submission History
+                    </h2>
+                    {problemSubmissions.length === 0 ? (
+                      <div style={{ color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', padding: '40px 16px' }}>
+                        No submissions yet for this problem.
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {problemSubmissions.map((sub) => (
+                          <div
+                            key={sub.id}
+                            style={{
+                              background: 'var(--bg-tertiary)',
+                              border: '1px solid var(--border-subtle)',
+                              borderRadius: '8px',
+                              padding: '10px 14px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '10px',
+                            }}
+                          >
+                            <div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                                <VerdictBadge verdict={sub.verdict} size="sm" />
+                                <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                  {sub.passedTestCases}/{sub.totalTestCases} passed
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                {new Date(sub.submittedAt).toLocaleString()} • {sub.language.toUpperCase()} • {sub.runtimeMs} ms
+                              </div>
+                            </div>
+
+                            <button
+                              onClick={() => {
+                                setSelectedLanguage(sub.language);
+                                try {
+                                  localStorage.setItem(DRAFT_KEY(problem.id, sub.language), sub.code);
+                                } catch {
+                                  // ignore
+                                }
+                                applyCodeToEditor(sub.code);
+                              }}
+                              className="btn-secondary"
+                              style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                            >
+                              Load Code
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            )}
-          </div>
-        </div>
+            </div>
 
-        {/* HORIZONTAL RESIZER */}
-        <div
-          className="split-handle-h"
-          data-dragging={draggingAxis === 'h'}
-          onMouseDown={() => setDraggingAxis('h')}
-          onDoubleClick={() => setLeftWidthPct(45)}
-          title="Drag to resize (double-click to reset)"
-        >
-          <GripVertical size={12} color="var(--text-dim)" />
-        </div>
+            {/* HORIZONTAL RESIZER */}
+            <div
+              className="split-handle-h"
+              data-dragging={draggingAxis === 'h'}
+              onMouseDown={() => setDraggingAxis('h')}
+              onDoubleClick={() => setLeftWidthPct(45)}
+              title="Drag to resize (double-click to reset)"
+            >
+              <GripVertical size={12} color="var(--text-dim)" />
+            </div>
+          </>
+        )}
 
         {/* RIGHT PANE: Code Editor + Bottom Testcase/Result Console */}
         <div
@@ -823,7 +1154,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           <div
             style={{
               height: isConsoleCollapsed ? 'calc(100% - 42px)' : `${editorHeightPct}%`,
-              minHeight: '140px',
+              minHeight: '160px',
               display: 'flex',
               flexDirection: 'column',
               backgroundColor: 'var(--bg-secondary)',
@@ -843,6 +1174,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 justifyContent: 'space-between',
                 padding: '0 12px',
                 flexShrink: 0,
+                gap: '8px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -851,41 +1183,103 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   onChange={(e) => setSelectedLanguage(e.target.value as Language)}
                   style={{ height: '28px', fontSize: '12px', padding: '2px 8px', fontWeight: 700 }}
                 >
-                  <option value="javascript">JavaScript (Node.js)</option>
-                  <option value="python">Python 3</option>
-                  <option value="java">Java (JDK 21)</option>
-                  <option value="cpp">C++ 17</option>
+                  {(
+                    [
+                      { id: 'javascript', label: 'JavaScript (Node.js)' },
+                      { id: 'python', label: 'Python 3' },
+                      { id: 'java', label: 'Java (JDK 21)' },
+                      { id: 'cpp', label: 'C++ 17' },
+                    ] as const
+                  )
+                    .filter((l) => allowedLanguages.includes(l.id))
+                    .map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.label}
+                      </option>
+                    ))}
                 </select>
 
-                {selectedLangRuntime && !selectedLangRuntime.available && (
+                {selectedLangRuntime && (
                   <span
-                    title={selectedLangRuntime.reason}
+                    title={selectedLangRuntime.reason || selectedLangRuntime.version || selectedLangRuntime.label}
                     style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
                       fontSize: '11px',
-                      color: 'var(--verdict-tle)',
-                      background: 'var(--verdict-tle-bg)',
-                      border: '1px solid var(--verdict-tle-border)',
+                      color: selectedLangRuntime.available ? 'var(--verdict-ac)' : 'var(--verdict-tle)',
+                      background: selectedLangRuntime.available ? 'var(--verdict-ac-bg)' : 'var(--verdict-tle-bg)',
+                      border: `1px solid ${selectedLangRuntime.available ? 'var(--verdict-ac-border)' : 'var(--verdict-tle-border)'}`,
                       padding: '2px 8px',
                       borderRadius: '6px',
                       fontWeight: 600,
                     }}
                   >
-                    Compiler unavailable
+                    <span
+                      style={{
+                        width: '6px',
+                        height: '6px',
+                        borderRadius: '50%',
+                        background: selectedLangRuntime.available ? 'var(--verdict-ac)' : 'var(--verdict-tle)',
+                      }}
+                    />
+                    {selectedLangRuntime.available ? 'Ready' : 'Compiler unavailable'}
                   </span>
                 )}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <select
+                  value={tabSize}
+                  onChange={(e) => setTabSize(Number(e.target.value))}
+                  title="Indentation width"
+                  style={{ height: '26px', fontSize: '11px', padding: '1px 6px' }}
+                >
+                  <option value={2}>2 sp</option>
+                  <option value={4}>4 sp</option>
+                </select>
+
                 <select
                   value={fontSize}
                   onChange={(e) => setFontSize(Number(e.target.value))}
                   title="Editor font size"
-                  style={{ height: '26px', fontSize: '11.5px', padding: '1px 6px' }}
+                  style={{ height: '26px', fontSize: '11px', padding: '1px 6px' }}
                 >
                   {[12, 13, 14, 15, 16, 18].map((sz) => (
                     <option key={sz} value={sz}>{sz}px</option>
                   ))}
                 </select>
+
+                <button
+                  onClick={() => setWordWrap((w) => (w === 'on' ? 'off' : 'on'))}
+                  title="Toggle word wrap"
+                  style={{
+                    background: wordWrap === 'on' ? 'var(--accent-amber-bg)' : 'transparent',
+                    border: wordWrap === 'on' ? '1px solid var(--accent-amber-border)' : '1px solid transparent',
+                    borderRadius: '5px',
+                    color: wordWrap === 'on' ? 'var(--accent-amber)' : 'var(--text-muted)',
+                    cursor: 'pointer',
+                    padding: '4px',
+                    display: 'inline-flex',
+                  }}
+                >
+                  <WrapText size={14} />
+                </button>
+
+                <button
+                  onClick={handleCopyCode}
+                  title="Copy code"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: copiedCode ? 'var(--verdict-ac)' : 'var(--text-muted)',
+                    cursor: 'pointer',
+                    padding: '4px',
+                    display: 'inline-flex',
+                  }}
+                >
+                  {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+                </button>
 
                 <button
                   onClick={handleResetCode}
@@ -901,28 +1295,81 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 >
                   <RotateCcw size={14} />
                 </button>
+
+                <button
+                  onClick={() => setIsEditorExpanded(!isEditorExpanded)}
+                  title={isEditorExpanded ? 'Restore split view' : 'Expand code editor'}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                    padding: '4px',
+                    display: 'inline-flex',
+                  }}
+                >
+                  {isEditorExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                </button>
               </div>
             </div>
 
             <div style={{ flex: 1, minHeight: 0 }}>
               <Editor
                 height="100%"
+                path={`file:///${problem.id}/${selectedLanguage}`}
                 language={selectedLanguage}
-                value={code}
+                defaultValue={getInitialDraft(problem, selectedLanguage)}
                 theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+                onMount={handleEditorMount}
                 onChange={handleEditorChange}
                 options={{
                   fontSize,
+                  tabSize,
+                  insertSpaces: true,
+                  autoIndent: 'advanced',
+                  formatOnPaste: false,
+                  formatOnType: false,
+                  wordWrap,
                   minimap: { enabled: false },
                   scrollBeyondLastLine: false,
                   lineNumbers: 'on',
-                  tabSize: 2,
                   automaticLayout: true,
+                  smoothScrolling: true,
+                  cursorBlinking: 'smooth',
+                  cursorSmoothCaretAnimation: 'on',
+                  bracketPairColorization: { enabled: true },
+                  guides: { bracketPairs: true, indentation: true },
                   fontFamily: "'JetBrains Mono', Consolas, monospace",
                   fontLigatures: true,
-                  padding: { top: 10, bottom: 10 },
+                  padding: { top: 12, bottom: 12 },
                 }}
               />
+            </div>
+
+            {/* Editor Status Footer */}
+            <div
+              style={{
+                height: '26px',
+                backgroundColor: 'var(--bg-tertiary)',
+                borderTop: '1px solid var(--border-subtle)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0 12px',
+                fontSize: '11px',
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-mono)',
+                flexShrink: 0,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span>Ln {cursorPos.line}, Col {cursorPos.column}</span>
+                <span>{lastSavedAt ? `Saved ${lastSavedAt}` : 'Auto-save ready'}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span>Ctrl+Enter: Run</span>
+                <span>Ctrl+Shift+Enter: Submit</span>
+              </div>
             </div>
           </div>
 
@@ -932,7 +1379,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               className="split-handle-v"
               data-dragging={draggingAxis === 'v'}
               onMouseDown={() => setDraggingAxis('v')}
-              onDoubleClick={() => setEditorHeightPct(60)}
+              onDoubleClick={() => setEditorHeightPct(62)}
               title="Drag to resize console (double-click to reset)"
             >
               <GripHorizontal size={12} color="var(--text-dim)" />
@@ -1014,9 +1461,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                {runResult && (
-                  <VerdictBadge verdict={runResult.verdict} size="sm" />
-                )}
+                {runResult && <VerdictBadge verdict={runResult.verdict} size="sm" />}
                 <button
                   onClick={() => setIsConsoleCollapsed(!isConsoleCollapsed)}
                   title={isConsoleCollapsed ? 'Expand console' : 'Collapse console'}
@@ -1052,9 +1497,17 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                               cursor: 'pointer',
                               fontSize: '12px',
                               fontWeight: 600,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
                             }}
                           >
                             Case {idx + 1}
+                            {tc.matchAnyLine && (
+                              <span style={{ fontSize: '9px', background: 'var(--accent-purple-bg)', color: 'var(--accent-purple)', padding: '0 4px', borderRadius: '4px' }}>
+                                ANY
+                              </span>
+                            )}
                           </button>
                           {customTestCases.length > 1 && (
                             <button
@@ -1078,40 +1531,106 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                     </div>
 
                     {activeCase && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                        <div>
-                          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-                            INPUT (stdin)
-                          </label>
-                          <textarea
-                            rows={4}
-                            value={activeCase.input}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setCustomTestCases((prev) =>
-                                prev.map((c, i) => (i === activeTestCaseIndex ? { ...c, input: val } : c))
-                              );
-                            }}
-                            style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
-                          />
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {/* Quick Converter for Linked List / Binary Tree */}
+                        {problem.problemType === 'linked_list' && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-tertiary)', padding: '7px 10px', borderRadius: '8px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-amber)' }}>Quick List:</span>
+                            <input
+                              type="text"
+                              placeholder="e.g. 1 2 3 4 5"
+                              value={quickListStr}
+                              onChange={(e) => setQuickListStr(e.target.value)}
+                              style={{ flex: 1, minWidth: '140px', height: '28px', fontSize: '12px', fontFamily: 'var(--font-mono)' }}
+                            />
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ padding: '3px 9px', fontSize: '11px' }}
+                              onClick={() => {
+                                const formatted = formatLinkedListInput(quickListStr);
+                                setCustomTestCases((prev) =>
+                                  prev.map((c, i) => (i === activeTestCaseIndex ? { ...c, input: formatted } : c))
+                                );
+                              }}
+                            >
+                              Convert
+                            </button>
+                          </div>
+                        )}
+
+                        {problem.problemType === 'binary_tree' && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-tertiary)', padding: '7px 10px', borderRadius: '8px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-purple)' }}>Quick Tree:</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={10}
+                              value={quickTreeLevels}
+                              onChange={(e) => setQuickTreeLevels(Number(e.target.value))}
+                              title="Levels (0 for empty)"
+                              style={{ width: '58px', height: '28px', fontSize: '12px', textAlign: 'center' }}
+                            />
+                            <input
+                              type="text"
+                              placeholder="level order e.g. 1 null 2 3"
+                              value={quickTreeStr}
+                              onChange={(e) => setQuickTreeStr(e.target.value)}
+                              style={{ flex: 1, minWidth: '140px', height: '28px', fontSize: '12px', fontFamily: 'var(--font-mono)' }}
+                            />
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ padding: '3px 9px', fontSize: '11px' }}
+                              onClick={() => {
+                                const formatted = formatBinaryTreeInput(quickTreeLevels, quickTreeStr);
+                                setCustomTestCases((prev) =>
+                                  prev.map((c, i) => (i === activeTestCaseIndex ? { ...c, input: formatted } : c))
+                                );
+                              }}
+                            >
+                              Convert
+                            </button>
+                          </div>
+                        )}
+
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                          <div>
+                            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+                              INPUT
+                            </label>
+                            <textarea
+                              rows={4}
+                              value={activeCase.input}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setCustomTestCases((prev) =>
+                                  prev.map((c, i) => (i === activeTestCaseIndex ? { ...c, input: val } : c))
+                                );
+                              }}
+                              style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
+                            />
+                          </div>
+
+                          <div>
+                            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                              <span>{activeCase.matchAnyLine ? 'ACCEPTED ANSWERS (ANY LINE)' : 'EXPECTED OUTPUT (optional)'}</span>
+                            </label>
+                            <textarea
+                              rows={4}
+                              value={activeCase.expectedOutput}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setCustomTestCases((prev) =>
+                                  prev.map((c, i) => (i === activeTestCaseIndex ? { ...c, expectedOutput: val } : c))
+                                );
+                              }}
+                              style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
+                            />
+                          </div>
                         </div>
 
-                        <div>
-                          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-                            EXPECTED OUTPUT (optional for custom)
-                          </label>
-                          <textarea
-                            rows={4}
-                            value={activeCase.expectedOutput}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setCustomTestCases((prev) =>
-                                prev.map((c, i) => (i === activeTestCaseIndex ? { ...c, expectedOutput: val } : c))
-                              );
-                            }}
-                            style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
-                          />
-                        </div>
+                        <StructurePreviewBadge problemType={problem.problemType} input={activeCase.input} />
                       </div>
                     )}
                   </div>
@@ -1184,7 +1703,6 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                         {runResult.verdict !== 'COMPILE_ERROR' && runResult.results.length > 0 && (
                           <>
-                            {/* Per-case result tabs */}
                             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                               {runResult.results.map((r, idx) => (
                                 <button
@@ -1223,13 +1741,20 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             {activeResultCase && (
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
-                                  <VerdictBadge verdict={activeResultCase.verdict} size="sm" />
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <VerdictBadge verdict={activeResultCase.verdict} size="sm" />
+                                    {activeResultCase.matchAnyLine && (
+                                      <span style={{ fontSize: '11px', background: 'var(--accent-purple-bg)', color: 'var(--accent-purple)', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
+                                        Match-Any-Line Rule
+                                      </span>
+                                    )}
+                                  </div>
                                   <span style={{ color: 'var(--text-muted)' }}>{activeResultCase.runtimeMs} ms</span>
                                 </div>
 
                                 <div>
                                   <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
-                                    Input (stdin)
+                                    Input
                                   </div>
                                   <pre
                                     style={{
@@ -1247,7 +1772,31 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                   </pre>
                                 </div>
 
-                                {activeResultCase.verdict === 'WRONG_ANSWER' && activeResultCase.expectedOutput !== undefined ? (
+                                {activeResultCase.userStdout && (
+                                  <div>
+                                    <div style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                                      Stdout (Your Debug Logs)
+                                    </div>
+                                    <pre
+                                      style={{
+                                        background: 'var(--bg-code)',
+                                        border: '1px solid var(--accent-amber-border)',
+                                        padding: '8px 10px',
+                                        borderRadius: '6px',
+                                        fontFamily: 'var(--font-mono)',
+                                        fontSize: '12px',
+                                        color: 'var(--text-secondary)',
+                                        whiteSpace: 'pre-wrap',
+                                      }}
+                                    >
+                                      {activeResultCase.userStdout}
+                                    </pre>
+                                  </div>
+                                )}
+
+                                {activeResultCase.verdict === 'WRONG_ANSWER' &&
+                                activeResultCase.expectedOutput !== undefined &&
+                                !activeResultCase.matchAnyLine ? (
                                   <OutputDiff
                                     expected={activeResultCase.expectedOutput}
                                     actual={activeResultCase.actualOutput || ''}
@@ -1256,7 +1805,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                   <div style={{ display: 'grid', gridTemplateColumns: activeResultCase.expectedOutput ? '1fr 1fr' : '1fr', gap: '10px' }}>
                                     <div>
                                       <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
-                                        Output (stdout)
+                                        Output
                                       </div>
                                       <pre
                                         style={{
@@ -1276,7 +1825,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                     {activeResultCase.expectedOutput !== undefined && activeResultCase.expectedOutput !== '' && (
                                       <div>
                                         <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
-                                          Expected Output
+                                          {activeResultCase.matchAnyLine ? 'Accepted Answers (Any Line)' : 'Expected Output'}
                                         </div>
                                         <pre
                                           style={{

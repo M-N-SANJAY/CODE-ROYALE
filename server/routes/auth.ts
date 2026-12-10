@@ -89,8 +89,8 @@ router.post('/register', (req, res) => {
   const avatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(cleanUsername)}`;
 
   db.prepare(
-    `INSERT INTO users (id, username, name, email, password_hash, role, avatar, rating, solved_easy, solved_medium, solved_hard, country, is_banned, registered_at)
-     VALUES (?, ?, ?, ?, ?, 'consumer', ?, 1500, 0, 0, 0, ?, 0, ?)`
+    `INSERT INTO users (id, username, name, email, password_hash, role, avatar, rating, max_rating, contests_participated, solved_easy, solved_medium, solved_hard, country, is_banned, registered_at)
+     VALUES (?, ?, ?, ?, ?, 'consumer', ?, NULL, NULL, 0, 0, 0, 0, ?, 0, ?)`
   ).run(id, cleanUsername, name.trim(), cleanEmail, hashPassword(password), avatar, country || 'US', now);
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRecord;

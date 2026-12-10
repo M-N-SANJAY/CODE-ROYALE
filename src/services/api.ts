@@ -1,11 +1,18 @@
 import type {
   AntiCheatEvent,
+  BoilerplateCode,
   Contest,
   ContestStanding,
+  ContestSubmissionItem,
   ExecutionResult,
+  FunctionSignature,
   Language,
   PlagiarismReport,
   Problem,
+  ProblemType,
+  RankedUser,
+  RatingChangeItem,
+  RatingHistoryEntry,
   Role,
   RuntimeStatusResponse,
   Submission,
@@ -79,9 +86,12 @@ export const api = {
 
   me: () => apiFetch<{ user: User }>('/auth/me'),
 
-  // Users
+  // Users & Rankings
   getDemoUsers: () => apiFetch<{ users: User[] }>('/users/demo'),
   getAdminUsers: () => apiFetch<{ users: User[] }>('/admin/users'),
+  getGlobalRankings: () => apiFetch<{ rankings: RankedUser[] }>('/rankings'),
+  getUserRatingHistory: (userId: string) =>
+    apiFetch<{ history: RatingHistoryEntry[] }>(`/users/${userId}/rating-history`),
   updateUserRole: (userId: string, role: Role) =>
     apiFetch<{ user: User }>(`/owner/users/${userId}/role`, {
       method: 'PATCH',
@@ -109,6 +119,14 @@ export const api = {
     }),
   deleteProblem: (id: string) =>
     apiFetch<{ ok: boolean }>(`/admin/problems/${id}`, { method: 'DELETE' }),
+  generateProblemTemplates: (payload: {
+    problemType: ProblemType;
+    functionSignature?: FunctionSignature | null;
+  }) =>
+    apiFetch<{ boilerplate: BoilerplateCode }>('/admin/problems/generate-templates', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   parseTestCaseFiles: (files: File[]) => {
     const form = new FormData();
@@ -128,7 +146,7 @@ export const api = {
     problemId?: string;
     language: Language;
     code: string;
-    testCases: Array<{ id?: string; input: string; expectedOutput?: string }>;
+    testCases: Array<{ id?: string; input: string; expectedOutput?: string; matchAnyLine?: boolean }>;
   }) =>
     apiFetch<ExecutionResult>('/execute/run', {
       method: 'POST',
@@ -150,6 +168,9 @@ export const api = {
     testCases: TestCase[];
     timeLimitMs: number;
     memoryLimitMb: number;
+    problemType?: ProblemType;
+    functionSignature?: FunctionSignature | null;
+    driverCode?: Partial<Record<Language, string>> | null;
   }) =>
     apiFetch<ExecutionResult>('/admin/execute/verify', {
       method: 'POST',
@@ -177,6 +198,13 @@ export const api = {
     }),
   getContestStandings: (contestId: string) =>
     apiFetch<{ standings: ContestStanding[] }>(`/contests/${contestId}/standings`),
+  getContestSubmissions: (contestId: string) =>
+    apiFetch<{ submissions: ContestSubmissionItem[] }>(`/contests/${contestId}/submissions`),
+  finalizeContestRatings: (contestId: string) =>
+    apiFetch<{ ok: boolean; alreadyFinalized: boolean; isRated: boolean; changes: RatingChangeItem[] }>(
+      `/admin/contests/${contestId}/finalize-ratings`,
+      { method: 'POST' }
+    ),
   disqualifyParticipant: (contestId: string, userId: string, reason: string) =>
     apiFetch<{ ok: boolean }>(`/admin/contests/${contestId}/disqualify`, {
       method: 'POST',

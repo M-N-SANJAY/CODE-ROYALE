@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   ExecutionDriver,
+  ExecutionHarnessConfig,
   ExecutionSummary,
   ExecutionTestCaseInput,
   Language,
@@ -12,6 +13,7 @@ import {
   RuntimeStatus,
   SubmissionVerdict,
 } from '../types.ts';
+import { extractHarnessOutput, wrapUserCode } from './codeHarness.ts';
 import { normalizeOutput, outputsMatch } from './outputCompare.ts';
 
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024; // 2 MB per stream
@@ -315,8 +317,11 @@ export class LocalExecutionDriver implements ExecutionDriver {
     timeLimitMs: number;
     memoryLimitMb: number;
     stopOnFirstFail?: boolean;
+    harness?: ExecutionHarnessConfig;
   }): Promise<ExecutionSummary> {
-    const { language, code, testCases, timeLimitMs, memoryLimitMb, stopOnFirstFail = false } = params;
+    const { language, code, testCases, timeLimitMs, memoryLimitMb, stopOnFirstFail = false, harness } = params;
+    const { wrappedCode, usesSentinel } = wrapUserCode({ language, code, harness });
+    const returnType = harness?.functionSignature?.returnType;
     const bins = getBinaries();
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-royale-'));
 
@@ -330,7 +335,7 @@ export class LocalExecutionDriver implements ExecutionDriver {
           return this.buildGlobalError('COMPILE_ERROR', 'Node.js runtime is not available on the server.', testCases);
         }
         const filePath = path.join(tempDir, 'main.js');
-        fs.writeFileSync(filePath, code, 'utf8');
+        fs.writeFileSync(filePath, wrappedCode, 'utf8');
         runCmd = bins.nodeCmd;
         runArgs = [`--max-old-space-size=${Math.max(64, memoryLimitMb)}`, filePath];
       } else if (language === 'python') {
@@ -338,16 +343,16 @@ export class LocalExecutionDriver implements ExecutionDriver {
           return this.buildGlobalError('COMPILE_ERROR', 'Python 3 runtime is not available on the server.', testCases);
         }
         const filePath = path.join(tempDir, 'main.py');
-        fs.writeFileSync(filePath, code, 'utf8');
+        fs.writeFileSync(filePath, wrappedCode, 'utf8');
         runCmd = bins.pythonCmd;
         runArgs = bins.pythonCmd === 'py' ? ['-3', '-u', filePath] : ['-u', filePath];
       } else if (language === 'java') {
         if (!bins.javacCmd || !bins.javaCmd) {
           return this.buildGlobalError('COMPILE_ERROR', 'JDK (javac/java) is not available on the server.', testCases);
         }
-        const className = detectJavaClassName(code);
+        const className = detectJavaClassName(wrappedCode);
         const javaFile = path.join(tempDir, `${className}.java`);
-        fs.writeFileSync(javaFile, code, 'utf8');
+        fs.writeFileSync(javaFile, wrappedCode, 'utf8');
 
         const compileRes = await runCommandWithLimits({
           cmd: bins.javacCmd,
@@ -376,7 +381,7 @@ export class LocalExecutionDriver implements ExecutionDriver {
         }
         const cppFile = path.join(tempDir, 'main.cpp');
         const outExe = path.join(tempDir, process.platform === 'win32' ? 'main.exe' : 'main');
-        fs.writeFileSync(cppFile, code, 'utf8');
+        fs.writeFileSync(cppFile, wrappedCode, 'utf8');
 
         const compileRes = await runCommandWithLimits({
           cmd: bins.cppCmd,
@@ -416,7 +421,8 @@ export class LocalExecutionDriver implements ExecutionDriver {
         });
 
         maxRuntimeMs = Math.max(maxRuntimeMs, exec.runtimeMs);
-        const normalizedActual = normalizeOutput(exec.stdout);
+        const { actualOutput: extractedOutput, userStdout } = extractHarnessOutput(exec.stdout, usesSentinel);
+        const normalizedActual = normalizeOutput(extractedOutput);
         const expectedStr = tc.expectedOutput ?? '';
 
         let caseVerdict: SubmissionVerdict | 'EXECUTED' = 'ACCEPTED';
@@ -440,7 +446,7 @@ export class LocalExecutionDriver implements ExecutionDriver {
         } else if (tc.expectedOutput === undefined) {
           caseVerdict = 'EXECUTED';
           passed = true;
-        } else if (outputsMatch(exec.stdout, expectedStr)) {
+        } else if (outputsMatch(extractedOutput, expectedStr, { matchAnyLine: tc.matchAnyLine, returnType })) {
           caseVerdict = 'ACCEPTED';
           passed = true;
         } else {
@@ -461,6 +467,8 @@ export class LocalExecutionDriver implements ExecutionDriver {
           input: tc.input,
           expectedOutput: expectedStr,
           actualOutput: normalizedActual,
+          userStdout: normalizeOutput(userStdout),
+          matchAnyLine: !!tc.matchAnyLine,
           passed,
           verdict: caseVerdict,
           runtimeMs: exec.runtimeMs,

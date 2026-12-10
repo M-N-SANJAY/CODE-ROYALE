@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   ExecutionDriver,
+  ExecutionHarnessConfig,
   ExecutionSummary,
   ExecutionTestCaseInput,
   Language,
@@ -12,6 +13,7 @@ import {
   RuntimeStatus,
   SubmissionVerdict,
 } from '../types.ts';
+import { extractHarnessOutput, wrapUserCode } from './codeHarness.ts';
 import { normalizeOutput, outputsMatch } from './outputCompare.ts';
 
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
@@ -124,23 +126,26 @@ export class DockerExecutionDriver implements ExecutionDriver {
     timeLimitMs: number;
     memoryLimitMb: number;
     stopOnFirstFail?: boolean;
+    harness?: ExecutionHarnessConfig;
   }): Promise<ExecutionSummary> {
-    const { language, code, testCases, timeLimitMs, memoryLimitMb, stopOnFirstFail = false } = params;
+    const { language, code, testCases, timeLimitMs, memoryLimitMb, stopOnFirstFail = false, harness } = params;
+    const { wrappedCode, usesSentinel } = wrapUserCode({ language, code, harness });
+    const returnType = harness?.functionSignature?.returnType;
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-royale-docker-'));
 
     try {
       const image = DOCKER_IMAGES[language];
       let innerCmd = '';
-      const javaClass = language === 'java' ? detectJavaClassName(code) : 'Main';
+      const javaClass = language === 'java' ? detectJavaClassName(wrappedCode) : 'Main';
 
       if (language === 'javascript') {
-        fs.writeFileSync(path.join(tempDir, 'main.js'), code, 'utf8');
+        fs.writeFileSync(path.join(tempDir, 'main.js'), wrappedCode, 'utf8');
         innerCmd = `node --max-old-space-size=${Math.max(64, memoryLimitMb)} /work/main.js`;
       } else if (language === 'python') {
-        fs.writeFileSync(path.join(tempDir, 'main.py'), code, 'utf8');
+        fs.writeFileSync(path.join(tempDir, 'main.py'), wrappedCode, 'utf8');
         innerCmd = 'python3 -u /work/main.py';
       } else if (language === 'java') {
-        fs.writeFileSync(path.join(tempDir, `${javaClass}.java`), code, 'utf8');
+        fs.writeFileSync(path.join(tempDir, `${javaClass}.java`), wrappedCode, 'utf8');
         const comp = await runDocker(
           ['run', '--rm', '--network=none', '-v', `${tempDir}:/work`, '-w', '/work', image, 'javac', `${javaClass}.java`],
           '',
@@ -151,7 +156,7 @@ export class DockerExecutionDriver implements ExecutionDriver {
         }
         innerCmd = `java -Xmx${Math.max(64, memoryLimitMb)}m -cp /work ${javaClass}`;
       } else if (language === 'cpp') {
-        fs.writeFileSync(path.join(tempDir, 'main.cpp'), code, 'utf8');
+        fs.writeFileSync(path.join(tempDir, 'main.cpp'), wrappedCode, 'utf8');
         const comp = await runDocker(
           ['run', '--rm', '--network=none', '-v', `${tempDir}:/work`, '-w', '/work', image, 'g++', '-O2', '-std=c++17', 'main.cpp', '-o', '/work/main'],
           '',
@@ -192,7 +197,8 @@ export class DockerExecutionDriver implements ExecutionDriver {
 
         const exec = await runDocker(containerArgs, tc.input, timeLimitMs + 1000);
         maxRuntimeMs = Math.max(maxRuntimeMs, exec.runtimeMs);
-        const normalizedActual = normalizeOutput(exec.stdout);
+        const { actualOutput: extractedOutput, userStdout } = extractHarnessOutput(exec.stdout, usesSentinel);
+        const normalizedActual = normalizeOutput(extractedOutput);
         const expectedStr = tc.expectedOutput ?? '';
 
         let caseVerdict: SubmissionVerdict | 'EXECUTED' = 'ACCEPTED';
@@ -211,7 +217,7 @@ export class DockerExecutionDriver implements ExecutionDriver {
         } else if (tc.expectedOutput === undefined) {
           caseVerdict = 'EXECUTED';
           passed = true;
-        } else if (outputsMatch(exec.stdout, expectedStr)) {
+        } else if (outputsMatch(extractedOutput, expectedStr, { matchAnyLine: tc.matchAnyLine, returnType })) {
           caseVerdict = 'ACCEPTED';
           passed = true;
         } else {
@@ -231,6 +237,8 @@ export class DockerExecutionDriver implements ExecutionDriver {
           input: tc.input,
           expectedOutput: expectedStr,
           actualOutput: normalizedActual,
+          userStdout: normalizeOutput(userStdout),
+          matchAnyLine: !!tc.matchAnyLine,
           passed,
           verdict: caseVerdict,
           runtimeMs: exec.runtimeMs,

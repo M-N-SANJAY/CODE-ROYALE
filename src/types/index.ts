@@ -4,6 +4,33 @@ export type Language = 'javascript' | 'python' | 'cpp' | 'java';
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
+export type ProblemType = 'function' | 'linked_list' | 'binary_tree' | 'stdio';
+
+export type ParamType =
+  | 'int'
+  | 'long'
+  | 'float'
+  | 'boolean'
+  | 'string'
+  | 'int[]'
+  | 'string[]'
+  | 'int[][]'
+  | 'ListNode'
+  | 'TreeNode';
+
+export type ReturnType = ParamType | 'void';
+
+export interface FunctionParam {
+  name: string;
+  type: ParamType;
+}
+
+export interface FunctionSignature {
+  functionName: string;
+  params: FunctionParam[];
+  returnType: ReturnType;
+}
+
 export type SubmissionVerdict =
   | 'ACCEPTED'
   | 'WRONG_ANSWER'
@@ -20,7 +47,9 @@ export interface User {
   password?: string;
   role: Role;
   avatar: string;
-  rating: number;
+  rating: number | null;
+  maxRating?: number | null;
+  contestsParticipated?: number;
   solvedCount: {
     easy: number;
     medium: number;
@@ -31,12 +60,42 @@ export interface User {
   registeredAt: string;
 }
 
+export interface RankedUser extends User {
+  rank: number | null;
+  recentDelta: number | null;
+}
+
+export interface RatingHistoryEntry {
+  id: string;
+  userId: string;
+  contestId: string;
+  contestTitle: string;
+  rank: number;
+  participantsCount: number;
+  oldRating: number | null;
+  newRating: number;
+  delta: number;
+  performanceRating: number;
+  createdAt: string;
+}
+
+export interface RatingChangeItem {
+  userId: string;
+  username: string;
+  rank: number;
+  oldRating: number | null;
+  newRating: number;
+  delta: number;
+  performanceRating: number;
+}
+
 export interface TestCase {
   id: string;
   input: string;
   expectedOutput: string;
   explanation?: string;
   isHidden?: boolean;
+  matchAnyLine?: boolean;
 }
 
 export interface BoilerplateCode {
@@ -69,6 +128,9 @@ export interface Problem {
   constraints: string[];
   hints: string[];
   boilerplate: BoilerplateCode;
+  problemType: ProblemType;
+  functionSignature?: FunctionSignature | null;
+  driverCode?: Partial<Record<Language, string>> | null;
   sampleTestCases: TestCase[];
   hiddenTestCases: TestCase[];
   hiddenTestCasesCount?: number;
@@ -82,6 +144,8 @@ export interface TestCaseResult {
   input?: string;
   expectedOutput?: string;
   actualOutput?: string;
+  userStdout?: string;
+  matchAnyLine?: boolean;
   passed: boolean;
   verdict: SubmissionVerdict | 'EXECUTED';
   runtimeMs: number;
@@ -106,6 +170,8 @@ export interface ExecutionResult {
     input?: string;
     expected?: string;
     actual?: string;
+    userStdout?: string;
+    matchAnyLine?: boolean;
     stderr?: string;
     errorMessage?: string;
   };
@@ -145,6 +211,30 @@ export interface Submission {
   contestId?: string;
 }
 
+export interface ContestSubmissionItem {
+  id: string;
+  problemId: string;
+  problemTitle: string;
+  contestId: string;
+  userId: string;
+  username: string;
+  language: Language;
+  code?: string;
+  codeHidden?: boolean;
+  verdict: SubmissionVerdict;
+  runtimeMs: number;
+  memoryMb: number;
+  passedTestCases: number;
+  totalTestCases: number;
+  failedTestCases: number;
+  earnedPoints: number;
+  maxPoints: number;
+  elapsedMinutes: number;
+  errorMessage?: string;
+  failedCaseIndex?: number | null;
+  submittedAt: string;
+}
+
 export type AntiCheatStrictness = 'standard' | 'strict' | 'extreme';
 
 export interface ContestProblemRef {
@@ -152,6 +242,7 @@ export interface ContestProblemRef {
   points: number;
   title: string;
   difficulty: Difficulty;
+  problemType?: ProblemType;
   orderIndex?: number;
 }
 
@@ -159,17 +250,22 @@ export interface Contest {
   id: string;
   title: string;
   description: string;
-  accessCode: string; // e.g. "ROYALE-2026"
+  accessCode: string;
   isPrivate: boolean;
-  startTime: string; // ISO string
-  endTime: string; // ISO string
-  durationMinutes: number; // e.g. 90
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
   status: 'UPCOMING' | 'LIVE' | 'ENDED';
   statusOverride?: 'UPCOMING' | 'LIVE' | 'ENDED' | null;
   problems: ContestProblemRef[];
   antiCheatStrictness: AntiCheatStrictness;
   allowPaste: boolean;
   maxTabSwitchesAllowed: number;
+  penaltyMinutes: number;
+  allowPartialScoring: boolean;
+  isRated: boolean;
+  ratingsFinalized: boolean;
+  allowedLanguages: Language[];
   createdBy: string;
   registeredUserIds: string[];
   participantCount?: number;
@@ -179,9 +275,15 @@ export interface Contest {
 export interface ContestProblemScore {
   problemId: string;
   isSolved: boolean;
+  isPartial?: boolean;
+  earnedPoints?: number;
+  maxPoints?: number;
+  bestPassedCases?: number;
+  totalCases?: number;
   solvedTimeMinutes: number;
   attempts: number;
   points: number;
+  lastSubmittedAt?: string;
 }
 
 export interface ContestStanding {
@@ -190,13 +292,16 @@ export interface ContestStanding {
   username: string;
   country: string;
   avatar: string;
+  userRating?: number | null;
+  ratingDelta?: number | null;
   totalScore: number;
-  totalPenaltyTime: number; // minutes including wrong attempt penalty
+  totalPenaltyTime: number;
   problemScores: Record<string, ContestProblemScore>;
   isDisqualified?: boolean;
   dqReason?: string;
-  cheatRiskScore: number; // 0 - 100
+  cheatRiskScore: number;
   violationsCount: number;
+  hasSubmitted?: boolean;
 }
 
 export type ViolationType =

@@ -184,6 +184,78 @@ router.patch('/admin/proctor/plagiarism/:id', requireAdmin, (req: AuthenticatedR
   res.json({ ok: true });
 });
 
+router.get('/rankings', (_req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT u.*,
+              (SELECT delta FROM rating_history rh WHERE rh.user_id = u.id ORDER BY rh.created_at DESC LIMIT 1) AS recent_delta
+       FROM users u
+       WHERE u.is_banned = 0
+       ORDER BY
+         CASE WHEN u.rating IS NULL THEN 1 ELSE 0 END ASC,
+         u.rating DESC,
+         (u.solved_easy + u.solved_medium + u.solved_hard) DESC,
+         u.username ASC`
+    )
+    .all() as unknown as Array<UserRecord & { recent_delta: number | null }>;
+
+  let ratedRank = 0;
+  const rankings = rows.map((u) => {
+    const isRated = u.rating !== null && u.rating !== undefined;
+    if (isRated) ratedRank++;
+    return {
+      ...serializeUser(u),
+      rank: isRated ? ratedRank : null,
+      recentDelta: u.recent_delta ?? null,
+    };
+  });
+
+  res.json({ rankings });
+});
+
+router.get('/users/:id/rating-history', (req, res) => {
+  const userId = String(req.params.id);
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT id, user_id, contest_id, contest_title, rank, participants_count,
+              old_rating, new_rating, delta, performance_rating, created_at
+       FROM rating_history
+       WHERE user_id = ?
+       ORDER BY created_at ASC`
+    )
+    .all(userId) as unknown as Array<{
+    id: string;
+    user_id: string;
+    contest_id: string;
+    contest_title: string;
+    rank: number;
+    participants_count: number;
+    old_rating: number | null;
+    new_rating: number;
+    delta: number;
+    performance_rating: number;
+    created_at: string;
+  }>;
+
+  res.json({
+    history: rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      contestId: r.contest_id,
+      contestTitle: r.contest_title,
+      rank: r.rank,
+      participantsCount: r.participants_count,
+      oldRating: r.old_rating,
+      newRating: r.new_rating,
+      delta: r.delta,
+      performanceRating: r.performance_rating,
+      createdAt: r.created_at,
+    })),
+  });
+});
+
 router.get('/users/demo', (_req, res) => {
   const db = getDb();
   const rows = db.prepare('SELECT * FROM users ORDER BY registered_at ASC').all() as unknown as UserRecord[];

@@ -1,9 +1,13 @@
 import { Router } from 'express';
 import { getDb } from '../db.ts';
 import { AuthenticatedRequest, recordAuditLog, requireAdmin, requireAuth } from '../middleware/auth.ts';
+import { Language } from '../types.ts';
+import { computeContestStandings } from '../utils/contestStandings.ts';
 import { computeContestStatus } from '../utils/contestStatus.ts';
+import { finalizeContestRatings } from '../utils/ratingEngine.ts';
 
 const router = Router();
+const DEFAULT_LANGUAGES: Language[] = ['javascript', 'python', 'java', 'cpp'];
 
 interface ContestRow {
   id: string;
@@ -18,6 +22,11 @@ interface ContestRow {
   anti_cheat_strictness: 'standard' | 'strict' | 'extreme';
   allow_paste: number;
   max_tab_switches_allowed: number;
+  penalty_minutes: number;
+  allow_partial_scoring: number;
+  is_rated: number;
+  ratings_finalized: number;
+  allowed_languages_json: string;
   created_by: string;
   created_at: string;
 }
@@ -26,7 +35,7 @@ function hydrateContest(row: ContestRow, includeAccessCode: boolean) {
   const db = getDb();
   const problems = db
     .prepare(
-      `SELECT cp.problem_id, cp.points, cp.order_index, p.title, p.difficulty
+      `SELECT cp.problem_id, cp.points, cp.order_index, p.title, p.difficulty, p.problem_type
        FROM contest_problems cp
        JOIN problems p ON p.id = cp.problem_id
        WHERE cp.contest_id = ?
@@ -38,11 +47,20 @@ function hydrateContest(row: ContestRow, includeAccessCode: boolean) {
     order_index: number;
     title: string;
     difficulty: 'Easy' | 'Medium' | 'Hard';
+    problem_type: string;
   }>;
 
   const regs = db
     .prepare('SELECT user_id FROM contest_registrations WHERE contest_id = ?')
     .all(row.id) as unknown as Array<{ user_id: string }>;
+
+  let allowedLanguages: Language[] = DEFAULT_LANGUAGES;
+  try {
+    const parsed = JSON.parse(row.allowed_languages_json || '[]') as Language[];
+    if (Array.isArray(parsed) && parsed.length > 0) allowedLanguages = parsed;
+  } catch {
+    allowedLanguages = DEFAULT_LANGUAGES;
+  }
 
   return {
     id: row.id,
@@ -64,29 +82,22 @@ function hydrateContest(row: ContestRow, includeAccessCode: boolean) {
       points: p.points,
       title: p.title,
       difficulty: p.difficulty,
+      problemType: p.problem_type,
       orderIndex: p.order_index,
     })),
     antiCheatStrictness: row.anti_cheat_strictness,
     allowPaste: !!row.allow_paste,
     maxTabSwitchesAllowed: row.max_tab_switches_allowed,
+    penaltyMinutes: row.penalty_minutes ?? 5,
+    allowPartialScoring: !!row.allow_partial_scoring,
+    isRated: row.is_rated !== 0,
+    ratingsFinalized: !!row.ratings_finalized,
+    allowedLanguages,
     createdBy: row.created_by,
     registeredUserIds: regs.map((r) => r.user_id),
     participantCount: regs.length,
     createdAt: row.created_at,
   };
-}
-
-function computeCheatRisk(events: Array<{ type: string }>): number {
-  let score = 0;
-  const tabSwitches = events.filter((e) => e.type === 'TAB_SWITCH').length;
-  const fsExits = events.filter((e) => e.type === 'FULLSCREEN_EXIT').length;
-  const pasteDrops = events.filter((e) => e.type === 'PASTE_DROP').length;
-  const devtools = events.filter((e) => e.type === 'DEVTOOLS_OPEN').length;
-  if (tabSwitches > 0) score += Math.min(45, tabSwitches * 15);
-  if (fsExits > 0) score += Math.min(30, fsExits * 15);
-  if (pasteDrops > 0) score += Math.min(50, pasteDrops * 25);
-  if (devtools > 0) score += 40;
-  return Math.min(100, score);
 }
 
 router.get('/contests', (req: AuthenticatedRequest, res) => {
@@ -120,6 +131,10 @@ router.post('/admin/contests', requireAdmin, (req: AuthenticatedRequest, res) =>
     antiCheatStrictness?: 'standard' | 'strict' | 'extreme';
     allowPaste?: boolean;
     maxTabSwitchesAllowed?: number;
+    penaltyMinutes?: number;
+    allowPartialScoring?: boolean;
+    isRated?: boolean;
+    allowedLanguages?: Language[];
     problems?: Array<{ problemId: string; points: number }>;
   };
 
@@ -141,13 +156,22 @@ router.post('/admin/contests', requireAdmin, (req: AuthenticatedRequest, res) =>
   const allowPaste = body.allowPaste !== undefined ? (body.allowPaste ? 1 : 0) : strictness === 'standard' ? 1 : 0;
   const maxTabs =
     body.maxTabSwitchesAllowed ?? (strictness === 'extreme' ? 1 : strictness === 'strict' ? 3 : 5);
+  const penaltyMinutes =
+    body.penaltyMinutes !== undefined ? Math.max(0, Math.min(120, Number(body.penaltyMinutes) || 0)) : 5;
+  const allowPartialScoring = body.allowPartialScoring ? 1 : 0;
+  const isRated = body.isRated !== undefined ? (body.isRated ? 1 : 0) : 1;
+  const allowedLangs =
+    Array.isArray(body.allowedLanguages) && body.allowedLanguages.length > 0
+      ? body.allowedLanguages
+      : DEFAULT_LANGUAGES;
 
   db.prepare(
     `INSERT INTO contests (
       id, title, description, access_code, is_private, start_time, end_time,
       duration_minutes, status_override, anti_cheat_strictness, allow_paste,
-      max_tab_switches_allowed, created_by, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      max_tab_switches_allowed, penalty_minutes, allow_partial_scoring, is_rated,
+      ratings_finalized, allowed_languages_json, created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`
   ).run(
     id,
     body.title.trim(),
@@ -161,6 +185,10 @@ router.post('/admin/contests', requireAdmin, (req: AuthenticatedRequest, res) =>
     strictness,
     allowPaste,
     maxTabs,
+    penaltyMinutes,
+    allowPartialScoring,
+    isRated,
+    JSON.stringify(allowedLangs),
     req.user!.id,
     now.toISOString()
   );
@@ -183,7 +211,7 @@ router.post('/admin/contests', requireAdmin, (req: AuthenticatedRequest, res) =>
     action: 'CREATED_CONTEST',
     targetId: id,
     targetType: 'contest',
-    details: `Created contest: ${body.title.trim()} (${durationMinutes} mins)`,
+    details: `Created contest: ${body.title.trim()} (${durationMinutes}m, penalty ${penaltyMinutes}m, partial ${allowPartialScoring ? 'ON' : 'OFF'})`,
   });
 
   const created = db.prepare('SELECT * FROM contests WHERE id = ?').get(id) as unknown as ContestRow;
@@ -211,6 +239,10 @@ router.put('/admin/contests/:id', requireAdmin, (req: AuthenticatedRequest, res)
     antiCheatStrictness: 'standard' | 'strict' | 'extreme';
     allowPaste: boolean;
     maxTabSwitchesAllowed: number;
+    penaltyMinutes: number;
+    allowPartialScoring: boolean;
+    isRated: boolean;
+    allowedLanguages: Language[];
     problems: Array<{ problemId: string; points: number }>;
   }>;
 
@@ -224,12 +256,24 @@ router.put('/admin/contests/:id', requireAdmin, (req: AuthenticatedRequest, res)
     : existing.end_time;
 
   const strictness = body.antiCheatStrictness ?? existing.anti_cheat_strictness;
+  const penaltyMinutes =
+    body.penaltyMinutes !== undefined
+      ? Math.max(0, Math.min(120, Number(body.penaltyMinutes) || 0))
+      : existing.penalty_minutes;
+  const allowPartialScoring =
+    body.allowPartialScoring !== undefined ? (body.allowPartialScoring ? 1 : 0) : existing.allow_partial_scoring;
+  const isRated = body.isRated !== undefined ? (body.isRated ? 1 : 0) : existing.is_rated;
+  const allowedLangsJson =
+    Array.isArray(body.allowedLanguages) && body.allowedLanguages.length > 0
+      ? JSON.stringify(body.allowedLanguages)
+      : existing.allowed_languages_json;
 
   db.prepare(
     `UPDATE contests SET
       title = ?, description = ?, access_code = ?, is_private = ?,
       start_time = ?, end_time = ?, duration_minutes = ?, status_override = ?,
-      anti_cheat_strictness = ?, allow_paste = ?, max_tab_switches_allowed = ?
+      anti_cheat_strictness = ?, allow_paste = ?, max_tab_switches_allowed = ?,
+      penalty_minutes = ?, allow_partial_scoring = ?, is_rated = ?, allowed_languages_json = ?
      WHERE id = ?`
   ).run(
     body.title?.trim() ?? existing.title,
@@ -243,6 +287,10 @@ router.put('/admin/contests/:id', requireAdmin, (req: AuthenticatedRequest, res)
     strictness,
     body.allowPaste !== undefined ? (body.allowPaste ? 1 : 0) : existing.allow_paste,
     body.maxTabSwitchesAllowed ?? existing.max_tab_switches_allowed,
+    penaltyMinutes,
+    allowPartialScoring,
+    isRated,
+    allowedLangsJson,
     id
   );
 
@@ -326,124 +374,137 @@ router.post('/contests/:id/join', requireAuth, (req: AuthenticatedRequest, res) 
 router.get('/contests/:id/standings', (req, res) => {
   const contestId = String(req.params.id);
   const db = getDb();
+  const contest = db.prepare('SELECT id FROM contests WHERE id = ?').get(contestId);
+  if (!contest) {
+    res.status(404).json({ error: 'Contest not found.' });
+    return;
+  }
+
+  const standings = computeContestStandings(contestId);
+  res.json({ standings });
+});
+
+router.get('/contests/:id/submissions', requireAuth, (req: AuthenticatedRequest, res) => {
+  const contestId = String(req.params.id);
+  const db = getDb();
   const contest = db.prepare('SELECT * FROM contests WHERE id = ?').get(contestId) as ContestRow | undefined;
   if (!contest) {
     res.status(404).json({ error: 'Contest not found.' });
     return;
   }
 
-  const contestProbs = db
-    .prepare('SELECT problem_id, points FROM contest_problems WHERE contest_id = ? ORDER BY order_index ASC')
+  const status = computeContestStatus({
+    startTime: contest.start_time,
+    endTime: contest.end_time,
+    statusOverride: contest.status_override,
+  });
+  const isAdmin = req.user?.role === 'admin' || req.user?.role === 'owner';
+  const contestEnded = status === 'ENDED';
+
+  const cpRows = db
+    .prepare('SELECT problem_id, points FROM contest_problems WHERE contest_id = ?')
     .all(contestId) as unknown as Array<{ problem_id: string; points: number }>;
+  const pointsMap = new Map(cpRows.map((p) => [p.problem_id, p.points]));
 
-  const regs = db
+  const rows = db
     .prepare(
-      `SELECT cr.user_id, cr.is_disqualified, cr.dq_reason, u.username, u.country, u.avatar
-       FROM contest_registrations cr
-       JOIN users u ON u.id = cr.user_id
-       WHERE cr.contest_id = ?`
-    )
-    .all(contestId) as unknown as Array<{
-    user_id: string;
-    is_disqualified: number;
-    dq_reason: string | null;
-    username: string;
-    country: string;
-    avatar: string;
-  }>;
-
-  const subs = db
-    .prepare(
-      `SELECT user_id, problem_id, verdict, submitted_at
+      `SELECT id, problem_id, problem_title, contest_id, user_id, username, language, code,
+              verdict, runtime_ms, memory_mb, passed_test_cases, total_test_cases,
+              error_message, failed_case_index, submitted_at
        FROM submissions
        WHERE contest_id = ?
-       ORDER BY submitted_at ASC`
+       ORDER BY submitted_at DESC
+       LIMIT 300`
     )
     .all(contestId) as unknown as Array<{
-    user_id: string;
+    id: string;
     problem_id: string;
+    problem_title: string;
+    contest_id: string;
+    user_id: string;
+    username: string;
+    language: Language;
+    code: string;
     verdict: string;
+    runtime_ms: number;
+    memory_mb: number;
+    passed_test_cases: number;
+    total_test_cases: number;
+    error_message: string | null;
+    failed_case_index: number | null;
     submitted_at: string;
   }>;
 
-  const events = db
-    .prepare('SELECT user_id, type FROM anti_cheat_events WHERE contest_id = ?')
-    .all(contestId) as unknown as Array<{ user_id: string; type: string }>;
-
   const startMs = new Date(contest.start_time).getTime();
-  const pointsMap = new Map(contestProbs.map((p) => [p.problem_id, p.points]));
+  const allowPartial = !!contest.allow_partial_scoring;
 
-  const standings = regs.map((r) => {
-    const userSubs = subs.filter((s) => s.user_id === r.user_id);
-    const userEvents = events.filter((e) => e.user_id === r.user_id);
-    const problemScores: Record<
-      string,
-      { problemId: string; isSolved: boolean; solvedTimeMinutes: number; attempts: number; points: number }
-    > = {};
+  const submissions = rows.map((r) => {
+    const canViewCode = isAdmin || r.user_id === req.user!.id || contestEnded;
+    const maxPoints = pointsMap.get(r.problem_id) ?? 5;
+    const isAC = r.verdict === 'ACCEPTED';
+    const earnedPoints = isAC
+      ? maxPoints
+      : allowPartial && r.total_test_cases > 0
+      ? +((maxPoints * r.passed_test_cases) / r.total_test_cases).toFixed(2)
+      : 0;
+    const elapsedMinutes = Math.max(0, Math.round((new Date(r.submitted_at).getTime() - startMs) / 60000));
 
-    let totalScore = 0;
-    let totalPenaltyTime = 0;
-
-    for (const cp of contestProbs) {
-      const pSubs = userSubs.filter((s) => s.problem_id === cp.problem_id);
-      let attempts = 0;
-      let isSolved = false;
-      let solvedTimeMinutes = 0;
-
-      for (const s of pSubs) {
-        if (isSolved) break;
-        attempts++;
-        if (s.verdict === 'ACCEPTED') {
-          isSolved = true;
-          const diffMins = Math.max(1, Math.round((new Date(s.submitted_at).getTime() - startMs) / 60000));
-          solvedTimeMinutes = diffMins;
-        }
-      }
-
-      const pts = isSolved ? pointsMap.get(cp.problem_id) || cp.points : 0;
-      if (isSolved && !r.is_disqualified) {
-        totalScore += pts;
-        totalPenaltyTime += solvedTimeMinutes + Math.max(0, attempts - 1) * 5;
-      }
-
-      problemScores[cp.problem_id] = {
-        problemId: cp.problem_id,
-        isSolved,
-        solvedTimeMinutes,
-        attempts,
-        points: cp.points,
-      };
-    }
-
-    const isDq = !!r.is_disqualified;
     return {
-      rank: 0,
+      id: r.id,
+      problemId: r.problem_id,
+      problemTitle: r.problem_title,
+      contestId: r.contest_id,
       userId: r.user_id,
       username: r.username,
-      country: r.country,
-      avatar: r.avatar,
-      totalScore: isDq ? 0 : totalScore,
-      totalPenaltyTime: isDq ? 9999 : totalPenaltyTime,
-      problemScores,
-      isDisqualified: isDq,
-      dqReason: r.dq_reason || undefined,
-      cheatRiskScore: isDq ? 100 : computeCheatRisk(userEvents),
-      violationsCount: userEvents.length,
+      language: r.language,
+      code: canViewCode ? r.code : undefined,
+      codeHidden: !canViewCode,
+      verdict: r.verdict,
+      runtimeMs: r.runtime_ms,
+      memoryMb: r.memory_mb,
+      passedTestCases: r.passed_test_cases,
+      totalTestCases: r.total_test_cases,
+      failedTestCases: Math.max(0, r.total_test_cases - r.passed_test_cases),
+      earnedPoints,
+      maxPoints,
+      elapsedMinutes,
+      errorMessage: canViewCode ? r.error_message || undefined : undefined,
+      failedCaseIndex: r.failed_case_index,
+      submittedAt: r.submitted_at,
     };
   });
 
-  standings.sort((a, b) => {
-    if (a.isDisqualified && !b.isDisqualified) return 1;
-    if (!a.isDisqualified && b.isDisqualified) return -1;
-    if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
-    return a.totalPenaltyTime - b.totalPenaltyTime;
+  res.json({ submissions });
+});
+
+router.post('/admin/contests/:id/finalize-ratings', requireAdmin, (req: AuthenticatedRequest, res) => {
+  const contestId = String(req.params.id);
+  const db = getDb();
+  const contest = db.prepare('SELECT id, title, status_override, end_time FROM contests WHERE id = ?').get(contestId) as
+    | { id: string; title: string; status_override: string | null; end_time: string }
+    | undefined;
+
+  if (!contest) {
+    res.status(404).json({ error: 'Contest not found.' });
+    return;
+  }
+
+  // Ensure contest is marked ENDED when ratings are finalized
+  db.prepare("UPDATE contests SET status_override = 'ENDED' WHERE id = ?").run(contestId);
+
+  const result = finalizeContestRatings(contestId);
+
+  recordAuditLog({
+    actorId: req.user!.id,
+    actorUsername: req.user!.username,
+    actorRole: req.user!.role,
+    action: 'FINALIZED_CONTEST_RATINGS',
+    targetId: contestId,
+    targetType: 'contest',
+    details: `Finalized Elo-MMR ratings for "${contest.title}" (${result.changes.length} participants rated)`,
   });
 
-  standings.forEach((s, idx) => {
-    s.rank = idx + 1;
-  });
-
-  res.json({ standings });
+  res.json({ ok: true, ...result });
 });
 
 router.post('/admin/contests/:id/disqualify', requireAdmin, (req: AuthenticatedRequest, res) => {

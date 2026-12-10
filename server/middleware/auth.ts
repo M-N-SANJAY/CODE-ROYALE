@@ -15,7 +15,9 @@ export function serializeUser(u: UserRecord) {
     email: u.email,
     role: u.role,
     avatar: u.avatar,
-    rating: u.rating,
+    rating: u.rating ?? null,
+    maxRating: u.max_rating ?? null,
+    contestsParticipated: u.contests_participated ?? 0,
     solvedCount: {
       easy: u.solved_easy,
       medium: u.solved_medium,

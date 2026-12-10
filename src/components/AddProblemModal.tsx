@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2, Save, Code, Upload } from 'lucide-react';
+import { X, Save, Code } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { api } from '../services/api';
-import { Difficulty, TestCase, Problem } from '../types';
+import { Difficulty, FunctionSignature, Problem, ProblemType, TestCase } from '../types';
+import {
+  FunctionSignatureBuilder,
+  getDefaultSignatureForType,
+  ProblemStructureSelector,
+  TestCaseSection,
+} from './admin/ProblemStructureControls';
 
 interface AddProblemModalProps {
   isOpen: boolean;
@@ -25,37 +31,41 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
   const [tags, setTags] = useState('Array, Hash Table');
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
   const [memoryLimitMb, setMemoryLimitMb] = useState(256);
+  const [problemType, setProblemType] = useState<ProblemType>('function');
+  const [functionSignature, setFunctionSignature] = useState<FunctionSignature>(
+    getDefaultSignatureForType('function')!
+  );
   const [description, setDescription] = useState('');
-  const [inputFormat, setInputFormat] = useState('Line 1: integer n\nLine 2: n space-separated integers');
-  const [outputFormat, setOutputFormat] = useState('Print the answer to stdout');
+  const [inputFormat, setInputFormat] = useState('');
+  const [outputFormat, setOutputFormat] = useState('');
   const [constraints, setConstraints] = useState('1 <= n <= 10^5');
-  const [contestPoints, setContestPoints] = useState(5);
+  const [contestPoints, setContestPoints] = useState(100);
   const [saving, setSaving] = useState(false);
 
   const [sampleCases, setSampleCases] = useState<TestCase[]>([
-    { id: 'stc-1', input: '3\n1 2 3', expectedOutput: '6', explanation: '1 + 2 + 3 = 6' },
+    { id: 'stc-1', input: '1 2 3', expectedOutput: '6', explanation: 'Sum is 6', matchAnyLine: false },
   ]);
 
   const [hiddenCases, setHiddenCases] = useState<TestCase[]>([
-    { id: 'htc-1', input: '2\n10 20', expectedOutput: '30', isHidden: true },
+    { id: 'htc-1', input: '10 20', expectedOutput: '30', isHidden: true, matchAnyLine: false },
   ]);
 
   if (!isOpen) return null;
 
-  const handleUploadCases = async (files: FileList | null, target: 'sample' | 'hidden') => {
-    if (!files || files.length === 0) return;
-    try {
-      const res = await api.parseTestCaseFiles(Array.from(files));
-      const mapped: TestCase[] = res.testCases.map((tc, i) => ({
-        id: `${target === 'hidden' ? 'htc' : 'stc'}-${Date.now()}-${i}`,
-        input: tc.input,
-        expectedOutput: tc.expectedOutput,
-        isHidden: target === 'hidden',
-      }));
-      if (target === 'sample') setSampleCases((prev) => [...prev, ...mapped]);
-      else setHiddenCases((prev) => [...prev, ...mapped]);
-    } catch (err) {
-      alert((err as Error).message);
+  const handleTypeChange = (nextType: ProblemType) => {
+    setProblemType(nextType);
+    const sig = getDefaultSignatureForType(nextType);
+    if (sig) setFunctionSignature(sig);
+    if (nextType === 'linked_list') {
+      setCategory('Data Structures');
+      setTags('Linked List');
+      setSampleCases([{ id: `stc-${Date.now()}`, input: '5\n1 2 3 4 5', expectedOutput: '[5,4,3,2,1]', matchAnyLine: false }]);
+      setHiddenCases([{ id: `htc-${Date.now()}`, input: '0', expectedOutput: '[]', isHidden: true, matchAnyLine: false }]);
+    } else if (nextType === 'binary_tree') {
+      setCategory('Data Structures');
+      setTags('Tree, Binary Tree');
+      setSampleCases([{ id: `stc-${Date.now()}`, input: '3\n1 null 2 3', expectedOutput: '[1,3,2]', matchAnyLine: false }]);
+      setHiddenCases([{ id: `htc-${Date.now()}`, input: '0', expectedOutput: '[]', isHidden: true, matchAnyLine: false }]);
     }
   };
 
@@ -64,25 +74,28 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
     if (!title.trim()) return;
     setSaving(true);
     try {
-      const cleanTitle = title.trim();
+      const tplRes = await api
+        .generateProblemTemplates({
+          problemType,
+          functionSignature: problemType === 'stdio' ? null : functionSignature,
+        })
+        .catch(() => null);
+
       const problemData: Partial<Problem> = {
-        title: cleanTitle,
+        title: title.trim(),
         difficulty,
         category,
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
         timeLimitMs,
         memoryLimitMb,
-        description: description || 'Write an efficient algorithm to solve this problem.',
+        problemType,
+        functionSignature: problemType === 'stdio' ? null : functionSignature,
+        description: description || 'Complete the required function to solve this problem.',
         inputFormat,
         outputFormat,
         constraints: constraints.split('\n').map((c) => c.trim()).filter(Boolean),
-        hints: ['Consider optimizing time complexity.'],
-        boilerplate: {
-          javascript: `const fs = require('fs');\nfunction solve() {\n  const input = fs.readFileSync(0, 'utf8').trim();\n  // Write your solution here\n}\nsolve();\n`,
-          python: `import sys\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your solution here\nif __name__ == "__main__":\n    solve()\n`,
-          cpp: `#include <iostream>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    return 0;\n}\n`,
-          java: `import java.io.*;\nimport java.util.*;\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n    }\n}\n`,
-        },
+        hints: [],
+        boilerplate: tplRes?.boilerplate,
         sampleTestCases: sampleCases,
         hiddenTestCases: hiddenCases,
       };
@@ -120,8 +133,8 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
           border: '1px solid var(--border-medium)',
           borderRadius: '16px',
           width: '100%',
-          maxWidth: '820px',
-          maxHeight: '90vh',
+          maxWidth: '960px',
+          maxHeight: '92vh',
           display: 'flex',
           flexDirection: 'column',
           boxShadow: 'var(--shadow-lg)',
@@ -141,7 +154,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <Code size={18} color="var(--accent-amber)" />
             <h3 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)' }}>
-              {contestId ? 'Create & Attach Problem to Contest' : 'Quick Create Problem'}
+              {contestId ? 'Create & Attach Custom Problem to Contest' : 'Create Custom Problem'}
             </h3>
           </div>
 
@@ -154,6 +167,8 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} style={{ flex: 1, overflowY: 'auto', padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <ProblemStructureSelector value={problemType} onChange={handleTypeChange} />
+
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px' }}>
             <div>
               <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
@@ -161,7 +176,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="e.g. 53. Maximum Subarray Sum"
+                placeholder="e.g. Prime Finder or Reverse Linked List"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 style={{ width: '100%' }}
@@ -188,7 +203,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
                 <input
                   type="number"
                   min={1}
-                  max={100}
+                  max={1000}
                   value={contestPoints}
                   onChange={(e) => setContestPoints(Number(e.target.value))}
                   style={{ width: '100%', fontWeight: 700 }}
@@ -208,6 +223,13 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
               </div>
             )}
           </div>
+
+          <FunctionSignatureBuilder
+            problemType={problemType}
+            signature={functionSignature}
+            onChange={setFunctionSignature}
+            onGenerateTemplates={() => {}}
+          />
 
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px' }}>
             <div>
@@ -238,7 +260,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Problem statement..."
+              placeholder="Describe the task, constraints, and expected return value..."
               style={{ width: '100%' }}
               required
             />
@@ -267,95 +289,22 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-            {/* Sample cases */}
-            <div style={{ background: 'var(--bg-tertiary)', padding: '12px', borderRadius: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '6px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-amber)' }}>SAMPLE CASES</span>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <label className="btn-secondary" style={{ fontSize: '11px', padding: '2px 7px', cursor: 'pointer' }}>
-                    <Upload size={11} /> Upload
-                    <input type="file" multiple accept=".zip,.in,.out,.txt,.ans" onChange={(e) => handleUploadCases(e.target.files, 'sample')} style={{ display: 'none' }} />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setSampleCases((prev) => [...prev, { id: `stc-${Date.now()}`, input: '', expectedOutput: '' }])}
-                    className="btn-secondary"
-                    style={{ fontSize: '11px', padding: '2px 7px' }}
-                  >
-                    <Plus size={11} /> Add
-                  </button>
-                </div>
-              </div>
-              {sampleCases.map((sc, idx) => (
-                <div key={sc.id} style={{ background: 'var(--bg-secondary)', padding: '8px', borderRadius: '6px', marginBottom: '6px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                    <span>Case {idx + 1}</span>
-                    {sampleCases.length > 1 && (
-                      <Trash2 size={12} color="var(--verdict-wa)" style={{ cursor: 'pointer' }} onClick={() => setSampleCases((p) => p.filter((c) => c.id !== sc.id))} />
-                    )}
-                  </div>
-                  <textarea
-                    rows={2}
-                    placeholder="stdin"
-                    value={sc.input}
-                    onChange={(e) => setSampleCases((p) => p.map((c) => (c.id === sc.id ? { ...c, input: e.target.value } : c)))}
-                    style={{ width: '100%', marginBottom: '4px', fontSize: '12px', fontFamily: 'var(--font-mono)' }}
-                  />
-                  <textarea
-                    rows={1}
-                    placeholder="expected stdout"
-                    value={sc.expectedOutput}
-                    onChange={(e) => setSampleCases((p) => p.map((c) => (c.id === sc.id ? { ...c, expectedOutput: e.target.value } : c)))}
-                    style={{ width: '100%', fontSize: '12px', fontFamily: 'var(--font-mono)' }}
-                  />
-                </div>
-              ))}
-            </div>
-
-            {/* Hidden cases */}
-            <div style={{ background: 'var(--bg-tertiary)', padding: '12px', borderRadius: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '6px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-purple)' }}>HIDDEN CASES</span>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <label className="btn-secondary" style={{ fontSize: '11px', padding: '2px 7px', cursor: 'pointer' }}>
-                    <Upload size={11} /> Upload
-                    <input type="file" multiple accept=".zip,.in,.out,.txt,.ans" onChange={(e) => handleUploadCases(e.target.files, 'hidden')} style={{ display: 'none' }} />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setHiddenCases((prev) => [...prev, { id: `htc-${Date.now()}`, input: '', expectedOutput: '', isHidden: true }])}
-                    className="btn-secondary"
-                    style={{ fontSize: '11px', padding: '2px 7px' }}
-                  >
-                    <Plus size={11} /> Add
-                  </button>
-                </div>
-              </div>
-              {hiddenCases.map((hc, idx) => (
-                <div key={hc.id} style={{ background: 'var(--bg-secondary)', padding: '8px', borderRadius: '6px', marginBottom: '6px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                    <span>Hidden {idx + 1}</span>
-                    {hiddenCases.length > 1 && (
-                      <Trash2 size={12} color="var(--verdict-wa)" style={{ cursor: 'pointer' }} onClick={() => setHiddenCases((p) => p.filter((c) => c.id !== hc.id))} />
-                    )}
-                  </div>
-                  <textarea
-                    rows={2}
-                    placeholder="stdin"
-                    value={hc.input}
-                    onChange={(e) => setHiddenCases((p) => p.map((c) => (c.id === hc.id ? { ...c, input: e.target.value } : c)))}
-                    style={{ width: '100%', marginBottom: '4px', fontSize: '12px', fontFamily: 'var(--font-mono)' }}
-                  />
-                  <textarea
-                    rows={1}
-                    placeholder="expected stdout"
-                    value={hc.expectedOutput}
-                    onChange={(e) => setHiddenCases((p) => p.map((c) => (c.id === hc.id ? { ...c, expectedOutput: e.target.value } : c)))}
-                    style={{ width: '100%', fontSize: '12px', fontFamily: 'var(--font-mono)' }}
-                  />
-                </div>
-              ))}
-            </div>
+            <TestCaseSection
+              title="Sample Test Cases"
+              subtitle="Shown in examples & Run Code."
+              isHidden={false}
+              problemType={problemType}
+              cases={sampleCases}
+              onChange={setSampleCases}
+            />
+            <TestCaseSection
+              title="Hidden Test Cases"
+              subtitle="Used during Submit grading."
+              isHidden={true}
+              problemType={problemType}
+              cases={hiddenCases}
+              onChange={setHiddenCases}
+            />
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '6px' }}>

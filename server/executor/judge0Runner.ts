@@ -1,5 +1,6 @@
 import {
   ExecutionDriver,
+  ExecutionHarnessConfig,
   ExecutionSummary,
   ExecutionTestCaseInput,
   Language,
@@ -7,6 +8,7 @@ import {
   RuntimeStatus,
   SubmissionVerdict,
 } from '../types.ts';
+import { extractHarnessOutput, wrapUserCode } from './codeHarness.ts';
 import { normalizeOutput, outputsMatch } from './outputCompare.ts';
 
 // Standard Judge0 CE language IDs
@@ -71,8 +73,11 @@ export class Judge0ExecutionDriver implements ExecutionDriver {
     timeLimitMs: number;
     memoryLimitMb: number;
     stopOnFirstFail?: boolean;
+    harness?: ExecutionHarnessConfig;
   }): Promise<ExecutionSummary> {
-    const { language, code, testCases, timeLimitMs, memoryLimitMb, stopOnFirstFail = false } = params;
+    const { language, code, testCases, timeLimitMs, memoryLimitMb, stopOnFirstFail = false, harness } = params;
+    const { wrappedCode, usesSentinel } = wrapUserCode({ language, code, harness });
+    const returnType = harness?.functionSignature?.returnType;
     const results: RawTestCaseResult[] = [];
     let passedCount = 0;
     let maxRuntimeMs = 0;
@@ -92,7 +97,7 @@ export class Judge0ExecutionDriver implements ExecutionDriver {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          source_code: encodeB64(code),
+          source_code: encodeB64(wrappedCode),
           language_id: JUDGE0_LANG_IDS[language],
           stdin: encodeB64(tc.input),
           cpu_time_limit: Math.max(0.5, timeLimitMs / 1000),
@@ -133,6 +138,7 @@ export class Judge0ExecutionDriver implements ExecutionDriver {
       maxMemoryMb = Math.max(maxMemoryMb, memoryMb);
 
       const statusId = data.status?.id ?? 13;
+      const { actualOutput: extractedOutput, userStdout } = extractHarnessOutput(stdout, usesSentinel);
       let caseVerdict: SubmissionVerdict | 'EXECUTED' = mapJudge0Status(statusId);
       let passed = false;
       let caseError: string | undefined;
@@ -149,7 +155,7 @@ export class Judge0ExecutionDriver implements ExecutionDriver {
       } else if (tc.expectedOutput === undefined) {
         caseVerdict = 'EXECUTED';
         passed = true;
-      } else if (outputsMatch(stdout, tc.expectedOutput)) {
+      } else if (outputsMatch(extractedOutput, tc.expectedOutput, { matchAnyLine: tc.matchAnyLine, returnType })) {
         caseVerdict = 'ACCEPTED';
         passed = true;
       } else {
@@ -168,7 +174,9 @@ export class Judge0ExecutionDriver implements ExecutionDriver {
         index: i + 1,
         input: tc.input,
         expectedOutput: tc.expectedOutput ?? '',
-        actualOutput: normalizeOutput(stdout),
+        actualOutput: normalizeOutput(extractedOutput),
+        userStdout: normalizeOutput(userStdout),
+        matchAnyLine: !!tc.matchAnyLine,
         passed,
         verdict: caseVerdict,
         runtimeMs,

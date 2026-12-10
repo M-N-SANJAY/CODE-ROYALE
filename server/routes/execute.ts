@@ -2,10 +2,46 @@ import { Router } from 'express';
 import { getDb } from '../db.ts';
 import { executeAgainstTestCases, getRuntimeStatus } from '../executor/index.ts';
 import { AuthenticatedRequest, requireAdmin, requireAuth } from '../middleware/auth.ts';
-import { ExecutionTestCaseInput, Language } from '../types.ts';
+import {
+  ExecutionHarnessConfig,
+  ExecutionTestCaseInput,
+  FunctionSignature,
+  Language,
+  ProblemType,
+} from '../types.ts';
+import { computeContestStatus } from '../utils/contestStatus.ts';
 
 const router = Router();
 const VALID_LANGUAGES: Language[] = ['javascript', 'python', 'cpp', 'java'];
+
+function buildHarnessFromRow(row?: {
+  problem_type?: ProblemType;
+  function_signature_json?: string | null;
+  driver_code_json?: string | null;
+}): ExecutionHarnessConfig | undefined {
+  if (!row) return undefined;
+  const problemType: ProblemType = row.problem_type || 'function';
+  if (problemType === 'stdio') return { problemType: 'stdio' };
+
+  let functionSignature: FunctionSignature | null = null;
+  let driverCode: Partial<Record<Language, string>> | null = null;
+  try {
+    if (row.function_signature_json) {
+      functionSignature = JSON.parse(row.function_signature_json) as FunctionSignature;
+    }
+  } catch {
+    functionSignature = null;
+  }
+  try {
+    if (row.driver_code_json) {
+      driverCode = JSON.parse(row.driver_code_json) as Partial<Record<Language, string>>;
+    }
+  } catch {
+    driverCode = null;
+  }
+
+  return { problemType, functionSignature, driverCode };
+}
 
 router.get('/execute/runtimes', (_req, res) => {
   res.json(getRuntimeStatus());
@@ -16,7 +52,7 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
     problemId?: string;
     language?: Language;
     code?: string;
-    testCases?: Array<{ id?: string; input: string; expectedOutput?: string }>;
+    testCases?: Array<{ id?: string; input: string; expectedOutput?: string; matchAnyLine?: boolean }>;
   };
 
   if (!language || !VALID_LANGUAGES.includes(language)) {
@@ -31,15 +67,27 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
   const db = getDb();
   let timeLimitMs = 2000;
   let memoryLimitMb = 256;
+  let harness: ExecutionHarnessConfig | undefined;
   let resolvedCases: ExecutionTestCaseInput[] = [];
 
   if (problemId) {
     const prob = db
-      .prepare('SELECT time_limit_ms, memory_limit_mb FROM problems WHERE id = ?')
-      .get(problemId) as { time_limit_ms: number; memory_limit_mb: number } | undefined;
+      .prepare(
+        'SELECT time_limit_ms, memory_limit_mb, problem_type, function_signature_json, driver_code_json FROM problems WHERE id = ?'
+      )
+      .get(problemId) as
+      | {
+          time_limit_ms: number;
+          memory_limit_mb: number;
+          problem_type: ProblemType;
+          function_signature_json: string | null;
+          driver_code_json: string | null;
+        }
+      | undefined;
     if (prob) {
       timeLimitMs = prob.time_limit_ms;
       memoryLimitMb = prob.memory_limit_mb;
+      harness = buildHarnessFromRow(prob);
     }
   }
 
@@ -49,16 +97,25 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
       input: String(tc.input ?? ''),
       expectedOutput: tc.expectedOutput !== undefined ? String(tc.expectedOutput) : undefined,
       isHidden: false,
+      matchAnyLine: !!tc.matchAnyLine,
     }));
   } else if (problemId) {
     const rows = db
-      .prepare('SELECT id, input, expected_output FROM test_cases WHERE problem_id = ? AND is_hidden = 0 ORDER BY order_index ASC')
-      .all(problemId) as unknown as Array<{ id: string; input: string; expected_output: string }>;
+      .prepare(
+        'SELECT id, input, expected_output, match_any_line FROM test_cases WHERE problem_id = ? AND is_hidden = 0 ORDER BY order_index ASC'
+      )
+      .all(problemId) as unknown as Array<{
+      id: string;
+      input: string;
+      expected_output: string;
+      match_any_line: number;
+    }>;
     resolvedCases = rows.map((r) => ({
       id: r.id,
       input: r.input,
       expectedOutput: r.expected_output,
       isHidden: false,
+      matchAnyLine: !!r.match_any_line,
     }));
   }
 
@@ -74,6 +131,7 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
     timeLimitMs,
     memoryLimitMb,
     stopOnFirstFail: false,
+    harness,
   });
 
   const firstFail = summary.failedCaseIndex !== undefined ? summary.results[summary.failedCaseIndex] : undefined;
@@ -93,6 +151,8 @@ router.post('/execute/run', requireAuth, async (req: AuthenticatedRequest, res) 
           input: firstFail.input,
           expected: firstFail.expectedOutput,
           actual: firstFail.actualOutput,
+          userStdout: firstFail.userStdout,
+          matchAnyLine: firstFail.matchAnyLine,
           stderr: firstFail.stderr,
           errorMessage: firstFail.errorMessage,
         }
@@ -124,9 +184,20 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
 
   const db = getDb();
   const prob = db
-    .prepare('SELECT id, title, difficulty, time_limit_ms, memory_limit_mb FROM problems WHERE id = ?')
+    .prepare(
+      'SELECT id, title, difficulty, time_limit_ms, memory_limit_mb, problem_type, function_signature_json, driver_code_json FROM problems WHERE id = ?'
+    )
     .get(problemId) as
-    | { id: string; title: string; difficulty: 'Easy' | 'Medium' | 'Hard'; time_limit_ms: number; memory_limit_mb: number }
+    | {
+        id: string;
+        title: string;
+        difficulty: 'Easy' | 'Medium' | 'Hard';
+        time_limit_ms: number;
+        memory_limit_mb: number;
+        problem_type: ProblemType;
+        function_signature_json: string | null;
+        driver_code_json: string | null;
+      }
     | undefined;
 
   if (!prob) {
@@ -134,15 +205,58 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
     return;
   }
 
+  const user = req.user!;
+  if (contestId) {
+    const contest = db
+      .prepare('SELECT id, start_time, end_time, status_override, allowed_languages_json FROM contests WHERE id = ?')
+      .get(contestId) as
+      | {
+          id: string;
+          start_time: string;
+          end_time: string;
+          status_override: string | null;
+          allowed_languages_json: string;
+        }
+      | undefined;
+    if (!contest) {
+      res.status(404).json({ error: 'Contest not found.' });
+      return;
+    }
+    const status = computeContestStatus({
+      startTime: contest.start_time,
+      endTime: contest.end_time,
+      statusOverride: contest.status_override,
+    });
+    const isAdmin = user.role === 'admin' || user.role === 'owner';
+    if (status === 'ENDED' && !isAdmin) {
+      res.status(403).json({ error: 'This contest has ended and is no longer accepting submissions.' });
+      return;
+    }
+    try {
+      const allowedLangs = JSON.parse(contest.allowed_languages_json || '[]') as Language[];
+      if (allowedLangs.length > 0 && !allowedLangs.includes(language)) {
+        res.status(400).json({ error: `${language} is not enabled for this contest.` });
+        return;
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+    // Ensure submitter is registered
+    db.prepare(
+      'INSERT OR IGNORE INTO contest_registrations (contest_id, user_id, joined_at, is_disqualified) VALUES (?, ?, ?, 0)'
+    ).run(contestId, user.id, new Date().toISOString());
+  }
+
   const tcRows = db
     .prepare(
-      'SELECT id, input, expected_output, is_hidden FROM test_cases WHERE problem_id = ? ORDER BY is_hidden ASC, order_index ASC'
+      'SELECT id, input, expected_output, is_hidden, match_any_line FROM test_cases WHERE problem_id = ? ORDER BY is_hidden ASC, order_index ASC'
     )
     .all(problemId) as unknown as Array<{
     id: string;
     input: string;
     expected_output: string;
     is_hidden: number;
+    match_any_line: number;
   }>;
 
   if (tcRows.length === 0) {
@@ -158,13 +272,13 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
       input: r.input,
       expectedOutput: r.expected_output,
       isHidden: r.is_hidden === 1,
+      matchAnyLine: !!r.match_any_line,
     })),
     timeLimitMs: prob.time_limit_ms,
     memoryLimitMb: prob.memory_limit_mb,
     stopOnFirstFail: false,
+    harness: buildHarnessFromRow(prob),
   });
-
-  const user = req.user!;
 
   // Check if user already solved this problem before inserting
   const prevAccepted = db
@@ -232,6 +346,7 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
         passed: r.passed,
         verdict: r.verdict,
         runtimeMs: r.runtimeMs,
+        matchAnyLine: r.matchAnyLine,
         isHidden: true,
       };
     }
@@ -245,6 +360,7 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
           caseNumber: firstFail.index,
           isHidden: true,
           verdict: firstFail.verdict === 'EXECUTED' ? summary.verdict : firstFail.verdict,
+          matchAnyLine: firstFail.matchAnyLine,
         }
       : {
           caseNumber: firstFail.index,
@@ -253,6 +369,8 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
           input: firstFail.input,
           expected: firstFail.expectedOutput,
           actual: firstFail.actualOutput,
+          userStdout: firstFail.userStdout,
+          matchAnyLine: firstFail.matchAnyLine,
           stderr: firstFail.stderr,
           errorMessage: firstFail.errorMessage,
         }
@@ -272,12 +390,24 @@ router.post('/execute/submit', requireAuth, async (req: AuthenticatedRequest, re
 });
 
 router.post('/admin/execute/verify', requireAdmin, async (req: AuthenticatedRequest, res) => {
-  const { language, code, testCases, timeLimitMs, memoryLimitMb } = req.body as {
+  const {
+    language,
+    code,
+    testCases,
+    timeLimitMs,
+    memoryLimitMb,
+    problemType,
+    functionSignature,
+    driverCode,
+  } = req.body as {
     language?: Language;
     code?: string;
-    testCases?: Array<{ id?: string; input: string; expectedOutput: string; isHidden?: boolean }>;
+    testCases?: Array<{ id?: string; input: string; expectedOutput: string; isHidden?: boolean; matchAnyLine?: boolean }>;
     timeLimitMs?: number;
     memoryLimitMb?: number;
+    problemType?: ProblemType;
+    functionSignature?: FunctionSignature | null;
+    driverCode?: Partial<Record<Language, string>> | null;
   };
 
   if (!language || !VALID_LANGUAGES.includes(language)) {
@@ -293,6 +423,13 @@ router.post('/admin/execute/verify', requireAdmin, async (req: AuthenticatedRequ
     return;
   }
 
+  const harness: ExecutionHarnessConfig | undefined =
+    problemType && problemType !== 'stdio' && functionSignature
+      ? { problemType, functionSignature, driverCode }
+      : problemType === 'stdio'
+      ? { problemType: 'stdio' }
+      : undefined;
+
   const summary = await executeAgainstTestCases({
     language,
     code,
@@ -301,10 +438,12 @@ router.post('/admin/execute/verify', requireAdmin, async (req: AuthenticatedRequ
       input: String(tc.input ?? ''),
       expectedOutput: String(tc.expectedOutput ?? ''),
       isHidden: !!tc.isHidden,
+      matchAnyLine: !!tc.matchAnyLine,
     })),
     timeLimitMs: Math.max(250, Math.min(15000, Number(timeLimitMs) || 2000)),
     memoryLimitMb: Math.max(32, Math.min(2048, Number(memoryLimitMb) || 256)),
     stopOnFirstFail: false,
+    harness,
   });
 
   res.json(summary);

@@ -2,6 +2,31 @@ export type Role = 'owner' | 'admin' | 'consumer';
 export type Language = 'javascript' | 'python' | 'cpp' | 'java';
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
+export type ProblemType = 'function' | 'linked_list' | 'binary_tree' | 'stdio';
+export type ParamType =
+  | 'int'
+  | 'long'
+  | 'float'
+  | 'boolean'
+  | 'string'
+  | 'int[]'
+  | 'string[]'
+  | 'int[][]'
+  | 'ListNode'
+  | 'TreeNode';
+export type ReturnType = ParamType | 'void';
+
+export interface FunctionParam {
+  name: string;
+  type: ParamType;
+}
+
+export interface FunctionSignature {
+  functionName: string;
+  params: FunctionParam[];
+  returnType: ReturnType;
+}
+
 export type SubmissionVerdict =
   | 'ACCEPTED'
   | 'WRONG_ANSWER'
@@ -18,7 +43,9 @@ export interface UserRecord {
   password_hash: string;
   role: Role;
   avatar: string;
-  rating: number;
+  rating: number | null;
+  max_rating: number | null;
+  contests_participated: number;
   solved_easy: number;
   solved_medium: number;
   solved_hard: number;
@@ -33,6 +60,7 @@ export interface TestCaseItem {
   expectedOutput: string;
   explanation?: string;
   isHidden?: boolean;
+  matchAnyLine?: boolean;
 }
 
 export interface ExecutionTestCaseInput {
@@ -40,6 +68,7 @@ export interface ExecutionTestCaseInput {
   input: string;
   expectedOutput?: string;
   isHidden?: boolean;
+  matchAnyLine?: boolean;
 }
 
 export interface RawTestCaseResult {
@@ -48,6 +77,8 @@ export interface RawTestCaseResult {
   input: string;
   expectedOutput: string;
   actualOutput: string;
+  userStdout?: string;
+  matchAnyLine?: boolean;
   passed: boolean;
   verdict: SubmissionVerdict | 'EXECUTED';
   runtimeMs: number;
@@ -81,6 +112,12 @@ export interface RuntimeStatus {
   languages: Record<Language, RuntimeInfo>;
 }
 
+export interface ExecutionHarnessConfig {
+  problemType: ProblemType;
+  functionSignature?: FunctionSignature | null;
+  driverCode?: Partial<Record<Language, string>> | null;
+}
+
 export interface ExecutionDriver {
   execute(params: {
     language: Language;
@@ -89,6 +126,7 @@ export interface ExecutionDriver {
     timeLimitMs: number;
     memoryLimitMb: number;
     stopOnFirstFail?: boolean;
+    harness?: ExecutionHarnessConfig;
   }): Promise<ExecutionSummary>;
   getRuntimeStatus(): RuntimeStatus;
 }

@@ -17,6 +17,7 @@ export async function runSampleCode(
       id: tc.id,
       input: tc.input,
       expectedOutput: tc.expectedOutput || undefined,
+      matchAnyLine: !!tc.matchAnyLine,
     })),
   });
 }
