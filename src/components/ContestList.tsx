@@ -193,7 +193,7 @@ export const ContestList: React.FC<ContestListProps> = ({
           {/* LIVE CONTESTS */}
           <div style={{ marginBottom: '36px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-              <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: 'var(--verdict-ac)' }} />
+              <span className="cr-live-dot" style={{ color: 'var(--verdict-ac)', width: '9px', height: '9px' }} />
               <h2 style={{ fontSize: '19px', fontWeight: 800, color: 'var(--text-primary)' }}>Live Contests</h2>
               <span
                 style={{
@@ -214,11 +214,11 @@ export const ContestList: React.FC<ContestListProps> = ({
                 No live contests right now. Check upcoming or ended contests below.
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '18px' }}>
+              <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '18px' }}>
                 {liveContests.map((contest) => (
                   <div
                     key={contest.id}
-                    className="royale-card"
+                    className="royale-card cr-card-interactive"
                     style={{
                       padding: '22px',
                       borderColor: 'var(--verdict-ac-border)',
@@ -326,7 +326,7 @@ export const ContestList: React.FC<ContestListProps> = ({
                 </div>
               ) : (
                 upcomingContests.map((contest) => (
-                  <div key={contest.id} className="royale-card" style={{ padding: '18px', marginBottom: '12px' }}>
+                  <div key={contest.id} className="royale-card cr-card-interactive" style={{ padding: '18px', marginBottom: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                       <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{contest.title}</h3>
                       <span style={{ fontSize: '11px', color: 'var(--accent-purple)', background: 'var(--accent-purple-bg)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
@@ -357,7 +357,7 @@ export const ContestList: React.FC<ContestListProps> = ({
                 </div>
               ) : (
                 endedContests.map((contest) => (
-                  <div key={contest.id} className="royale-card" style={{ padding: '18px', marginBottom: '12px' }}>
+                  <div key={contest.id} className="royale-card cr-card-interactive" style={{ padding: '18px', marginBottom: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                       <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{contest.title}</h3>
                       <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--bg-tertiary)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
@@ -390,6 +390,7 @@ export const ContestList: React.FC<ContestListProps> = ({
       {/* Private PIN Modal */}
       {selectedContestForJoin && (
         <div
+          className="cr-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -402,6 +403,7 @@ export const ContestList: React.FC<ContestListProps> = ({
           }}
         >
           <div
+            className="cr-modal-panel"
             style={{
               background: 'var(--bg-secondary)',
               border: '1px solid var(--border-medium)',

@@ -169,8 +169,8 @@ export const GlobalRankings: React.FC = () => {
       )}
 
       {/* Personal Summary + Field Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', marginBottom: '24px' }}>
-        <div className="royale-card" style={{ padding: '18px' }}>
+      <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', marginBottom: '24px' }}>
+        <div className="royale-card cr-card-interactive" style={{ padding: '18px' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             Your Current Rating
           </div>
@@ -197,7 +197,7 @@ export const GlobalRankings: React.FC = () => {
           </div>
         </div>
 
-        <div className="royale-card" style={{ padding: '18px' }}>
+        <div className="royale-card cr-card-interactive" style={{ padding: '18px' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             Peak Rating &amp; Contests
           </div>
@@ -209,7 +209,7 @@ export const GlobalRankings: React.FC = () => {
           </div>
         </div>
 
-        <div className="royale-card" style={{ padding: '18px' }}>
+        <div className="royale-card cr-card-interactive" style={{ padding: '18px' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             Rated Players
           </div>
@@ -222,7 +222,7 @@ export const GlobalRankings: React.FC = () => {
           </div>
         </div>
 
-        <div className="royale-card" style={{ padding: '18px' }}>
+        <div className="royale-card cr-card-interactive" style={{ padding: '18px' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             Season Status
           </div>
@@ -315,6 +315,7 @@ export const GlobalRankings: React.FC = () => {
                 return (
                   <tr
                     key={u.id}
+                    className="cr-row-hover"
                     onClick={() => openUserHistory(u)}
                     style={{
                       borderBottom: '1px solid var(--border-subtle)',
@@ -389,6 +390,7 @@ export const GlobalRankings: React.FC = () => {
       {/* Player Rating History Modal */}
       {selectedUser && (
         <div
+          className="cr-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -402,6 +404,7 @@ export const GlobalRankings: React.FC = () => {
           }}
         >
           <div
+            className="cr-modal-panel"
             style={{
               background: 'var(--bg-secondary)',
               border: '1px solid var(--border-medium)',

@@ -91,8 +91,15 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
 
   const getBattleBadge = (prob: Problem) => {
     const tier = getBattleTier(prob.problemRating);
+    const tierClass =
+      tier.label === 'MYTHIC'
+        ? 'cr-tier-mythic'
+        : tier.label === 'APEX'
+        ? 'cr-tier-apex'
+        : undefined;
     return (
       <span
+        className={tierClass}
         style={{
           color: tier.color,
           background: tier.bg,
@@ -125,9 +132,9 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
   return (
     <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '28px 24px' }}>
       {/* Bento Grid Header */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '18px', marginBottom: '26px' }}>
+      <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '18px', marginBottom: '26px' }}>
         <div
-          className="royale-card"
+          className="royale-card cr-card-interactive"
           style={{
             padding: '24px 28px',
             display: 'flex',
@@ -163,7 +170,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
 
         {/* User Progress Card */}
         <div
-          className="royale-card"
+          className="royale-card cr-card-interactive"
           style={{ padding: '22px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
         >
           <div>
@@ -214,6 +221,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                   </div>
                   <div style={{ height: '5px', background: 'var(--bg-tertiary)', borderRadius: '999px', overflow: 'hidden' }}>
                     <div
+                      className="cr-xp-bar-fill"
                       style={{
                         height: '100%',
                         width: `${bar.max ? (bar.val / bar.max) * 100 : 0}%`,
@@ -230,7 +238,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
 
         {/* Rating & Contest Card */}
         <div
-          className="royale-card"
+          className="royale-card cr-card-interactive"
           style={{ padding: '22px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
         >
           <div>
@@ -374,17 +382,11 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                 return (
                   <tr
                     key={prob.id}
+                    className="cr-row-hover"
                     onClick={() => onSelectProblem(prob)}
                     style={{
                       borderBottom: '1px solid var(--border-subtle)',
                       cursor: 'pointer',
-                      transition: 'background-color 0.12s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = 'transparent';
                     }}
                   >
                     <td style={{ padding: '14px 16px', textAlign: 'center' }}>
@@ -481,6 +483,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                             </button>
                             {isOpen && (
                               <div
+                                className="cr-dropdown-enter"
                                 style={{
                                   position: 'absolute',
                                   right: 0,

@@ -153,7 +153,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
       </div>
 
       {showCreateForm && (
-        <form onSubmit={handleCreateList} className="royale-card" style={{ padding: '18px', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <form onSubmit={handleCreateList} className="royale-card cr-dropdown-enter" style={{ padding: '18px', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>New Custom Problem List</h3>
             <button type="button" onClick={() => setShowCreateForm(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
@@ -194,7 +194,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '310px 1fr', gap: '20px', alignItems: 'start' }}>
             {/* Sidebar Lists */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="cr-stagger" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {problemLists.map((list) => {
                 const active = list.id === selectedListId;
                 const solvedInList = list.problemIds.filter((pid) => solvedSet.has(pid)).length;
@@ -205,7 +205,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                   <div
                     key={list.id}
                     onClick={() => setSelectedListId(list.id)}
-                    className="royale-card"
+                    className="royale-card cr-card-interactive"
                     style={{
                       padding: '14px 16px',
                       cursor: 'pointer',
@@ -345,13 +345,13 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
               </p>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="cr-stagger" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {notes.map((n) => {
                 const prob = problems.find((p) => p.id === n.problemId);
                 const tier = getBattleTier(n.problemRating);
                 const isExpanded = expandedNoteId === n.problemId;
                 return (
-                  <div key={n.problemId} className="royale-card" style={{ padding: '16px 18px' }}>
+                  <div key={n.problemId} className="royale-card cr-card-interactive" style={{ padding: '16px 18px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <span style={{ fontWeight: 800, fontSize: '15px', color: 'var(--text-primary)' }}>{n.problemTitle}</span>
