@@ -4,13 +4,12 @@ import {
   CheckCircle2,
   Circle,
   Shuffle,
-  Sparkles,
-  Flame,
   Plus,
   Award,
   Zap,
   BarChart3,
   Clock,
+  Target,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { Problem, Difficulty } from '../types';
@@ -26,7 +25,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('All');
   const [selectedTag, setSelectedTag] = useState<string>('All');
-  const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved'>('All');
+  const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Attempted' | 'Unsolved'>('All');
   const [showAddModal, setShowAddModal] = useState(false);
 
   const allTags = useMemo(() => {
@@ -43,6 +42,14 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
     return set;
   }, [submissions, currentUser]);
 
+  const attemptedProblemIds = useMemo(() => {
+    const set = new Set<string>();
+    submissions
+      .filter((s) => s.userId === currentUser.id && !solvedProblemIds.has(s.problemId))
+      .forEach((s) => set.add(s.problemId));
+    return set;
+  }, [submissions, currentUser, solvedProblemIds]);
+
   const filteredProblems = useMemo(() => {
     return problems.filter((p) => {
       const matchesSearch =
@@ -51,13 +58,15 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
       const matchesDiff = selectedDifficulty === 'All' || p.difficulty === selectedDifficulty;
       const matchesTag = selectedTag === 'All' || p.tags.includes(selectedTag);
       const isSolved = solvedProblemIds.has(p.id);
+      const isAttempted = attemptedProblemIds.has(p.id);
       const matchesStatus =
         selectedStatus === 'All' ||
         (selectedStatus === 'Solved' && isSolved) ||
-        (selectedStatus === 'Unsolved' && !isSolved);
+        (selectedStatus === 'Attempted' && isAttempted) ||
+        (selectedStatus === 'Unsolved' && !isSolved && !isAttempted);
       return matchesSearch && matchesDiff && matchesTag && matchesStatus;
     });
-  }, [problems, searchTerm, selectedDifficulty, selectedTag, selectedStatus, solvedProblemIds]);
+  }, [problems, searchTerm, selectedDifficulty, selectedTag, selectedStatus, solvedProblemIds, attemptedProblemIds]);
 
   const handlePickRandom = () => {
     if (problems.length === 0) return;
@@ -95,31 +104,11 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-              <span
-                style={{
-                  background: 'var(--accent-amber-bg)',
-                  color: 'var(--accent-amber)',
-                  padding: '3px 10px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  border: '1px solid var(--accent-amber-border)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                }}
-              >
-                <Flame size={13} /> CODE ROYALE PRACTICE ARENA
-              </span>
-              <span style={{ color: 'var(--text-muted)', fontSize: '12px', fontWeight: 600 }}>Season 2026</span>
-            </div>
-
             <h2 style={{ fontSize: '24px', fontWeight: 900, marginBottom: '6px', color: 'var(--text-primary)', letterSpacing: '-0.4px' }}>
-              Sharpen Algorithms with Real Execution.
+              Arsenal Problemset
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', maxWidth: '560px', lineHeight: 1.55 }}>
-              Write solutions in Monaco Editor, run real stdin/stdout tests against time &amp; memory limits, and compete in proctored CODE ROYALE contests.
+              Select a target problem, write your solution, and verify complexity &amp; correctness.
             </p>
           </div>
 
@@ -137,12 +126,6 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
             <button onClick={handlePickRandom} className="btn-secondary">
               <Shuffle size={14} color="var(--accent-amber)" /> Pick Random
             </button>
-
-            {problems.length > 0 && (
-              <button onClick={() => onSelectProblem(problems[0])} className="btn-primary">
-                <Sparkles size={15} /> Solve First Problem
-              </button>
-            )}
           </div>
         </div>
 
@@ -157,12 +140,30 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
               <BarChart3 size={16} color="var(--accent-amber)" />
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '14px' }}>
-              <span style={{ fontSize: '30px', fontWeight: 900, color: 'var(--text-primary)' }}>
-                {solvedProblemIds.size}
-              </span>
-              <span style={{ fontSize: '13.5px', color: 'var(--text-muted)', fontWeight: 600 }}>
-                / {problems.length} solved
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
+              <div>
+                <span style={{ fontSize: '30px', fontWeight: 900, color: 'var(--text-primary)' }}>
+                  {solvedProblemIds.size}
+                </span>
+                <span style={{ fontSize: '13.5px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  {' '}/ {problems.length} solved
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  background: 'var(--accent-amber-bg)',
+                  color: 'var(--accent-amber)',
+                  border: '1px solid var(--accent-amber-border)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                <Target size={12} /> Attempting: {attemptedProblemIds.size}
               </span>
             </div>
 
@@ -259,9 +260,10 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value as 'All' | 'Solved' | 'Unsolved')} style={{ height: '38px', fontWeight: 600 }}>
+          <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value as 'All' | 'Solved' | 'Attempted' | 'Unsolved')} style={{ height: '38px', fontWeight: 600 }}>
             <option value="All">All Status</option>
             <option value="Solved">Solved</option>
+            <option value="Attempted">Attempted ({attemptedProblemIds.size})</option>
             <option value="Unsolved">Unsolved</option>
           </select>
 
@@ -322,6 +324,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
             ) : (
               filteredProblems.map((prob) => {
                 const isSolved = solvedProblemIds.has(prob.id);
+                const isAttempted = attemptedProblemIds.has(prob.id);
                 return (
                   <tr
                     key={prob.id}
@@ -341,6 +344,10 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                     <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                       {isSolved ? (
                         <CheckCircle2 size={18} color="var(--verdict-ac)" style={{ margin: '0 auto' }} />
+                      ) : isAttempted ? (
+                        <span title="Attempted (not yet accepted)">
+                          <Target size={17} color="var(--accent-amber)" style={{ margin: '0 auto' }} />
+                        </span>
                       ) : (
                         <Circle size={17} color="var(--text-dim)" style={{ margin: '0 auto' }} />
                       )}

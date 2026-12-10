@@ -625,7 +625,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
             placeholder={
               problemType === 'stdio'
                 ? 'Paste your complete reference solution here (stdin -> stdout)...'
-                : 'Paste your LeetCode-style function / Solution class here to verify all test cases...'
+                : 'Paste your function / Solution class here to verify all test cases...'
             }
             style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
           />

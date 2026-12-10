@@ -81,7 +81,7 @@ export const ProblemStructureSelector: React.FC<{
   }> = [
     {
       id: 'function',
-      label: 'LeetCode Function',
+      label: 'Function Mode',
       desc: 'Hidden I/O driver; user completes a single function',
       Icon: Code2,
     },
@@ -100,7 +100,7 @@ export const ProblemStructureSelector: React.FC<{
     {
       id: 'stdio',
       label: 'Stdin / Stdout',
-      desc: 'Classic ICPC/HackerRank raw stdin & stdout',
+      desc: 'Raw stdin & stdout execution',
       Icon: Terminal,
     },
   ];

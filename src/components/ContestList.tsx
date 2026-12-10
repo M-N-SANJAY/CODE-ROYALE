@@ -10,7 +10,6 @@ import {
   Plus,
   KeyRound,
   AlertCircle,
-  Radio,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { Contest } from '../types';
@@ -150,31 +149,9 @@ export const ContestList: React.FC<ContestListProps> = ({
         }}
       >
         <div>
-          <span
-            style={{
-              background: 'var(--accent-amber-bg)',
-              color: 'var(--accent-amber)',
-              padding: '3px 10px',
-              borderRadius: '6px',
-              fontSize: '11px',
-              fontWeight: 800,
-              border: '1px solid var(--accent-amber-border)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              marginBottom: '8px',
-            }}
-          >
-            <Radio size={12} className="animate-pulse-slow" />
-            CODE ROYALE ARENA BATTLES
-          </span>
-
           <h1 style={{ fontSize: '30px', fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
-            Competitive Contests
+            Contests
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '4px', maxWidth: '640px' }}>
-            Compete in timed coding contests with LeetCode-style function execution, live submission tracking, and Elo-MMR ratings.
-          </p>
         </div>
 
         {canManage && (

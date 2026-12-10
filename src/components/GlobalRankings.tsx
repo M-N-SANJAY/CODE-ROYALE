@@ -145,7 +145,7 @@ export const GlobalRankings: React.FC = () => {
             CODE ROYALE Elo-MMR Rating Engine
           </h3>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '12px' }}>
-            Inspired by Codeforces &amp; Elo-MMR: everyone starts <strong>Unrated</strong> with zero prior contest history. When you compete in a rated contest, your expected rank is computed via pairwise logistic win probabilities against the field, blended with your actual placement via geometric mean ranking and normalized for field inflation.
+            Every player starts <strong>Unrated</strong> with zero prior contest history. When you compete in a rated contest, your expected rank is computed via pairwise logistic win probabilities against the field, blended with your actual placement via geometric mean ranking and normalized for field inflation.
           </p>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {RATING_TIERS.map((tier) => (

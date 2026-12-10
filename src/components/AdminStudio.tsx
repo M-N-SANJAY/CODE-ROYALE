@@ -226,7 +226,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
             </h1>
           </div>
           <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', marginTop: '3px' }}>
-            Author LeetCode-style problems (including Linked Lists &amp; Trees) and manage rated or unrated contests.
+            Author function, Linked List, and Binary Tree challenges and manage rated or unrated contests.
           </p>
         </div>
 

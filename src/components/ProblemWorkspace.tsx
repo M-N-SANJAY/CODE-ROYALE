@@ -204,6 +204,13 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const [fontSize, setFontSize] = useState<number>(14);
   const [tabSize, setTabSize] = useState<number>(2);
   const [wordWrap, setWordWrap] = useState<'on' | 'off'>('off');
+  const [autocompleteEnabled, setAutocompleteEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('code_royale_autocomplete') !== '0';
+    } catch {
+      return true;
+    }
+  });
   const [isEditorExpanded, setIsEditorExpanded] = useState<boolean>(false);
   const [cursorPos, setCursorPos] = useState<{ line: number; column: number }>({ line: 1, column: 1 });
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
@@ -625,7 +632,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           fontWeight: 700,
         }}
       >
-        <Code2 size={11} /> LeetCode Function Mode
+        <Code2 size={11} /> Function Mode
       </span>
     );
   };
@@ -1251,6 +1258,37 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 </select>
 
                 <button
+                  type="button"
+                  onClick={() => {
+                    setAutocompleteEnabled((prev) => {
+                      const next = !prev;
+                      try {
+                        localStorage.setItem('code_royale_autocomplete', next ? '1' : '0');
+                      } catch {
+                        // ignore
+                      }
+                      return next;
+                    });
+                  }}
+                  title={autocompleteEnabled ? 'Disable code autocomplete' : 'Enable code autocomplete'}
+                  style={{
+                    background: autocompleteEnabled ? 'var(--verdict-ac-bg)' : 'var(--bg-secondary)',
+                    border: autocompleteEnabled ? '1px solid var(--verdict-ac-border)' : '1px solid var(--border-subtle)',
+                    borderRadius: '5px',
+                    color: autocompleteEnabled ? 'var(--verdict-ac)' : 'var(--text-muted)',
+                    cursor: 'pointer',
+                    padding: '2px 7px',
+                    fontSize: '10.5px',
+                    fontWeight: 700,
+                    height: '26px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  {autocompleteEnabled ? 'AC: ON' : 'AC: OFF'}
+                </button>
+
+                <button
                   onClick={() => setWordWrap((w) => (w === 'on' ? 'off' : 'on'))}
                   title="Toggle word wrap"
                   style={{
@@ -1342,6 +1380,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   fontFamily: "'JetBrains Mono', Consolas, monospace",
                   fontLigatures: true,
                   padding: { top: 12, bottom: 12 },
+                  quickSuggestions: autocompleteEnabled,
+                  suggestOnTriggerCharacters: autocompleteEnabled,
+                  wordBasedSuggestions: autocompleteEnabled ? 'matchingDocuments' : 'off',
+                  parameterHints: { enabled: autocompleteEnabled },
+                  acceptSuggestionOnEnter: autocompleteEnabled ? 'on' : 'off',
+                  tabCompletion: autocompleteEnabled ? 'on' : 'off',
+                  inlineSuggest: { enabled: autocompleteEnabled },
+                  snippetSuggestions: autocompleteEnabled ? 'inline' : 'none',
                 }}
               />
             </div>

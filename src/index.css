@@ -4,7 +4,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Core Backgrounds (LeetCode Dark inspired) */
+  /* Core Backgrounds (CODE ROYALE Tactical Dark) */
   --bg-app: #0f1117;
   --bg-primary: #141720;
   --bg-secondary: #1a1e29;
@@ -85,7 +85,7 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Core Backgrounds (LeetCode Light inspired) */
+  /* Core Backgrounds (CODE ROYALE Daylight Theme) */
   --bg-app: #f7f8fa;
   --bg-primary: #ffffff;
   --bg-secondary: #ffffff;
@@ -474,4 +474,11 @@ select:focus {
 
 .animate-pulse-slow {
   animation: radarSweep 3s infinite ease-in-out;
+}
+
+.tactical-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(245, 158, 11, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 158, 11, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
 }

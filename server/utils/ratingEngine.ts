@@ -53,7 +53,7 @@ function solveRatingForTargetSeed(targetSeed: number, fieldRatings: number[], se
 }
 
 /**
- * Codeforces / Elo-MMR Hybrid Rating Engine:
+ * CODE ROYALE Elo-MMR Hybrid Rating Engine:
  * - Unrated players enter with internal prior 1500 (never displayed until they compete).
  * - Pairwise logistic win probability predicts each contestant's expected seed.
  * - Geometric mean m_i = sqrt(actualRank * expectedSeed) dampens noise.

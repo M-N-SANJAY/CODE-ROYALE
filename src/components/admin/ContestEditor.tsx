@@ -68,7 +68,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
     initialContest?.statusOverride || 'AUTO'
   );
 
-  // HackerRank-inspired Contest Scoring & Rating Rules
+  // Tactical Contest Scoring & Rating Rules
   const [penaltyMinutes, setPenaltyMinutes] = useState<number>(
     initialContest?.penaltyMinutes !== undefined ? initialContest.penaltyMinutes : 5
   );
