@@ -1,18 +1,25 @@
 import React, { useEffect } from 'react';
-import { Clock, Cpu, X, ArrowRight, AlertCircle, Lock, Sparkles, Zap } from 'lucide-react';
+import { Clock, Cpu, X, ArrowRight, ArrowLeft, AlertCircle, Lock, Sparkles, Zap, Radio, ShieldCheck, Map as MapIcon } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { ExecutionResult } from '../services/codeRunner';
-import { Problem } from '../types';
+import { CampaignNavContext, Problem } from '../types';
+import { getMilitaryVerdictMessage } from '../utils/militaryComms';
 import { OutputDiff } from './OutputDiff';
 import { getVerdictMeta, VerdictBadge } from './VerdictBadge';
 
 interface SubmissionModalProps {
   result: ExecutionResult | null;
   problem: Problem;
+  campaignNav?: CampaignNavContext | null;
   onClose: () => void;
 }
 
-export const SubmissionModal: React.FC<SubmissionModalProps> = ({ result, problem, onClose }) => {
+export const SubmissionModal: React.FC<SubmissionModalProps> = ({
+  result,
+  problem,
+  campaignNav,
+  onClose,
+}) => {
   const isAccepted = result?.verdict === 'ACCEPTED';
 
   useEffect(() => {
@@ -34,6 +41,11 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({ result, proble
   const meta = getVerdictMeta(result.verdict);
   const progressPct =
     result.totalTestCases > 0 ? Math.round((result.passedTestCases / result.totalTestCases) * 100) : 0;
+  const dispatch = getMilitaryVerdictMessage(result.verdict, {
+    seed: result.submissionId || `${problem.id}-${result.passedTestCases}-${result.runtimeMs}`,
+    isBoss: campaignNav?.isBoss,
+    hybridOverride: result.complexityAnalysis?.hybridOverride,
+  });
 
   return (
     <div
@@ -98,6 +110,25 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({ result, proble
 
         {/* Body */}
         <div style={{ padding: '22px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          {/* Military Radio Transmission Banner */}
+          <div
+            style={{
+              background: isAccepted ? 'rgba(16, 185, 129, 0.08)' : 'rgba(239, 68, 68, 0.08)',
+              border: `1px solid ${meta.border}`,
+              borderLeft: `4px solid ${meta.color}`,
+              borderRadius: '10px',
+              padding: '12px 15px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '10.5px', fontWeight: 900, letterSpacing: '0.08em', color: meta.color, marginBottom: '4px' }}>
+              <Radio size={13} />
+              <span>COMMS // {dispatch.callsign} — {dispatch.headline}</span>
+            </div>
+            <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              {dispatch.body}
+            </div>
+          </div>
+
           {/* Testcases progress */}
           <div
             style={{
@@ -382,17 +413,118 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({ result, proble
             </div>
           )}
 
+          {/* Camp Mission Debrief & Seamless Navigation Prompt */}
+          {campaignNav && isAccepted && (
+            <div
+              style={{
+                background: 'linear-gradient(120deg, rgba(245, 158, 11, 0.14), rgba(16, 185, 129, 0.12))',
+                border: '1px solid rgba(245, 158, 11, 0.4)',
+                borderRadius: '12px',
+                padding: '15px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 900, color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ShieldCheck size={15} />
+                  {campaignNav.nextMission
+                    ? 'OPERATION CLEARED — Move forward to next mission?'
+                    : campaignNav.sectorJustConquered
+                      ? `${campaignNav.sectorCode} (${campaignNav.agentName}) CONQUERED!`
+                      : 'OPERATION CLEARED — STANDING BY'}
+                </div>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>
+                  {campaignNav.sectorCode} • {campaignNav.agentName}
+                </span>
+              </div>
+
+              {campaignNav.nextMission && (
+                <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                  Next Target:{' '}
+                  <strong style={{ color: campaignNav.nextMission.isBoss ? '#f87171' : 'var(--accent-amber)' }}>
+                    {campaignNav.nextMission.isBoss ? 'BOSS RAID: ' : ''}
+                    {campaignNav.nextMission.title}
+                  </strong>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {campaignNav.prevMission && campaignNav.onGoPrev && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        campaignNav.onGoPrev!();
+                      }}
+                      className="btn-secondary"
+                      style={{ padding: '7px 12px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                    >
+                      <ArrowLeft size={13} /> Previous Mission
+                    </button>
+                  )}
+                  {campaignNav.onReturnToMap && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        campaignNav.onReturnToMap!();
+                      }}
+                      className="btn-secondary"
+                      style={{ padding: '7px 12px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                    >
+                      <MapIcon size={13} /> Warfare Map
+                    </button>
+                  )}
+                </div>
+
+                {campaignNav.nextMission && campaignNav.onGoNext && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      campaignNav.onGoNext!();
+                    }}
+                    className="btn-primary"
+                    style={{ padding: '8px 16px', fontSize: '12.5px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    Move Forward to Next Mission <ArrowRight size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Footer Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '4px' }}>
-            <button onClick={onClose} className="btn-secondary">
-              Close
-            </button>
-            {isAccepted && (
-              <button onClick={onClose} className="btn-primary">
-                Continue Practice
-                <ArrowRight size={15} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', paddingTop: '4px', flexWrap: 'wrap' }}>
+            <div>
+              {campaignNav && !isAccepted && campaignNav.prevMission && campaignNav.onGoPrev && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    campaignNav.onGoPrev!();
+                  }}
+                  className="btn-secondary"
+                  style={{ fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <ArrowLeft size={13} /> Previous Mission
+                </button>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button onClick={onClose} className="btn-secondary">
+                Close
               </button>
-            )}
+              {isAccepted && !campaignNav && (
+                <button onClick={onClose} className="btn-primary">
+                  Continue Practice
+                  <ArrowRight size={15} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

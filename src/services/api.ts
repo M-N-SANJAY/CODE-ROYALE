@@ -308,19 +308,22 @@ export const api = {
   addCampaignMission: (
     sectorId: string,
     payload: {
+      missionId?: string;
       problemId: string;
-      missionType: 'main' | 'side_quest' | 'boss';
+      missionType?: 'main' | 'side_quest' | 'boss';
       codename?: string;
       storyHook?: string;
       xpReward?: number;
+      requiredSectors?: string[];
+      isBossHidden?: boolean;
     }
   ) =>
     apiFetch<{ mission: unknown }>(`/admin/campaign/sectors/${sectorId}/missions`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  removeCampaignMission: (sectorId: string, problemId: string) =>
-    apiFetch<{ ok: boolean }>(`/admin/campaign/sectors/${sectorId}/missions/${problemId}`, {
+  removeCampaignMission: (sectorId: string, missionOrProblemId: string) =>
+    apiFetch<{ ok: boolean }>(`/admin/campaign/sectors/${sectorId}/missions/${missionOrProblemId}`, {
       method: 'DELETE',
     }),
 };

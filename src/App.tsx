@@ -17,10 +17,11 @@ import { LoginPage } from './components/LoginPage';
 import { Problem, Contest } from './types';
 
 const MainApp: React.FC = () => {
-  const { isAuthenticated, isLoading, problems, contests } = useCodeRoyale();
+  const { isAuthenticated, isLoading, problems, contests, refreshProblems } = useCodeRoyale();
   const [currentTab, setCurrentTab] = useState<string>('problems');
   const [workspaceReturnTab, setWorkspaceReturnTab] = useState<string>('problems');
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
+  const [activeCampaignSectorId, setActiveCampaignSectorId] = useState<string | null>(null);
   const [selectedContestId, setSelectedContestId] = useState<string | null>(null);
   const [activeLeaderboardContestId, setActiveLeaderboardContestId] = useState<string>('');
   const [adminStudioAction, setAdminStudioAction] = useState<'create-contest' | 'create-problem' | null>(null);
@@ -28,10 +29,18 @@ const MainApp: React.FC = () => {
   const selectedProblem = problems.find((p) => p.id === selectedProblemId) || null;
   const selectedContest = contests.find((c) => c.id === selectedContestId) || null;
 
-  const handleSelectProblem = (problem: Problem, returnTab: string = 'problems') => {
+  const handleSelectProblem = (problem: Problem, returnTab: string = 'problems', sectorId: string | null = null) => {
     setSelectedProblemId(problem.id);
     setWorkspaceReturnTab(returnTab);
+    setActiveCampaignSectorId(sectorId);
     setCurrentTab('problem-workspace');
+  };
+
+  const handleSelectCampaignProblemById = (problemId: string) => {
+    setSelectedProblemId(problemId);
+    if (!problems.some((p) => p.id === problemId)) {
+      refreshProblems().catch(() => {});
+    }
   };
 
   const handleSelectContest = (contest: Contest) => {
@@ -81,12 +90,14 @@ const MainApp: React.FC = () => {
         )}
 
         {isAuthenticated && currentTab === 'warfare' && (
-          <WarfareCampaign onSelectProblem={(prob) => handleSelectProblem(prob, 'warfare')} />
+          <WarfareCampaign onSelectProblem={(prob, sectorId) => handleSelectProblem(prob, 'warfare', sectorId || null)} />
         )}
 
         {isAuthenticated && currentTab === 'problem-workspace' && selectedProblem && (
           <ProblemWorkspace
             problem={selectedProblem}
+            campaignSectorId={workspaceReturnTab === 'warfare' ? activeCampaignSectorId : null}
+            onSelectCampaignProblem={handleSelectCampaignProblemById}
             onBack={() => setCurrentTab(workspaceReturnTab || 'problems')}
           />
         )}

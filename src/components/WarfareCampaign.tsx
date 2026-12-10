@@ -29,7 +29,7 @@ import {
 import { getBattleTier } from '../utils/battleTiers';
 
 interface WarfareCampaignProps {
-  onSelectProblem: (problem: Problem) => void;
+  onSelectProblem: (problem: Problem, sectorId?: string) => void;
 }
 
 export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProblem }) => {
@@ -105,15 +105,16 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   };
 
   const handleDeployMission = async (mission: CampaignMission) => {
+    if (!mission.problemId) return;
     const local = problems.find((p) => p.id === mission.problemId);
     if (local) {
-      onSelectProblem(local);
+      onSelectProblem(local, mission.sectorId);
       return;
     }
     try {
       const res = await api.getProblem(mission.problemId);
       await refreshProblems();
-      onSelectProblem(res.problem);
+      onSelectProblem(res.problem, mission.sectorId);
     } catch {
       setError(`Could not open problem "${mission.problemTitle}".`);
     }
@@ -321,7 +322,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
           {isAdmin && (
             <button
               type="button"
-              onClick={() => handleRemoveMission(m.sectorId, m.problemId)}
+              onClick={() => handleRemoveMission(m.sectorId, m.problemId || m.id)}
               title="Detach mission from sector"
               style={{
                 background: 'transparent',

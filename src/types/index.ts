@@ -414,21 +414,55 @@ export interface ProblemListCollection {
 
 export type CampaignMissionType = 'main' | 'side_quest' | 'boss';
 
+export interface AgentCaseFile {
+  dossierCode: string;
+  callsign: string;
+  rank: string;
+  division: string;
+  roleSummary: string;
+  powers: string[];
+  scopeTopics: string[];
+  complexityProfile: Array<{ operation: string; time: string; space: string }>;
+  doctrine: string[];
+  stopPointNote?: string;
+}
+
+export interface MissingAgentGate {
+  sectorId: string;
+  code: string;
+  agentName: string;
+}
+
+export interface CrossUnlockRef {
+  sectorId: string;
+  sectorCode: string;
+  agentName: string;
+  missionTitle: string;
+  codename: string;
+}
+
 export interface CampaignMission {
   id: string;
   sectorId: string;
-  problemId: string;
+  problemId: string | null;
   problemTitle: string;
-  problemDifficulty: Difficulty;
-  problemRating: number;
-  battleTier: BattleTierName;
+  problemDifficulty: Difficulty | null;
+  problemRating: number | null;
+  battleTier: BattleTierName | null;
   complexityConstraint?: string | null;
+  tags: string[];
   orderIndex: number;
   missionType: CampaignMissionType;
   codename: string;
   storyHook: string;
   xpReward: number;
   status: 'solved' | 'attempted' | 'unsolved';
+  requiredSectors: string[];
+  missingAgents: MissingAgentGate[];
+  isBossHidden: boolean;
+  isRedacted: boolean;
+  isPlayable: boolean;
+  missionLocked: boolean;
 }
 
 export type CampaignSectorStatus = 'locked' | 'unlocked' | 'conquered' | 'skipped' | 'recon';
@@ -437,6 +471,10 @@ export interface CampaignSector {
   id: string;
   code: string;
   orderIndex: number;
+  tier: number;
+  track: string;
+  agentName: string;
+  agentRank: string;
   title: string;
   subtitle: string;
   codename: string;
@@ -445,7 +483,13 @@ export interface CampaignSector {
   prerequisites: string[];
   isSkippable: boolean;
   isMandatory: boolean;
+  isStandalone: boolean;
   isSkipped: boolean;
+  arsenalRequiredCount: number;
+  userArsenalSolved: number;
+  arsenalMissing: number;
+  arsenalLocked: boolean;
+  lockReason: 'prerequisites' | 'arsenal' | 'both' | null;
   mapX: number;
   mapY: number;
   badgeTitle: string;
@@ -453,6 +497,10 @@ export interface CampaignSector {
   status: CampaignSectorStatus;
   mainTotal: number;
   mainSolved: number;
+  playableMainTotal: number;
+  playableMainSolved: number;
+  caseFile: AgentCaseFile;
+  unlocksCrossMissions: CrossUnlockRef[];
   missions: CampaignMission[];
 }
 
@@ -465,9 +513,28 @@ export interface CampaignSummary {
   totalSectors: number;
   solvedMissions: number;
   totalMissions: number;
+  totalPlayableMissions: number;
+  arsenalSolved: number;
+  nextArsenalThreshold: number | null;
+  nextArsenalSectorCode: string | null;
+  nextArsenalAgentName: string | null;
 }
 
 export interface CampaignResponse {
   sectors: CampaignSector[];
   summary: CampaignSummary;
+}
+
+export interface CampaignNavContext {
+  sectorId: string;
+  sectorCode: string;
+  agentName: string;
+  currentMissionTitle: string;
+  isBoss?: boolean;
+  prevMission?: { problemId: string; title: string } | null;
+  nextMission?: { problemId: string; title: string; isBoss?: boolean } | null;
+  sectorJustConquered?: boolean;
+  onGoPrev?: () => void;
+  onGoNext?: () => void;
+  onReturnToMap?: () => void;
 }

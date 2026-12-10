@@ -32,11 +32,24 @@ import {
   StickyNote,
   Eye,
   Edit3,
+  ChevronRight,
+  FolderKanban,
+  Radio,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { useTheme } from '../context/ThemeContext';
-import { Problem, Language, TestCase, Difficulty, RuntimeStatusResponse } from '../types';
+import {
+  CampaignNavContext,
+  CampaignSector,
+  Difficulty,
+  Language,
+  Problem,
+  RuntimeStatusResponse,
+  TestCase,
+} from '../types';
 import { api } from '../services/api';
+import { AgentCaseFileModal } from './AgentCaseFileModal';
+import { getMilitaryVerdictMessage } from '../utils/militaryComms';
 import {
   runSampleCode,
   submitSolutionCode,
@@ -60,6 +73,8 @@ interface ProblemWorkspaceProps {
   problem: Problem;
   onBack: () => void;
   contestId?: string;
+  campaignSectorId?: string | null;
+  onSelectCampaignProblem?: (problemId: string) => void;
   onSubmitted?: () => void;
 }
 
@@ -183,6 +198,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   problem,
   onBack,
   contestId,
+  campaignSectorId,
+  onSelectCampaignProblem,
   onSubmitted,
 }) => {
   const {
@@ -243,6 +260,32 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   // Tabs
   const [leftTab, setLeftTab] = useState<'description' | 'submissions' | 'notes'>('description');
   const [consoleTab, setConsoleTab] = useState<'testcase' | 'result'>('testcase');
+  const [showTags, setShowTags] = useState(false);
+  const [campSector, setCampSector] = useState<CampaignSector | null>(null);
+  const [showCaseFileModal, setShowCaseFileModal] = useState(false);
+
+  const loadCampSector = useCallback(async () => {
+    if (!campaignSectorId || isContestMode) {
+      setCampSector(null);
+      return null;
+    }
+    try {
+      const data = await api.getCampaign();
+      const found = data.sectors.find((s) => s.id === campaignSectorId) || null;
+      setCampSector(found);
+      return found;
+    } catch {
+      return null;
+    }
+  }, [campaignSectorId, isContestMode]);
+
+  useEffect(() => {
+    loadCampSector();
+  }, [loadCampSector, problem.id]);
+
+  useEffect(() => {
+    setShowTags(false);
+  }, [problem.id]);
 
   // Personal Revision Notes & Custom Lists state
   const [noteContent, setNoteContent] = useState('');
@@ -539,6 +582,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       const res = await submitSolutionCode(problem, selectedLanguage, currentCode, contestId);
       setSubmissionResult(res);
       await refreshSubmissions();
+      if (campaignSectorId) {
+        await loadCampSector();
+      }
       if (onSubmitted) onSubmitted();
     } catch (err) {
       setRunError((err as Error).message);
@@ -547,7 +593,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     } finally {
       setIsSubmitting(false);
     }
-  }, [isRunning, isSubmitting, problem, selectedLanguage, contestId, refreshSubmissions, onSubmitted]);
+  }, [isRunning, isSubmitting, problem, selectedLanguage, contestId, refreshSubmissions, campaignSectorId, loadCampSector, onSubmitted]);
 
   // Keep latest handlers in refs so Monaco commands always invoke fresh callbacks
   const runHandlerRef = useRef(handleRunCode);
@@ -747,6 +793,59 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const selectedLangRuntime = runtimes?.languages[selectedLanguage];
   const sig = problem.functionSignature;
 
+  // Seamless Warfare Camp Prev/Next & Dropdown state
+  const playableUnlockedMissions = useMemo(() => {
+    if (!campSector) return [];
+    return campSector.missions.filter(
+      (m) => !m.isRedacted && !m.missionLocked && m.isPlayable && !!m.problemId
+    );
+  }, [campSector]);
+
+  const currentCampIndex = useMemo(
+    () => playableUnlockedMissions.findIndex((m) => m.problemId === problem.id),
+    [playableUnlockedMissions, problem.id]
+  );
+
+  const prevCampMission =
+    currentCampIndex > 0 ? playableUnlockedMissions[currentCampIndex - 1] : null;
+  const nextCampMission =
+    currentCampIndex >= 0 && currentCampIndex < playableUnlockedMissions.length - 1
+      ? playableUnlockedMissions[currentCampIndex + 1]
+      : null;
+  const currentCampMissionObj =
+    currentCampIndex >= 0 ? playableUnlockedMissions[currentCampIndex] : null;
+
+  const campaignNav: CampaignNavContext | null =
+    campSector && onSelectCampaignProblem
+      ? {
+          sectorId: campSector.id,
+          sectorCode: campSector.code,
+          agentName: campSector.agentName,
+          currentMissionTitle: problem.title,
+          isBoss: currentCampMissionObj?.missionType === 'boss' || currentCampMissionObj?.isBossHidden,
+          prevMission:
+            prevCampMission && prevCampMission.problemId
+              ? { problemId: prevCampMission.problemId, title: prevCampMission.codename }
+              : null,
+          nextMission:
+            nextCampMission && nextCampMission.problemId
+              ? {
+                  problemId: nextCampMission.problemId,
+                  title: nextCampMission.codename,
+                  isBoss: nextCampMission.missionType === 'boss' || nextCampMission.isBossHidden,
+                }
+              : null,
+          sectorJustConquered: campSector.status === 'conquered',
+          onGoPrev: prevCampMission?.problemId
+            ? () => onSelectCampaignProblem(prevCampMission.problemId!)
+            : undefined,
+          onGoNext: nextCampMission?.problemId
+            ? () => onSelectCampaignProblem(nextCampMission.problemId!)
+            : undefined,
+          onReturnToMap: onBack,
+        }
+      : null;
+
   return (
     <div style={{ height: isContestMode ? '100%' : 'calc(100vh - 58px)', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-app)' }}>
       {/* Top Workspace Toolbar */}
@@ -762,16 +861,109 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           flexShrink: 0,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
           {!isContestMode && (
             <button
               onClick={onBack}
               className="btn-secondary"
-              style={{ padding: '4px 10px', fontSize: '12px', height: '30px' }}
+              style={{ padding: '4px 10px', fontSize: '12px', height: '30px', flexShrink: 0 }}
             >
               <ChevronLeft size={14} />
-              Problem List
+              {campSector ? 'Warfare Map' : 'Problem List'}
             </button>
+          )}
+
+          {campSector && onSelectCampaignProblem && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+              <button
+                type="button"
+                disabled={!prevCampMission?.problemId}
+                onClick={() => prevCampMission?.problemId && onSelectCampaignProblem(prevCampMission.problemId)}
+                className="btn-secondary"
+                title={prevCampMission ? `Previous: ${prevCampMission.codename}` : 'No previous mission'}
+                style={{
+                  padding: '4px 8px',
+                  fontSize: '11.5px',
+                  height: '30px',
+                  opacity: prevCampMission ? 1 : 0.4,
+                  cursor: prevCampMission ? 'pointer' : 'not-allowed',
+                }}
+              >
+                <ChevronLeft size={13} /> Prev
+              </button>
+
+              <select
+                value={problem.id}
+                onChange={(e) => e.target.value && onSelectCampaignProblem(e.target.value)}
+                title="Jump between operations in this camp"
+                style={{
+                  height: '30px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  maxWidth: '185px',
+                  background: 'var(--bg-tertiary)',
+                  borderColor: campSector.themeColor,
+                }}
+              >
+                {campSector.missions.map((m, idx) => {
+                  const canOpen = !m.isRedacted && !m.missionLocked && m.isPlayable && !!m.problemId;
+                  return (
+                    <option
+                      key={m.id}
+                      value={m.problemId || m.id}
+                      disabled={!canOpen}
+                    >
+                      {`${idx + 1}. ${
+                        m.isRedacted
+                          ? '████ [REDACTED BOSS]'
+                          : m.status === 'solved'
+                            ? `✓ ${m.codename}`
+                            : m.missionLocked
+                              ? `🔒 ${m.codename}`
+                              : m.codename
+                      }`}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <button
+                type="button"
+                disabled={!nextCampMission?.problemId}
+                onClick={() => nextCampMission?.problemId && onSelectCampaignProblem(nextCampMission.problemId)}
+                className="btn-secondary"
+                title={nextCampMission ? `Next: ${nextCampMission.codename}` : 'No next unlocked mission'}
+                style={{
+                  padding: '4px 8px',
+                  fontSize: '11.5px',
+                  height: '30px',
+                  opacity: nextCampMission ? 1 : 0.4,
+                  cursor: nextCampMission ? 'pointer' : 'not-allowed',
+                }}
+              >
+                Next <ChevronRight size={13} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowCaseFileModal(true)}
+                className="btn-secondary"
+                title={`View Case File: ${campSector.agentName}`}
+                style={{
+                  padding: '4px 9px',
+                  fontSize: '11.5px',
+                  height: '30px',
+                  borderColor: `${campSector.themeColor}66`,
+                  color: campSector.themeColor,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <FolderKanban size={13} /> Case File
+              </button>
+            </div>
           )}
 
           <span
@@ -1164,25 +1356,46 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       </div>
                     )}
 
-                    {/* Tags */}
+                    {/* Anti-Spoiler Optional Tags */}
                     {problem.tags.length > 0 && (
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '18px' }}>
-                        {problem.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            style={{
-                              fontSize: '11px',
-                              background: 'var(--bg-tertiary)',
-                              color: 'var(--text-secondary)',
-                              padding: '2px 8px',
-                              borderRadius: '6px',
-                              border: '1px solid var(--border-subtle)',
-                              fontWeight: 600,
-                            }}
-                          >
-                            {tag}
-                          </span>
-                        ))}
+                      <div style={{ marginBottom: '16px' }}>
+                        <button
+                          type="button"
+                          onClick={() => setShowTags((v) => !v)}
+                          style={{
+                            background: 'var(--bg-tertiary)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-muted)',
+                            borderRadius: '6px',
+                            padding: '3px 9px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            marginBottom: showTags ? '8px' : 0,
+                          }}
+                        >
+                          {showTags ? `Hide Concept Tags (${problem.tags.length})` : `Reveal Concept Tags (${problem.tags.length})`}
+                        </button>
+                        {showTags && (
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            {problem.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                style={{
+                                  fontSize: '11px',
+                                  background: 'var(--bg-tertiary)',
+                                  color: 'var(--text-secondary)',
+                                  padding: '2px 8px',
+                                  borderRadius: '6px',
+                                  border: '1px solid var(--border-subtle)',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -2055,27 +2268,43 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                     {runResult && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        {/* Verdict Summary Banner */}
+                        {/* Verdict Summary Banner + Military Radio Line */}
                         <div
                           style={{
                             display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
+                            flexDirection: 'column',
+                            gap: '6px',
                             padding: '10px 14px',
                             borderRadius: '8px',
                             background: getVerdictMeta(runResult.verdict).bg,
                             border: `1px solid ${getVerdictMeta(runResult.verdict).border}`,
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <VerdictBadge verdict={runResult.verdict} size="md" />
-                            <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                              {runResult.passedTestCases}/{runResult.totalTestCases} cases passed
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <VerdictBadge verdict={runResult.verdict} size="md" />
+                              <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                {runResult.passedTestCases}/{runResult.totalTestCases} cases passed
+                              </span>
+                            </div>
+                            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                              Runtime: <strong style={{ color: 'var(--text-primary)' }}>{runResult.runtimeMs} ms</strong>
                             </span>
                           </div>
-                          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                            Runtime: <strong style={{ color: 'var(--text-primary)' }}>{runResult.runtimeMs} ms</strong>
-                          </span>
+                          {(() => {
+                            const comms = getMilitaryVerdictMessage(runResult.verdict, {
+                              seed: `${problem.id}-run-${runResult.runtimeMs}-${runResult.passedTestCases}`,
+                              hybridOverride: runResult.complexityAnalysis?.hybridOverride,
+                            });
+                            return (
+                              <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <Radio size={12} color={getVerdictMeta(runResult.verdict).color} />
+                                <span>
+                                  <strong>[{comms.callsign}]</strong> {comms.headline}
+                                </span>
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         {runResult.verdict === 'COMPILE_ERROR' && runResult.errorMessage && (
@@ -2279,7 +2508,13 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       <SubmissionModal
         result={submissionResult}
         problem={problem}
+        campaignNav={campaignNav}
         onClose={() => setSubmissionResult(null)}
+      />
+
+      <AgentCaseFileModal
+        sector={showCaseFileModal ? campSector : null}
+        onClose={() => setShowCaseFileModal(false)}
       />
     </div>
   );

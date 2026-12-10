@@ -1,0 +1,355 @@
+import React from 'react';
+import {
+  Cpu,
+  FileWarning,
+  Link2,
+  Shield,
+  Sparkles,
+  Target,
+  X,
+  Zap,
+} from 'lucide-react';
+import { CampaignSector } from '../types';
+
+interface AgentCaseFileModalProps {
+  sector: CampaignSector | null;
+  onClose: () => void;
+  onJumpToSector?: (sectorId: string) => void;
+}
+
+export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
+  sector,
+  onClose,
+  onJumpToSector,
+}) => {
+  if (!sector || !sector.caseFile) return null;
+  const cf = sector.caseFile;
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(2, 6, 23, 0.82)',
+        backdropFilter: 'blur(8px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 2100,
+        padding: '20px',
+      }}
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: '820px',
+          maxHeight: '90vh',
+          background: 'var(--bg-secondary)',
+          border: `1px solid ${sector.themeColor}66`,
+          borderRadius: '16px',
+          boxShadow: '0 24px 64px rgba(0,0,0,0.65)',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Top Classified Header */}
+        <div
+          style={{
+            padding: '18px 24px',
+            borderBottom: '1px solid var(--border-subtle)',
+            background: `linear-gradient(120deg, ${sector.themeColor}22, rgba(15, 23, 42, 0.95))`,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: '16px',
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+              <span
+                style={{
+                  fontSize: '10.5px',
+                  fontWeight: 900,
+                  letterSpacing: '0.12em',
+                  padding: '3px 9px',
+                  borderRadius: '4px',
+                  background: 'rgba(245, 158, 11, 0.18)',
+                  color: '#fbbf24',
+                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                }}
+              >
+                DECLASSIFIED BRIEFING // {cf.dossierCode}
+              </span>
+              <span
+                style={{
+                  fontSize: '10.5px',
+                  fontWeight: 800,
+                  padding: '3px 8px',
+                  borderRadius: '4px',
+                  background: 'var(--bg-tertiary)',
+                  color: 'var(--text-secondary)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                {cf.division}
+              </span>
+            </div>
+
+            <h2 style={{ margin: 0, fontSize: '23px', fontWeight: 900, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
+              {cf.callsign}{' '}
+              <span style={{ fontSize: '14px', fontWeight: 700, color: sector.themeColor }}>
+                ({sector.code} • {cf.rank})
+              </span>
+            </h2>
+            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '3px', fontWeight: 600 }}>
+              {sector.title}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              background: 'var(--bg-tertiary)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '8px',
+              padding: '7px',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+            }}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div style={{ padding: '22px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          {cf.stopPointNote && (
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: '9px',
+                background: 'rgba(16, 185, 129, 0.12)',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                color: 'var(--verdict-ac)',
+                fontSize: '12.5px',
+                fontWeight: 800,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <Sparkles size={15} />
+              {cf.stopPointNote}
+            </div>
+          )}
+
+          {/* Narrative Summary */}
+          <div
+            style={{
+              background: 'var(--bg-tertiary)',
+              borderLeft: `3px solid ${sector.themeColor}`,
+              borderRadius: '8px',
+              padding: '14px 16px',
+            }}
+          >
+            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.08em', marginBottom: '6px' }}>
+              BATTLEFIELD ROLE &amp; CAPABILITY BRIEF
+            </div>
+            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-primary)', lineHeight: 1.65 }}>
+              {cf.roleSummary}
+            </p>
+          </div>
+
+          {/* Combat Powers */}
+          <div>
+            <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--accent-amber)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Zap size={14} /> AGENT POWERS &amp; TACTICAL ADVANTAGES
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
+              {cf.powers.map((pw, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    background: 'var(--bg-tertiary)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: '8px',
+                    padding: '10px 12px',
+                    fontSize: '12.5px',
+                    color: 'var(--text-secondary)',
+                    lineHeight: 1.5,
+                    display: 'flex',
+                    gap: '8px',
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <span style={{ color: sector.themeColor, fontWeight: 900 }}>▸</span>
+                  <span>{pw}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Scope & Algorithmic Techniques */}
+          {cf.scopeTopics.length > 0 && (
+            <div>
+              <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Target size={14} /> OPERATIONAL SCOPE
+              </div>
+              <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+                {cf.scopeTopics.map((topic) => (
+                  <span
+                    key={topic}
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '6px',
+                      background: 'var(--bg-primary)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {topic}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Complexity Profile Table */}
+          {cf.complexityProfile.length > 0 && (
+            <div>
+              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Cpu size={14} /> ASYMPTOTIC COMPLEXITY PROFILE
+              </div>
+              <div
+                style={{
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '9px',
+                  overflow: 'hidden',
+                }}
+              >
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+                  <thead>
+                    <tr style={{ background: 'var(--bg-tertiary)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '11px' }}>
+                      <th style={{ padding: '9px 12px' }}>Operation / Technique</th>
+                      <th style={{ padding: '9px 12px' }}>Time Complexity</th>
+                      <th style={{ padding: '9px 12px' }}>Space Complexity</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cf.complexityProfile.map((row, idx) => (
+                      <tr key={idx} style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                        <td style={{ padding: '9px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>{row.operation}</td>
+                        <td style={{ padding: '9px 12px', fontFamily: 'var(--font-mono)', color: 'var(--verdict-ac)', fontWeight: 700 }}>
+                          {row.time}
+                        </td>
+                        <td style={{ padding: '9px 12px', fontFamily: 'var(--font-mono)', color: '#c084fc', fontWeight: 700 }}>
+                          {row.space}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Field Doctrine / Pitfalls */}
+          {cf.doctrine.length > 0 && (
+            <div>
+              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#f87171', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <FileWarning size={14} /> FIELD DOCTRINE &amp; COMBAT PITFALLS
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                {cf.doctrine.map((d, idx) => (
+                  <li key={idx}>{d}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Cross-Agent Joint Ops Unlocked */}
+          {sector.unlocksCrossMissions && sector.unlocksCrossMissions.length > 0 && (
+            <div
+              style={{
+                background: 'rgba(168, 85, 247, 0.08)',
+                border: '1px solid rgba(168, 85, 247, 0.35)',
+                borderRadius: '10px',
+                padding: '14px 16px',
+              }}
+            >
+              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#c084fc', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Link2 size={14} /> JOINT-OPS UNLOCKS ACROSS OTHER DIVISIONS
+              </div>
+              <p style={{ margin: '0 0 10px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                Conquering {sector.agentName} ({sector.code}) provides field clearance for these gated joint operations:
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {sector.unlocksCrossMissions.map((u, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      padding: '7px 10px',
+                      borderRadius: '7px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <span>
+                      <strong style={{ color: 'var(--text-primary)' }}>{u.missionTitle}</strong>{' '}
+                      <span style={{ color: 'var(--text-muted)' }}>in {u.sectorCode} ({u.agentName})</span>
+                    </span>
+                    {onJumpToSector && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onJumpToSector(u.sectorId);
+                          onClose();
+                        }}
+                        className="btn-secondary"
+                        style={{ padding: '3px 9px', fontSize: '11px' }}
+                      >
+                        View Sector
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div
+          style={{
+            padding: '14px 24px',
+            borderTop: '1px solid var(--border-subtle)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px',
+            background: 'var(--bg-tertiary)',
+          }}
+        >
+          <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Shield size={13} color={sector.themeColor} />
+            Badge on Conquest: <strong style={{ color: 'var(--text-primary)' }}>{sector.badgeTitle}</strong>
+          </span>
+          <button type="button" onClick={onClose} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
+            Acknowledge Briefing &amp; Enter Theater
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
