@@ -3,12 +3,19 @@ import {
   CheckCircle2,
   Compass,
   Crosshair,
+  Eye,
+  EyeOff,
   FastForward,
+  Flame,
+  FolderKanban,
+  Link2,
   Lock,
   Play,
   Plus,
   Radar,
   RotateCcw,
+  Search,
+  Shield,
   ShieldAlert,
   Skull,
   Sparkles,
@@ -16,6 +23,8 @@ import {
   Trash2,
   Trophy,
   Zap,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { api } from '../services/api';
@@ -27,21 +36,45 @@ import {
   Problem,
 } from '../types';
 import { getBattleTier } from '../utils/battleTiers';
+import { AgentCaseFileModal } from './AgentCaseFileModal';
 
 interface WarfareCampaignProps {
   onSelectProblem: (problem: Problem, sectorId?: string) => void;
 }
+
+type TierFilter = 'ALL' | '0' | '1' | '2' | '3' | '4' | '5' | '99';
+
+const TIER_LABELS: Array<{ id: TierFilter; label: string; color: string }> = [
+  { id: 'ALL', label: 'All Fronts (45)', color: '#fbbf24' },
+  { id: '99', label: 'Arsenal Range', color: '#f43f5e' },
+  { id: '0', label: 'Bootcamp (N00)', color: '#38bdf8' },
+  { id: '1', label: 'T1 Foundations (N01–N07)', color: '#f59e0b' },
+  { id: '2', label: 'T2 Core Combat (N08–N19)', color: '#ef4444' },
+  { id: '3', label: 'T3 Spec Ops (N20–N25)', color: '#a855f7' },
+  { id: '4', label: 'T4 Strategic (N26–N36)', color: '#06b6d4' },
+  { id: '5', label: 'T5 Apex (N37–N43)', color: '#ec4899' },
+];
 
 export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProblem }) => {
   const { currentUser, problems, refreshProblems } = useCodeRoyale();
   const [campaign, setCampaign] = useState<CampaignResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedSectorId, setSelectedSectorId] = useState<string>('sec-0');
+  const [selectedSectorId, setSelectedSectorId] = useState<string>('N01');
+  const [hoveredSectorId, setHoveredSectorId] = useState<string | null>(null);
+  const [tierFilter, setTierFilter] = useState<TierFilter>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [mapZoomPct, setMapZoomPct] = useState<number>(100);
+  const [showMissionTags, setShowMissionTags] = useState(false);
+  const [caseFileSector, setCaseFileSector] = useState<CampaignSector | null>(null);
   const [togglingSkip, setTogglingSkip] = useState(false);
 
-  // Admin attach mission state
+  // Arsenal battle tier filter
+  const [arsenalTierFilter, setArsenalTierFilter] = useState<string>('ALL');
+
+  // Admin attach / bind state
   const [attachProblemId, setAttachProblemId] = useState<string>('');
+  const [bindSlotId, setBindSlotId] = useState<string>('');
   const [attachType, setAttachType] = useState<CampaignMissionType>('main');
   const [attachCodename, setAttachCodename] = useState<string>('');
   const [attachStoryHook, setAttachStoryHook] = useState<string>('');
@@ -56,8 +89,8 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
       setCampaign(data);
       setSelectedSectorId((prev) => {
         if (data.sectors.some((s) => s.id === prev)) return prev;
-        const firstActive = data.sectors.find((s) => s.status === 'unlocked');
-        return firstActive?.id || data.sectors[0]?.id || 'sec-0';
+        const firstActive = data.sectors.find((s) => !s.isStandalone && s.status === 'unlocked');
+        return firstActive?.id || data.sectors[0]?.id || 'N01';
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load Warfare Campaign.');
@@ -84,9 +117,36 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     [sectorMap, selectedSectorId, sectors]
   );
 
+  const filteredSectorStrip = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return sectors.filter((s) => {
+      if (tierFilter !== 'ALL' && String(s.tier) !== tierFilter) return false;
+      if (!q) return true;
+      return (
+        s.code.toLowerCase().includes(q) ||
+        s.agentName.toLowerCase().includes(q) ||
+        s.title.toLowerCase().includes(q) ||
+        s.topics.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [sectors, tierFilter, searchQuery]);
+
+  const highlightedIds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q && tierFilter === 'ALL') return null;
+    return new Set(filteredSectorStrip.map((s) => s.id));
+  }, [filteredSectorStrip, searchQuery, tierFilter]);
+
+  const unlinkedSlotsInSelectedSector = useMemo(() => {
+    if (!selectedSector) return [];
+    return selectedSector.missions.filter((m) => !m.isPlayable && !m.isRedacted);
+  }, [selectedSector]);
+
   const availableProblemsToAttach = useMemo(() => {
     if (!selectedSector) return [];
-    const attachedIds = new Set(selectedSector.missions.map((m) => m.problemId));
+    const attachedIds = new Set(
+      selectedSector.missions.map((m) => m.problemId).filter((id): id is string => Boolean(id))
+    );
     return problems.filter((p) => !attachedIds.has(p.id));
   }, [problems, selectedSector]);
 
@@ -105,7 +165,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   };
 
   const handleDeployMission = async (mission: CampaignMission) => {
-    if (!mission.problemId) return;
+    if (!mission.problemId || mission.isRedacted || mission.missionLocked) return;
     const local = problems.find((p) => p.id === mission.problemId);
     if (local) {
       onSelectProblem(local, mission.sectorId);
@@ -127,36 +187,38 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     setError(null);
     try {
       await api.addCampaignMission(selectedSector.id, {
+        missionId: bindSlotId || undefined,
         problemId: attachProblemId,
         missionType: attachType,
         codename: attachCodename.trim() || undefined,
         storyHook: attachStoryHook.trim() || undefined,
-        xpReward: attachXp,
+        xpReward: selectedSector.isStandalone ? Math.min(55, Math.max(20, attachXp)) : attachXp,
       });
       setAttachProblemId('');
+      setBindSlotId('');
       setAttachCodename('');
       setAttachStoryHook('');
       await loadCampaign();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to attach mission.');
+      setError(err instanceof Error ? err.message : 'Failed to attach operation.');
     } finally {
       setAttaching(false);
     }
   };
 
-  const handleRemoveMission = async (sectorId: string, problemId: string) => {
+  const handleRemoveMission = async (sectorId: string, missionOrProblemId: string) => {
     try {
-      await api.removeCampaignMission(sectorId, problemId);
+      await api.removeCampaignMission(sectorId, missionOrProblemId);
       await loadCampaign();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to detach mission.');
+      setError(err instanceof Error ? err.message : 'Failed to detach operation.');
     }
   };
 
   if (loading && !campaign) {
     return (
-      <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '40px 24px', color: 'var(--text-secondary)' }}>
-        Initializing Operation Zero-Day Radar Map...
+      <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '40px 24px', color: 'var(--text-secondary)' }}>
+        Synchronizing Satellite Theater Map (45 Military Divisions)...
       </div>
     );
   }
@@ -167,32 +229,104 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
       : 100
     : 0;
 
-  const primaryMissions = selectedSector
-    ? selectedSector.missions.filter((m) => m.missionType !== 'side_quest')
-    : [];
-  const sideQuests = selectedSector
-    ? selectedSector.missions.filter((m) => m.missionType === 'side_quest')
-    : [];
+  const focusSectorId = hoveredSectorId || selectedSector?.id;
 
-  const statusBadgeMeta = (status: CampaignSector['status']) => {
-    switch (status) {
+  const statusBadgeMeta = (sector: CampaignSector) => {
+    switch (sector.status) {
       case 'conquered':
         return { label: 'CONQUERED', color: 'var(--verdict-ac)', bg: 'var(--verdict-ac-bg)', border: 'var(--verdict-ac-border)' };
       case 'skipped':
         return { label: 'VETERAN BYPASS', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)', border: 'rgba(56, 189, 248, 0.35)' };
       case 'unlocked':
-        return { label: 'ACTIVE FRONT', color: 'var(--accent-amber)', bg: 'var(--accent-amber-bg)', border: 'var(--accent-amber-border)' };
+        return {
+          label: sector.isStandalone ? 'LIVE-FIRE ACTIVE' : 'ACTIVE FRONT',
+          color: sector.isStandalone ? '#f43f5e' : 'var(--accent-amber)',
+          bg: sector.isStandalone ? 'rgba(244, 63, 94, 0.14)' : 'var(--accent-amber-bg)',
+          border: sector.isStandalone ? 'rgba(244, 63, 94, 0.35)' : 'var(--accent-amber-border)',
+        };
       case 'recon':
         return { label: 'RECON READY', color: '#06b6d4', bg: 'rgba(6, 182, 212, 0.14)', border: 'rgba(6, 182, 212, 0.35)' };
       default:
-        return { label: 'LOCKED', color: 'var(--text-dim)', bg: 'var(--bg-tertiary)', border: 'var(--border-subtle)' };
+        return {
+          label: sector.arsenalLocked ? 'ARSENAL CHECKPOINT LOCKED' : 'LOCKED',
+          color: '#f87171',
+          bg: 'rgba(239, 68, 68, 0.1)',
+          border: 'rgba(239, 68, 68, 0.3)',
+        };
     }
   };
 
-  const renderMissionCard = (m: CampaignMission, isSectorLocked: boolean) => {
-    const tier = getBattleTier(m.problemRating);
-    const isBoss = m.missionType === 'boss';
-    const isSide = m.missionType === 'side_quest';
+  // Partition selected sector missions
+  const selectedMissions = selectedSector?.missions || [];
+  const primaryOps = selectedSector?.isStandalone
+    ? selectedMissions.filter((m) =>
+        arsenalTierFilter === 'ALL' ? true : m.battleTier === arsenalTierFilter
+      )
+    : selectedMissions.filter((m) => m.missionType === 'main' && m.requiredSectors.length === 0);
+
+  const jointOps = selectedSector?.isStandalone
+    ? []
+    : selectedMissions.filter((m) => m.requiredSectors.length > 0);
+
+  const bossOps = selectedSector?.isStandalone
+    ? []
+    : selectedMissions.filter((m) => (m.missionType === 'boss' || m.isBossHidden) && m.requiredSectors.length === 0);
+
+  const sideQuests = selectedSector?.isStandalone
+    ? []
+    : selectedMissions.filter((m) => m.missionType === 'side_quest' && m.requiredSectors.length === 0);
+
+  const renderMissionCard = (m: CampaignMission) => {
+    if (m.isRedacted) {
+      return (
+        <div
+          key={m.id}
+          className="royale-card"
+          style={{
+            padding: '16px 18px',
+            borderColor: 'rgba(239, 68, 68, 0.45)',
+            background: 'repeating-linear-gradient(135deg, rgba(15,23,42,0.95), rgba(15,23,42,0.95) 12px, rgba(239,68,68,0.06) 12px, rgba(239,68,68,0.06) 24px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '16px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+              <Skull size={17} color="#ef4444" />
+              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 900, fontSize: '14px', color: '#f87171', letterSpacing: '0.06em' }}>
+                CLASSIFIED FINAL OPERATION // ████████ [REDACTED]
+              </span>
+            </div>
+            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
+              {m.storyHook}
+            </div>
+          </div>
+          <div
+            style={{
+              padding: '7px 14px',
+              borderRadius: '8px',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              background: 'rgba(239, 68, 68, 0.1)',
+              color: '#fca5a5',
+              fontSize: '12px',
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <Lock size={13} /> Clear Core Ops to Decrypt
+          </div>
+        </div>
+      );
+    }
+
+    const tier = getBattleTier(m.problemRating ?? 1200);
+    const isBoss = m.missionType === 'boss' || m.isBossHidden;
+    const isJoint = m.requiredSectors.length > 0;
 
     return (
       <div
@@ -209,20 +343,20 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
             m.status === 'solved'
               ? 'var(--verdict-ac-border)'
               : isBoss
-                ? 'rgba(239, 68, 68, 0.4)'
-                : isSide
-                  ? 'rgba(168, 85, 247, 0.32)'
+                ? 'rgba(239, 68, 68, 0.45)'
+                : isJoint
+                  ? 'rgba(168, 85, 247, 0.4)'
                   : 'var(--border-subtle)',
           background:
             m.status === 'solved'
               ? 'linear-gradient(90deg, rgba(16,185,129,0.08), var(--bg-secondary))'
               : isBoss
-                ? 'linear-gradient(90deg, rgba(239,68,68,0.08), var(--bg-secondary))'
+                ? 'linear-gradient(90deg, rgba(239,68,68,0.09), var(--bg-secondary))'
                 : 'var(--bg-secondary)',
-          opacity: isSectorLocked ? 0.72 : 1,
+          opacity: m.missionLocked ? 0.8 : 1,
         }}
       >
-        <div style={{ flex: '1 1 280px', minWidth: 0 }}>
+        <div style={{ flex: '1 1 320px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '5px' }}>
             {m.status === 'solved' ? (
               <CheckCircle2 size={16} color="var(--verdict-ac)" />
@@ -230,33 +364,27 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               <Target size={16} color="var(--accent-amber)" />
             ) : isBoss ? (
               <Skull size={16} color="#ef4444" />
-            ) : isSide ? (
+            ) : isJoint ? (
+              <Link2 size={15} color="#c084fc" />
+            ) : m.missionType === 'side_quest' ? (
               <Compass size={15} color="#a855f7" />
             ) : (
               <Crosshair size={15} color="var(--text-secondary)" />
             )}
 
             <span style={{ fontWeight: 800, fontSize: '14px', color: 'var(--text-primary)' }}>
-              {m.codename}
+              {m.problemTitle}
             </span>
 
-            <span
-              style={{
-                fontSize: '10px',
-                fontWeight: 800,
-                padding: '2px 7px',
-                borderRadius: '999px',
-                textTransform: 'uppercase',
-                background: isBoss
-                  ? 'rgba(239, 68, 68, 0.16)'
-                  : isSide
-                    ? 'rgba(168, 85, 247, 0.16)'
-                    : 'rgba(245, 158, 11, 0.14)',
-                color: isBoss ? '#f87171' : isSide ? '#c084fc' : 'var(--accent-amber)',
-              }}
-            >
-              {isBoss ? 'BOSS RAID' : isSide ? 'SIDE QUEST' : 'MAIN OP'}
+            <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)' }}>
+              ({m.codename})
             </span>
+
+            {isBoss && (
+              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 7px', borderRadius: '999px', background: 'rgba(239, 68, 68, 0.16)', color: '#f87171' }}>
+                BOSS DECRYPTED
+              </span>
+            )}
 
             <span
               style={{
@@ -269,7 +397,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 border: `1px solid ${tier.border}`,
               }}
             >
-              {tier.label} • {m.problemRating}
+              {tier.label} • {m.problemRating ?? 1200}
             </span>
 
             <span
@@ -278,52 +406,120 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 fontWeight: 800,
                 padding: '2px 7px',
                 borderRadius: '999px',
-                color: '#38bdf8',
-                background: 'rgba(56, 189, 248, 0.12)',
+                color: selectedSector?.isStandalone ? '#fda4af' : '#38bdf8',
+                background: selectedSector?.isStandalone ? 'rgba(244, 63, 94, 0.12)' : 'rgba(56, 189, 248, 0.12)',
               }}
             >
-              +{m.xpReward} XP
+              +{m.xpReward} XP {selectedSector?.isStandalone ? '(Anti-Farm Cap)' : ''}
             </span>
           </div>
 
-          <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
+          <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
             {m.storyHook}
           </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <span>Target: <strong style={{ color: 'var(--text-primary)' }}>{m.problemTitle}</strong></span>
-            {m.complexityConstraint && (
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-purple)' }}>
-                Constraint: {m.complexityConstraint}
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            {m.missingAgents.map((ma) => (
+              <button
+                key={ma.sectorId}
+                type="button"
+                onClick={() => setSelectedSectorId(ma.sectorId)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  padding: '3px 9px',
+                  borderRadius: '6px',
+                  background: 'rgba(168, 85, 247, 0.15)',
+                  border: '1px solid rgba(168, 85, 247, 0.4)',
+                  color: '#d8b4fe',
+                  cursor: 'pointer',
+                }}
+              >
+                <Lock size={11} /> Requires {ma.agentName} ({ma.code}) — Jump to Recruit
+              </button>
+            ))}
+
+            {showMissionTags &&
+              m.tags.map((tag) => (
+                <span
+                  key={tag}
+                  style={{
+                    fontSize: '10.5px',
+                    padding: '2px 7px',
+                    borderRadius: '5px',
+                    background: 'var(--bg-tertiary)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                    fontWeight: 600,
+                  }}
+                >
+                  {tag}
+                </span>
+              ))}
+
+            {!m.isPlayable && (
+              <span
+                style={{
+                  fontSize: '10.5px',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '5px',
+                  background: 'var(--bg-tertiary)',
+                  color: 'var(--text-muted)',
+                  border: '1px dashed var(--border-medium)',
+                }}
+              >
+                Cataloged Blueprint • Awaiting Admin Problem Link
               </span>
             )}
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            type="button"
-            disabled={isSectorLocked}
-            onClick={() => handleDeployMission(m)}
-            className={m.status === 'solved' ? 'btn-secondary' : 'btn-primary'}
-            style={{
-              padding: '7px 14px',
-              fontSize: '12.5px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              opacity: isSectorLocked ? 0.5 : 1,
-              cursor: isSectorLocked ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {isSectorLocked ? <Lock size={13} /> : <Play size={13} />}
-            {isSectorLocked ? 'Locked' : m.status === 'solved' ? 'Replay' : 'Deploy'}
-          </button>
+          {!m.isPlayable ? (
+            isAdmin ? (
+              <button
+                type="button"
+                onClick={() => setBindSlotId(m.id)}
+                className="btn-secondary"
+                style={{ padding: '7px 12px', fontSize: '12px' }}
+              >
+                Bind Problem Below
+              </button>
+            ) : (
+              <span style={{ fontSize: '11.5px', color: 'var(--text-dim)', fontWeight: 700, padding: '7px 12px' }}>
+                In Queue
+              </span>
+            )
+          ) : (
+            <button
+              type="button"
+              disabled={m.missionLocked}
+              onClick={() => handleDeployMission(m)}
+              className={m.status === 'solved' ? 'btn-secondary' : 'btn-primary'}
+              style={{
+                padding: '7px 14px',
+                fontSize: '12.5px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                opacity: m.missionLocked ? 0.5 : 1,
+                cursor: m.missionLocked ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {m.missionLocked ? <Lock size={13} /> : <Play size={13} />}
+              {m.missionLocked ? 'Locked' : m.status === 'solved' ? 'Replay' : 'Deploy'}
+            </button>
+          )}
 
           {isAdmin && (
             <button
               type="button"
               onClick={() => handleRemoveMission(m.sectorId, m.problemId || m.id)}
-              title="Detach mission from sector"
+              title="Detach operation from sector"
               style={{
                 background: 'transparent',
                 border: '1px solid var(--border-subtle)',
@@ -342,59 +538,52 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   };
 
   return (
-    <div style={{ maxWidth: '1340px', margin: '0 auto', padding: '24px 24px 56px' }}>
-      {/* Tactical Command HUD */}
+    <div style={{ maxWidth: '1420px', margin: '0 auto', padding: '22px 24px 56px' }}>
+      {/* Command HUD */}
       <div
         className="royale-card"
         style={{
-          padding: '20px 24px',
-          marginBottom: '20px',
+          padding: '18px 22px',
+          marginBottom: '18px',
           background:
             'radial-gradient(circle at top right, rgba(245, 158, 11, 0.14), transparent 55%), var(--bg-secondary)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '20px',
+          gap: '16px',
           flexWrap: 'wrap',
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '5px' }}>
             <Radar size={18} color="var(--accent-amber)" />
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 800,
-                letterSpacing: '0.1em',
-                color: 'var(--accent-amber)',
-                textTransform: 'uppercase',
-              }}
-            >
-              WARFARE CAMPAIGN • OPERATION ZERO-DAY
+            <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.1em', color: 'var(--accent-amber)' }}>
+              CODE ROYALE TACTICAL WARFARE // 45-NODE CAMPAIGN MATRIX
             </span>
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: 900, margin: 0, letterSpacing: '-0.02em' }}>
-            Tactical Theater Roadmap
+          <h1 style={{ fontSize: '23px', fontWeight: 900, margin: 0, letterSpacing: '-0.02em' }}>
+            Command Map: Agents, Alliances &amp; Arsenal
           </h1>
-          <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
-            Conquer interconnected DSA sectors from Bootcamp &amp; Number Theory through Graphs &amp; Omega Citadel.
+          <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+            Inspect Agent Case Files, recruit specialized Soldiers across 5 Tiers, and clear mid-campaign Arsenal drills to stay combat sharp.
           </p>
         </div>
 
         {summary && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {/* Rank & XP */}
             <div
               style={{
                 background: 'var(--bg-tertiary)',
                 border: '1px solid var(--border-medium)',
                 borderRadius: '10px',
-                padding: '10px 14px',
-                minWidth: '210px',
+                padding: '9px 14px',
+                minWidth: '205px',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--accent-gold)' }}>
-                  RANK: {summary.rankTitle}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <span style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                  {summary.rankTitle}
                 </span>
                 <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8' }}>
                   {summary.totalXp} XP
@@ -409,52 +598,83 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   }}
                 />
               </div>
-              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px' }}>
                 {summary.nextRankTitle
                   ? `${Math.max(0, (summary.nextRankXp ?? 0) - summary.totalXp)} XP to ${summary.nextRankTitle}`
-                  : 'Maximum Command Rank Reached'}
+                  : 'Supreme Command Rank Reached'}
               </div>
             </div>
 
+            {/* Conquered */}
             <div
               style={{
                 background: 'var(--bg-tertiary)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: '10px',
-                padding: '10px 14px',
+                padding: '9px 13px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
+                gap: '9px',
               }}
             >
-              <Trophy size={18} color="var(--verdict-ac)" />
+              <Trophy size={17} color="var(--verdict-ac)" />
               <div>
-                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>SECTORS</div>
-                <div style={{ fontSize: '15px', fontWeight: 800 }}>
+                <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>AGENTS</div>
+                <div style={{ fontSize: '14px', fontWeight: 800 }}>
                   {summary.conqueredSectors} / {summary.totalSectors}
                 </div>
               </div>
             </div>
 
+            {/* Cleared Ops */}
             <div
               style={{
                 background: 'var(--bg-tertiary)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: '10px',
-                padding: '10px 14px',
+                padding: '9px 13px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
+                gap: '9px',
               }}
             >
-              <Zap size={18} color="var(--accent-amber)" />
+              <Zap size={17} color="var(--accent-amber)" />
               <div>
-                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>OPERATIONS</div>
-                <div style={{ fontSize: '15px', fontWeight: 800 }}>
-                  {summary.solvedMissions} / {summary.totalMissions}
+                <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>CLEARED</div>
+                <div style={{ fontSize: '14px', fontWeight: 800 }}>
+                  {summary.solvedMissions} / {summary.totalPlayableMissions}
                 </div>
               </div>
             </div>
+
+            {/* Arsenal Quick Card */}
+            <button
+              type="button"
+              onClick={() => setSelectedSectorId('ARSENAL')}
+              style={{
+                background: selectedSectorId === 'ARSENAL' ? 'rgba(244, 63, 94, 0.22)' : 'rgba(244, 63, 94, 0.1)',
+                border: '1px solid rgba(244, 63, 94, 0.45)',
+                borderRadius: '10px',
+                padding: '9px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '9px',
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <Flame size={18} color="#f43f5e" />
+              <div>
+                <div style={{ fontSize: '10px', color: '#fda4af', fontWeight: 800 }}>
+                  ARSENAL LIVE-FIRE ({summary.arsenalSolved} CLEARED)
+                </div>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {summary.nextArsenalThreshold
+                    ? `Next Gate: ${summary.nextArsenalSectorCode} needs ${summary.nextArsenalThreshold}`
+                    : 'All Current Thresholds Met'}
+                </div>
+              </div>
+            </button>
           </div>
         )}
       </div>
@@ -462,7 +682,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
       {error && (
         <div
           style={{
-            marginBottom: '16px',
+            marginBottom: '14px',
             padding: '10px 14px',
             borderRadius: '8px',
             background: 'var(--verdict-wa-bg)',
@@ -476,36 +696,117 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
         </div>
       )}
 
-      {/* Interactive SVG Radar Theater Map */}
+      {/* Tier Filter, Search & Zoom Toolbar */}
+      <div
+        className="royale-card"
+        style={{
+          padding: '12px 16px',
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          {TIER_LABELS.map((t) => {
+            const active = tierFilter === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTierFilter(t.id)}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '7px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  border: '1px solid',
+                  borderColor: active ? t.color : 'var(--border-subtle)',
+                  background: active ? `${t.color}22` : 'var(--bg-tertiary)',
+                  color: active ? t.color : 'var(--text-secondary)',
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <Search size={13} color="var(--text-muted)" style={{ position: 'absolute', left: '9px' }} />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Agent or topic..."
+              style={{
+                padding: '5px 10px 5px 28px',
+                fontSize: '12px',
+                borderRadius: '7px',
+                width: '185px',
+              }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMapZoomPct((z) => Math.max(70, z - 15))}
+            className="btn-secondary"
+            style={{ padding: '5px 8px' }}
+            title="Zoom Out"
+          >
+            <ZoomOut size={14} />
+          </button>
+          <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)', minWidth: '38px', textAlign: 'center' }}>
+            {mapZoomPct}%
+          </span>
+          <button
+            type="button"
+            onClick={() => setMapZoomPct((z) => Math.min(145, z + 15))}
+            className="btn-secondary"
+            style={{ padding: '5px 8px' }}
+            title="Zoom In"
+          >
+            <ZoomIn size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* Broad Interactive 45-Node Military SVG Graph */}
       <div
         className="royale-card tactical-grid-bg"
         style={{
-          padding: '16px',
-          marginBottom: '22px',
+          padding: '14px',
+          marginBottom: '20px',
           position: 'relative',
           overflowX: 'auto',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
-          <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--text-secondary)', letterSpacing: '0.06em' }}>
-            CALLSIGN: {currentUser.username.toUpperCase()} • SELECT A SECTOR TO INSPECT &amp; DEPLOY
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-secondary)', letterSpacing: '0.06em' }}>
+            CALLSIGN: {currentUser.username.toUpperCase()} • CLICK ANY SOLDIER NODE TO OPEN INTEL &amp; MISSIONS
           </span>
           <div style={{ display: 'flex', gap: '12px', fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
             <span style={{ color: 'var(--verdict-ac)' }}>● Conquered</span>
             <span style={{ color: 'var(--accent-amber)' }}>● Active Front</span>
-            <span style={{ color: '#38bdf8' }}>● Skipped</span>
+            <span style={{ color: '#f43f5e' }}>● Arsenal Range</span>
+            <span style={{ color: '#06b6d4' }}>● Recon Catalog</span>
             <span style={{ color: 'var(--text-dim)' }}>● Locked</span>
           </div>
         </div>
 
-        <div style={{ minWidth: '860px', position: 'relative' }}>
+        <div style={{ width: `${Math.round((2520 * mapZoomPct) / 100)}px`, minWidth: '100%' }}>
           <svg
-            viewBox="0 0 1000 360"
+            viewBox="0 0 2560 1040"
             style={{ width: '100%', height: 'auto', display: 'block' }}
           >
             <defs>
-              <filter id="crGlow" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="4" result="blur" />
+              <filter id="wfGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
                   <feMergeNode in="SourceGraphic" />
@@ -513,17 +814,51 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               </filter>
             </defs>
 
+            {/* Standalone Arsenal Enclosure */}
+            <rect
+              x={30}
+              y={55}
+              width={180}
+              height={215}
+              rx={16}
+              fill="rgba(244, 63, 94, 0.06)"
+              stroke="rgba(244, 63, 94, 0.45)"
+              strokeDasharray="6 4"
+              strokeWidth={1.5}
+            />
+            <text x={120} y={78} textAnchor="middle" fill="#fda4af" fontSize="10" fontWeight="900" letterSpacing="1.2">
+              STANDALONE RANGE
+            </text>
+
+            {/* Command Checkpoint Vertical Lines */}
+            {[
+              { x: 1640, label: 'CHECKPOINT 1 • N01–N19 CORE' },
+              { x: 1990, label: 'CHECKPOINT 2 • N20–N25 SPEC OPS' },
+              { x: 2170, label: 'CHECKPOINT 3 • N26–N36 STRATEGIC' },
+            ].map((cp) => (
+              <g key={cp.label}>
+                <line x1={cp.x} y1={25} x2={cp.x} y2={1015} stroke="rgba(148, 163, 184, 0.22)" strokeDasharray="8 6" strokeWidth={1.5} />
+                <text x={cp.x - 8} y={1028} textAnchor="end" fill="#94a3b8" fontSize="10" fontWeight="800">
+                  {cp.label}
+                </text>
+              </g>
+            ))}
+
             {/* Prerequisite Supply Lines */}
             {sectors.map((sector) =>
               sector.prerequisites.map((preId) => {
                 const pre = sectorMap.get(preId);
                 if (!pre) return null;
-                const x1 = pre.mapX * 10;
-                const y1 = pre.mapY * 3.5;
-                const x2 = sector.mapX * 10;
-                const y2 = sector.mapY * 3.5;
+                const x1 = pre.mapX;
+                const y1 = pre.mapY;
+                const x2 = sector.mapX;
+                const y2 = sector.mapY;
                 const cx = (x1 + x2) / 2;
                 const d = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
+
+                const touchesFocus = focusSectorId === sector.id || focusSectorId === pre.id;
+                const dimmedByFilter =
+                  highlightedIds && !highlightedIds.has(sector.id) && !highlightedIds.has(pre.id);
 
                 const isPathActive = sector.status !== 'locked';
                 const isPathCleared =
@@ -536,36 +871,41 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                     d={d}
                     fill="none"
                     stroke={
-                      isPathCleared
-                        ? '#10b981'
-                        : isPathActive
-                          ? sector.themeColor
-                          : '#334155'
+                      touchesFocus
+                        ? '#fbbf24'
+                        : isPathCleared
+                          ? '#10b981'
+                          : isPathActive
+                            ? sector.themeColor
+                            : '#334155'
                     }
-                    strokeWidth={isPathActive ? 3 : 2}
-                    strokeDasharray={isPathActive ? undefined : '6 6'}
-                    opacity={isPathActive ? 0.85 : 0.45}
+                    strokeWidth={touchesFocus ? 3.5 : isPathActive ? 2.4 : 1.5}
+                    strokeDasharray={isPathActive || touchesFocus ? undefined : '5 5'}
+                    opacity={dimmedByFilter ? 0.12 : touchesFocus ? 0.95 : isPathActive ? 0.72 : 0.35}
                   />
                 );
               })
             )}
 
-            {/* Sector Nodes */}
+            {/* Soldier Agent Nodes (Clean: NO Mandatory/Skippable Labels on Icons!) */}
             {sectors.map((sector) => {
-              const cx = sector.mapX * 10;
-              const cy = sector.mapY * 3.5;
+              const cx = sector.mapX;
+              const cy = sector.mapY;
               const isSelected = selectedSector?.id === sector.id;
               const isLocked = sector.status === 'locked';
               const isConquered = sector.status === 'conquered';
               const isSkipped = sector.status === 'skipped';
+              const dimmed = highlightedIds ? !highlightedIds.has(sector.id) : false;
 
-              const nodeFill = isConquered
-                ? 'rgba(16, 185, 129, 0.22)'
-                : isSkipped
-                  ? 'rgba(56, 189, 248, 0.2)'
-                  : isLocked
-                    ? 'rgba(15, 23, 42, 0.92)'
-                    : 'rgba(30, 41, 59, 0.95)';
+              const nodeFill = sector.isStandalone
+                ? 'rgba(244, 63, 94, 0.2)'
+                : isConquered
+                  ? 'rgba(16, 185, 129, 0.22)'
+                  : isSkipped
+                    ? 'rgba(56, 189, 248, 0.2)'
+                    : isLocked
+                      ? 'rgba(15, 23, 42, 0.94)'
+                      : 'rgba(30, 41, 59, 0.96)';
 
               const ringStroke = isSelected
                 ? '#fbbf24'
@@ -574,32 +914,37 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   : isSkipped
                     ? '#38bdf8'
                     : isLocked
-                      ? '#475569'
+                      ? sector.arsenalLocked
+                        ? '#f43f5e'
+                        : '#475569'
                       : sector.themeColor;
 
               return (
                 <g
                   key={sector.id}
                   style={{ cursor: 'pointer' }}
+                  opacity={dimmed ? 0.22 : 1}
+                  onMouseEnter={() => setHoveredSectorId(sector.id)}
+                  onMouseLeave={() => setHoveredSectorId(null)}
                   onClick={() => setSelectedSectorId(sector.id)}
                 >
                   {isSelected && (
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={34}
+                      r={35}
                       fill="none"
                       stroke="#fbbf24"
-                      strokeWidth={2}
-                      opacity={0.75}
-                      filter="url(#crGlow)"
+                      strokeWidth={2.5}
+                      opacity={0.8}
+                      filter="url(#wfGlow)"
                     />
                   )}
 
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={25}
+                    r={26}
                     fill={nodeFill}
                     stroke={ringStroke}
                     strokeWidth={isSelected ? 3.5 : 2.5}
@@ -607,13 +952,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
 
                   <text
                     x={cx}
-                    y={cy - 2}
+                    y={cy - 3}
                     textAnchor="middle"
                     fill={isLocked ? '#94a3b8' : '#f8fafc'}
                     fontSize="11"
-                    fontWeight="800"
+                    fontWeight="900"
                   >
-                    {`S${sector.orderIndex}`}
+                    {sector.isStandalone ? 'ARS' : sector.code}
                   </text>
 
                   <text
@@ -625,45 +970,29 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                     fontWeight="700"
                   >
                     {isSkipped
-                      ? 'SKIP'
-                      : sector.missions.length > 0
-                        ? `${sector.mainSolved}/${sector.mainTotal || sector.missions.length}`
-                        : 'RECON'}
+                      ? 'BYPASS'
+                      : sector.playableMainTotal > 0
+                        ? `${sector.playableMainSolved}/${sector.playableMainTotal}`
+                        : sector.isStandalone
+                          ? `${sector.missions.filter((m) => m.status === 'solved').length}/${sector.missions.length}`
+                          : 'INTEL'}
                   </text>
 
+                  {/* Agent Name Label */}
                   <text
                     x={cx}
-                    y={cy + 40}
+                    y={cy + 41}
                     textAnchor="middle"
-                    fill={isSelected ? '#fbbf24' : '#e2e8f0'}
+                    fill={isSelected ? '#fbbf24' : isLocked ? '#94a3b8' : '#f1f5f9'}
                     fontSize="10.5"
                     fontWeight="800"
                   >
-                    {sector.codename.replace('OP: ', '')}
+                    {sector.agentName}
                   </text>
 
-                  {sector.isMandatory && (
-                    <text
-                      x={cx}
-                      y={cy - 32}
-                      textAnchor="middle"
-                      fill="#f59e0b"
-                      fontSize="9"
-                      fontWeight="800"
-                    >
-                      MANDATORY
-                    </text>
-                  )}
-                  {sector.isSkippable && (
-                    <text
-                      x={cx}
-                      y={cy - 32}
-                      textAnchor="middle"
-                      fill="#38bdf8"
-                      fontSize="9"
-                      fontWeight="800"
-                    >
-                      SKIPPABLE
+                  {sector.arsenalLocked && (
+                    <text x={cx} y={cy - 32} textAnchor="middle" fill="#fda4af" fontSize="9" fontWeight="800">
+                      ARSENAL LOCK ({sector.arsenalRequiredCount})
                     </text>
                   )}
                 </g>
@@ -672,9 +1001,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
           </svg>
         </div>
 
-        {/* Quick Sector Strip */}
-        <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
-          {sectors.map((s) => {
+        {/* Filtered Sector Pill Strip */}
+        <div style={{ display: 'flex', gap: '6px', marginTop: '12px', flexWrap: 'wrap', maxHeight: '110px', overflowY: 'auto' }}>
+          {filteredSectorStrip.map((s) => {
             const active = selectedSector?.id === s.id;
             return (
               <button
@@ -682,25 +1011,25 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 type="button"
                 onClick={() => setSelectedSectorId(s.id)}
                 style={{
-                  padding: '6px 11px',
-                  borderRadius: '8px',
-                  fontSize: '11.5px',
+                  padding: '5px 10px',
+                  borderRadius: '7px',
+                  fontSize: '11px',
                   fontWeight: 700,
                   cursor: 'pointer',
                   border: '1px solid',
-                  borderColor: active ? 'var(--accent-amber)' : 'var(--border-subtle)',
-                  background: active ? 'var(--accent-amber-bg)' : 'var(--bg-tertiary)',
-                  color: active ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                  borderColor: active ? s.themeColor : 'var(--border-subtle)',
+                  background: active ? `${s.themeColor}22` : 'var(--bg-tertiary)',
+                  color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
                 }}
               >
-                {s.code}: {s.codename.replace('OP: ', '')}
+                {s.code} • {s.agentName}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Selected Sector Briefing + Missions */}
+      {/* Selected Agent / Sector Briefing & Operations */}
       {selectedSector && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           <div
@@ -711,13 +1040,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
-              <div style={{ flex: '1 1 520px' }}>
+              <div style={{ flex: '1 1 560px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 800, color: selectedSector.themeColor, letterSpacing: '0.08em' }}>
-                    {selectedSector.code} • {selectedSector.codename}
+                  <span style={{ fontSize: '11.5px', fontWeight: 900, color: selectedSector.themeColor, letterSpacing: '0.08em' }}>
+                    {selectedSector.code} • {selectedSector.agentName.toUpperCase()} ({selectedSector.agentRank})
                   </span>
                   {(() => {
-                    const meta = statusBadgeMeta(selectedSector.status);
+                    const meta = statusBadgeMeta(selectedSector);
                     return (
                       <span
                         style={{
@@ -734,25 +1063,8 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                       </span>
                     );
                   })()}
-                  {selectedSector.isMandatory && (
-                    <span
-                      style={{
-                        fontSize: '10.5px',
-                        fontWeight: 800,
-                        padding: '2px 8px',
-                        borderRadius: '999px',
-                        background: 'rgba(245, 158, 11, 0.15)',
-                        color: 'var(--accent-amber)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                      }}
-                    >
-                      <ShieldAlert size={11} /> Mandatory Sector
-                    </span>
-                  )}
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>
-                    Reward Badge: {selectedSector.badgeTitle}
+                    Commendation: {selectedSector.badgeTitle}
                   </span>
                 </div>
 
@@ -763,37 +1075,67 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   {selectedSector.storyBrief}
                 </p>
 
-                {/* Interconnected Concept Chain */}
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', marginBottom: '6px', textTransform: 'uppercase' }}>
-                    Connected Concept Chain
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    {selectedSector.topics.map((topic, idx) => (
-                      <React.Fragment key={topic}>
-                        <span
-                          style={{
-                            fontSize: '11.5px',
-                            fontWeight: 700,
-                            padding: '4px 10px',
-                            borderRadius: '6px',
-                            background: 'var(--bg-tertiary)',
-                            border: '1px solid var(--border-subtle)',
-                            color: 'var(--text-primary)',
-                          }}
-                        >
-                          {topic}
-                        </span>
-                        {idx < selectedSector.topics.length - 1 && (
-                          <span style={{ color: 'var(--text-dim)', fontWeight: 800 }}>→</span>
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setCaseFileSector(selectedSector)}
+                    className="btn-primary"
+                    style={{
+                      padding: '8px 15px',
+                      fontSize: '12.5px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '7px',
+                    }}
+                  >
+                    <FolderKanban size={15} /> Open Agent Case File Dossier
+                  </button>
+
+                  {!selectedSector.isStandalone && (
+                    <button
+                      type="button"
+                      onClick={() => setShowMissionTags((v) => !v)}
+                      className="btn-secondary"
+                      style={{
+                        padding: '8px 13px',
+                        fontSize: '12px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      {showMissionTags ? <EyeOff size={14} /> : <Eye size={14} />}
+                      {showMissionTags ? 'Hide Mission Concept Tags' : 'Show Optional Concept Tags'}
+                    </button>
+                  )}
+                </div>
+
+                {/* Connected Concept Chain */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  {selectedSector.topics.map((topic, idx) => (
+                    <React.Fragment key={topic}>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          padding: '3px 9px',
+                          borderRadius: '6px',
+                          background: 'var(--bg-tertiary)',
+                          border: '1px solid var(--border-subtle)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        {topic}
+                      </span>
+                      {idx < selectedSector.topics.length - 1 && (
+                        <span style={{ color: 'var(--text-dim)', fontWeight: 800 }}>→</span>
+                      )}
+                    </React.Fragment>
+                  ))}
                 </div>
               </div>
 
-              {/* Veteran Bypass Control for Bootcamp */}
+              {/* Veteran Bypass Box inside N00 drawer */}
               {selectedSector.isSkippable && selectedSector.status !== 'conquered' && (
                 <div
                   style={{
@@ -805,12 +1147,12 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   }}
                 >
                   <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={13} /> Already Know the Basics?
+                    <Sparkles size={13} /> Veteran Bypass Protocol
                   </div>
                   <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 10px', lineHeight: 1.5 }}>
                     {selectedSector.isSkipped
-                      ? 'Veteran Bypass is active. Sector 1 (Number Theory) is unlocked — you can still replay Bootcamp drills anytime.'
-                      : 'Skip fundamentals to unlock mandatory Sector 1 (Number Theory) immediately.'}
+                      ? 'Bypass engaged—Tier 1 Foundations are unlocked while Bootcamp drills stay open for warmup.'
+                      : 'Already comfortable with syntax, I/O, and loops? Engage bypass to deploy directly to N01 Agent Prime.'}
                   </p>
                   <button
                     type="button"
@@ -820,23 +1162,56 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                     style={{ width: '100%', padding: '8px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                   >
                     {selectedSector.isSkipped ? <RotateCcw size={13} /> : <FastForward size={13} />}
-                    {togglingSkip
-                      ? 'Updating...'
-                      : selectedSector.isSkipped
-                        ? 'Resume Bootcamp Drills'
-                        : 'Veteran Bypass: Skip Bootcamp'}
+                    {togglingSkip ? 'Updating...' : selectedSector.isSkipped ? 'Resume Bootcamp' : 'Bypass to Tier 1'}
                   </button>
                 </div>
               )}
             </div>
 
-            {selectedSector.status === 'locked' && (
+            {/* Mandatory Mid-Campaign Arsenal Gate Alert */}
+            {selectedSector.arsenalLocked && (
               <div
                 style={{
                   marginTop: '14px',
+                  padding: '13px 16px',
+                  borderRadius: '10px',
+                  background: 'rgba(244, 63, 94, 0.1)',
+                  border: '1px solid rgba(244, 63, 94, 0.42)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '14px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ flex: '1 1 420px' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 900, color: '#fda4af', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                    <Flame size={15} /> COMMAND DIRECTIVE — RANDOM ARSENAL CHECKPOINT REQUIRED
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    Random problems must also be fought in the middle of conquering a topic so you stay sharp without knowing which algorithm applies.{' '}
+                    Clear <strong style={{ color: '#fff' }}>{selectedSector.arsenalMissing}</strong> more Arsenal live-fire op(s) ({selectedSector.userArsenalSolved}/{selectedSector.arsenalRequiredCount} cleared).
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSectorId('ARSENAL')}
+                  className="btn-primary"
+                  style={{ background: '#e11d48', padding: '8px 15px', fontSize: '12.5px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Flame size={14} /> Deploy to Arsenal Range
+                </button>
+              </div>
+            )}
+
+            {/* Prerequisite Lock Notice */}
+            {(selectedSector.lockReason === 'prerequisites' || selectedSector.lockReason === 'both') && (
+              <div
+                style={{
+                  marginTop: '12px',
                   padding: '10px 14px',
                   borderRadius: '8px',
-                  background: 'rgba(239, 68, 68, 0.1)',
+                  background: 'rgba(239, 68, 68, 0.09)',
                   border: '1px solid rgba(239, 68, 68, 0.3)',
                   color: '#fca5a5',
                   fontSize: '12.5px',
@@ -844,30 +1219,73 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
+                  flexWrap: 'wrap',
                 }}
               >
-                <Lock size={14} />
-                Sector locked. Conquer (or bypass if allowed) prerequisites:{' '}
-                {selectedSector.prerequisites
-                  .map((preId) => sectorMap.get(preId)?.title || preId)
-                  .join(' & ')}
+                <ShieldAlert size={14} />
+                Prerequisite Divisions Required:{' '}
+                {selectedSector.prerequisites.map((preId) => {
+                  const pSec = sectorMap.get(preId);
+                  return (
+                    <button
+                      key={preId}
+                      type="button"
+                      onClick={() => setSelectedSectorId(preId)}
+                      style={{
+                        background: 'rgba(255,255,255,0.08)',
+                        border: '1px solid rgba(255,255,255,0.18)',
+                        color: '#fff',
+                        borderRadius: '6px',
+                        padding: '2px 8px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {pSec ? `${pSec.code} ${pSec.agentName}` : preId}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
 
-          {/* Primary Ops + Boss */}
+          {/* Standalone ARSENAL Filter Bar */}
+          {selectedSector.isStandalone && (
+            <div className="royale-card" style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                <strong style={{ color: '#fda4af' }}>Anti-Farm Reduced XP Protocol:</strong> Arsenal drills grant 20–55 XP across all Battle Tiers so XP stays balanced while keeping your reflexes unpredictable.
+              </div>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {['ALL', 'RECRUIT', 'VANGUARD', 'ELITE', 'WARLORD', 'APEX', 'MYTHIC'].map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setArsenalTierFilter(t)}
+                    className={arsenalTierFilter === t ? 'btn-primary' : 'btn-secondary'}
+                    style={{ padding: '4px 10px', fontSize: '11px' }}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Primary Ops */}
           <div>
-            <h3 style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Primary Operations &amp; Boss Raid ({primaryMissions.filter((m) => m.status === 'solved').length}/{primaryMissions.length})
+            <h3 style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              {selectedSector.isStandalone
+                ? `Competitive Live-Fire Operations (${primaryOps.filter((m) => m.status === 'solved').length}/${primaryOps.length})`
+                : `Primary Operations (${primaryOps.filter((m) => m.status === 'solved').length}/${primaryOps.length})`}
             </h3>
-            {primaryMissions.length === 0 ? (
-              <div className="royale-card" style={{ padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                Recon theater open — Command has not deployed operations to this sector yet.
-                {isAdmin ? ' Use the Command Deployment form below to attach problems to this theater.' : ''}
+            {primaryOps.length === 0 ? (
+              <div className="royale-card" style={{ padding: '20px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                No operations matching the current filter.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {primaryMissions.map((m) => renderMissionCard(m, selectedSector.status === 'locked'))}
+                {primaryOps.map((m) => renderMissionCard(m))}
               </div>
             )}
           </div>
@@ -875,16 +1293,40 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
           {/* Side Quests */}
           {sideQuests.length > 0 && (
             <div>
-              <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#c084fc', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Bonus Side Quests ({sideQuests.filter((m) => m.status === 'solved').length}/{sideQuests.length})
+              <h3 style={{ fontSize: '13.5px', fontWeight: 800, color: '#c084fc', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Bonus Side Operations ({sideQuests.filter((m) => m.status === 'solved').length}/{sideQuests.length})
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {sideQuests.map((m) => renderMissionCard(m, selectedSector.status === 'locked'))}
+                {sideQuests.map((m) => renderMissionCard(m))}
               </div>
             </div>
           )}
 
-          {/* Admin Problem Deployment Form */}
+          {/* Joint Cross-Agent Operations */}
+          {jointOps.length > 0 && (
+            <div>
+              <h3 style={{ fontSize: '13.5px', fontWeight: 800, color: '#a855f7', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <Link2 size={14} /> Cross-Agent Joint Operations ({jointOps.filter((m) => m.status === 'solved').length}/{jointOps.length})
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {jointOps.map((m) => renderMissionCard(m))}
+              </div>
+            </div>
+          )}
+
+          {/* Boss / Final Operation */}
+          {bossOps.length > 0 && (
+            <div>
+              <h3 style={{ fontSize: '13.5px', fontWeight: 800, color: '#f87171', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <Skull size={14} /> Classified Final Sector Boss
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {bossOps.map((m) => renderMissionCard(m))}
+              </div>
+            </div>
+          )}
+
+          {/* Admin Problem Deployment / Slot Binding */}
           {isAdmin && (
             <form
               onSubmit={handleAttachMission}
@@ -895,17 +1337,33 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 borderColor: 'var(--border-medium)',
               }}
             >
-              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-amber)', marginBottom: '10px', textTransform: 'uppercase' }}>
-                Command Deployment • Attach Problem to {selectedSector.code}
+              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-amber)', marginBottom: '10px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Shield size={14} /> Command HQ • {selectedSector.isStandalone ? 'Deploy Competitive Problem to Arsenal' : `Attach or Bind Problem to ${selectedSector.code} (${selectedSector.agentName})`}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '10px' }}>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '10px', marginBottom: '10px' }}>
+                {unlinkedSlotsInSelectedSector.length > 0 && (
+                  <select
+                    value={bindSlotId}
+                    onChange={(e) => setBindSlotId(e.target.value)}
+                    style={{ fontSize: '12px', padding: '7px 10px' }}
+                  >
+                    <option value="">Create NEW mission (or select slot to bind)...</option>
+                    {unlinkedSlotsInSelectedSector.map((slot) => (
+                      <option key={slot.id} value={slot.id}>
+                        Bind Slot: {slot.problemTitle}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
                 <select
                   value={attachProblemId}
                   onChange={(e) => setAttachProblemId(e.target.value)}
                   required
-                  style={{ fontSize: '12.5px', padding: '7px 10px' }}
+                  style={{ fontSize: '12px', padding: '7px 10px' }}
                 >
-                  <option value="">Select problem from arsenal...</option>
+                  <option value="">Select platform problem...</option>
                   {availableProblemsToAttach.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.title} ({p.problemRating ?? 1000})
@@ -913,57 +1371,70 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   ))}
                 </select>
 
-                <select
-                  value={attachType}
-                  onChange={(e) => setAttachType(e.target.value as CampaignMissionType)}
-                  style={{ fontSize: '12.5px', padding: '7px 10px' }}
-                >
-                  <option value="main">Main Operation</option>
-                  <option value="side_quest">Side Quest</option>
-                  <option value="boss">Sector Boss</option>
-                </select>
+                {!bindSlotId && (
+                  <>
+                    <select
+                      value={attachType}
+                      onChange={(e) => setAttachType(e.target.value as CampaignMissionType)}
+                      style={{ fontSize: '12px', padding: '7px 10px' }}
+                    >
+                      <option value="main">Main Operation</option>
+                      <option value="side_quest">Side Quest</option>
+                      <option value="boss">Classified Boss</option>
+                    </select>
 
-                <input
-                  type="text"
-                  value={attachCodename}
-                  onChange={(e) => setAttachCodename(e.target.value)}
-                  placeholder="Mission codename (optional)"
-                  style={{ fontSize: '12.5px', padding: '7px 10px' }}
-                />
+                    <input
+                      type="text"
+                      value={attachCodename}
+                      onChange={(e) => setAttachCodename(e.target.value)}
+                      placeholder="Mission codename (optional)"
+                      style={{ fontSize: '12px', padding: '7px 10px' }}
+                    />
 
-                <input
-                  type="number"
-                  min={25}
-                  max={2000}
-                  step={25}
-                  value={attachXp}
-                  onChange={(e) => setAttachXp(Number(e.target.value))}
-                  placeholder="XP Reward"
-                  style={{ fontSize: '12.5px', padding: '7px 10px' }}
-                />
+                    <input
+                      type="number"
+                      min={20}
+                      max={selectedSector.isStandalone ? 55 : 2000}
+                      step={5}
+                      value={selectedSector.isStandalone ? Math.min(55, attachXp) : attachXp}
+                      onChange={(e) => setAttachXp(Number(e.target.value))}
+                      placeholder="XP Reward"
+                      style={{ fontSize: '12px', padding: '7px 10px' }}
+                    />
+                  </>
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <input
-                  type="text"
-                  value={attachStoryHook}
-                  onChange={(e) => setAttachStoryHook(e.target.value)}
-                  placeholder="Story briefing line (optional)"
-                  style={{ flex: 1, minWidth: '220px', fontSize: '12.5px', padding: '7px 10px' }}
-                />
+                {!bindSlotId && (
+                  <input
+                    type="text"
+                    value={attachStoryHook}
+                    onChange={(e) => setAttachStoryHook(e.target.value)}
+                    placeholder="Anti-spoiler briefing line (optional)"
+                    style={{ flex: 1, minWidth: '220px', fontSize: '12px', padding: '7px 10px' }}
+                  />
+                )}
                 <button
                   type="submit"
                   disabled={attaching || !attachProblemId}
                   className="btn-primary"
-                  style={{ padding: '7px 14px', fontSize: '12.5px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  style={{ padding: '7px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
-                  <Plus size={14} /> {attaching ? 'Deploying...' : 'Deploy Mission'}
+                  <Plus size={14} /> {attaching ? 'Deploying...' : bindSlotId ? 'Bind to Blueprint Slot' : 'Deploy Problem'}
                 </button>
               </div>
             </form>
           )}
         </div>
       )}
+
+      {/* Agent Case File Dossier Modal */}
+      <AgentCaseFileModal
+        sector={caseFileSector}
+        onClose={() => setCaseFileSector(null)}
+        onJumpToSector={(id) => setSelectedSectorId(id)}
+      />
     </div>
   );
 };
