@@ -1,5 +1,10 @@
 import { getDb } from './db.ts';
-import { seedExpandedWarfareCampaign, seedWarfareCampaign, syncWarfareCaseFiles } from './campaignSeed.ts';
+import {
+  seedExpandedWarfareCampaign,
+  seedWarfareCampaign,
+  syncWarfareCaseFiles,
+  syncWarfareMapLayout,
+} from './campaignSeed.ts';
 import { FunctionSignature, ProblemType } from './types.ts';
 import { hashPassword } from './utils/auth.ts';
 
@@ -967,4 +972,5 @@ export function seedDatabaseIfEmpty(): void {
   seedWarfareCampaign();
   seedExpandedWarfareCampaign();
   syncWarfareCaseFiles();
+  syncWarfareMapLayout();
 }

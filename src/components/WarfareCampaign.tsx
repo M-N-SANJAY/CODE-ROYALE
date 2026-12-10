@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Compass,
@@ -69,6 +69,10 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   const [caseFileSector, setCaseFileSector] = useState<CampaignSector | null>(null);
   const [pendingDeployMission, setPendingDeployMission] = useState<CampaignMission | null>(null);
   const [togglingSkip, setTogglingSkip] = useState(false);
+  const [isPanning, setIsPanning] = useState(false);
+  const mapViewportRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
+  const suppressNodeClickRef = useRef(false);
 
   const BRIEFED_KEY = `code_royale_briefed_sectors_${currentUser.id}`;
   const [briefedSectors, setBriefedSectors] = useState<Set<string>>(() => {
@@ -130,7 +134,65 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
 
   useEffect(() => {
     loadCampaign();
-  }, [loadCampaign]);
+  }, [loadCampaign, currentUser.id, currentUser.role]);
+
+  const scrollToSector = useCallback(
+    (sector: CampaignSector | undefined | null) => {
+      const container = mapViewportRef.current;
+      if (!container || !sector) return;
+      const svgWidth = Math.max(container.clientWidth, Math.round((2820 * mapZoomPct) / 100));
+      const targetX = (sector.mapX / 2860) * svgWidth;
+      const left = Math.max(0, Math.min(svgWidth - container.clientWidth, targetX - container.clientWidth / 2));
+      container.scrollTo({ left, behavior: 'smooth' });
+    },
+    [mapZoomPct]
+  );
+
+  const selectAndCenterSector = useCallback(
+    (sectorId: string) => {
+      setSelectedSectorId(sectorId);
+      const sec = campaign?.sectors.find((s) => s.id === sectorId);
+      if (sec) {
+        scrollToSector(sec);
+      }
+    },
+    [campaign, scrollToSector]
+  );
+
+  const handleMapMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !mapViewportRef.current) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      scrollLeft: mapViewportRef.current.scrollLeft,
+      moved: false,
+    };
+    suppressNodeClickRef.current = false;
+  };
+
+  const handleMapMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    if (!st.active || !mapViewportRef.current) return;
+    const dx = e.clientX - st.startX;
+    if (!st.moved && Math.abs(dx) > 5) {
+      st.moved = true;
+      suppressNodeClickRef.current = true;
+      setIsPanning(true);
+    }
+    if (st.moved) {
+      mapViewportRef.current.scrollLeft = st.scrollLeft - dx;
+    }
+  };
+
+  const handleMapMouseEnd = () => {
+    dragStateRef.current.active = false;
+    setIsPanning(false);
+    if (suppressNodeClickRef.current) {
+      window.setTimeout(() => {
+        suppressNodeClickRef.current = false;
+      }, 60);
+    }
+  };
 
   const sectors = campaign?.sectors || [];
   const summary = campaign?.summary;
@@ -211,7 +273,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
 
   const handleDeployMission = async (mission: CampaignMission) => {
     if (!mission.problemId || mission.isRedacted || mission.missionLocked) return;
-    if (!briefedSectors.has(mission.sectorId)) {
+    if (!(mission.isBossHiddenForPlayers && isAdmin) && !briefedSectors.has(mission.sectorId)) {
       const sec = sectorMap.get(mission.sectorId) || null;
       if (sec) {
         setPendingDeployMission(mission);
@@ -423,8 +485,24 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
             </span>
 
             {isBoss && (
-              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 7px', borderRadius: '999px', background: 'rgba(239, 68, 68, 0.16)', color: '#f87171' }}>
-                BOSS DECRYPTED
+              <span
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  padding: '2px 7px',
+                  borderRadius: '999px',
+                  background: m.isBossHiddenForPlayers && isAdmin
+                    ? 'rgba(245, 158, 11, 0.16)'
+                    : 'rgba(239, 68, 68, 0.16)',
+                  border: m.isBossHiddenForPlayers && isAdmin
+                    ? '1px solid rgba(245, 158, 11, 0.38)'
+                    : '1px solid rgba(239, 68, 68, 0.35)',
+                  color: m.isBossHiddenForPlayers && isAdmin ? '#fbbf24' : '#f87171',
+                }}
+              >
+                {m.isBossHiddenForPlayers && isAdmin
+                  ? 'ADMIN/OWNER PREVIEW • REDACTED FOR PLAYERS'
+                  : 'BOSS DECRYPTED'}
               </span>
             )}
 
@@ -552,8 +630,20 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 cursor: m.missionLocked ? 'not-allowed' : 'pointer',
               }}
             >
-              {m.missionLocked ? <Lock size={13} /> : <Play size={13} />}
-              {m.missionLocked ? 'Locked' : m.status === 'solved' ? 'Replay' : 'Deploy'}
+              {m.missionLocked ? (
+                <Lock size={13} />
+              ) : isBoss && m.isBossHiddenForPlayers && isAdmin && m.status !== 'solved' ? (
+                <Eye size={13} />
+              ) : (
+                <Play size={13} />
+              )}
+              {m.missionLocked
+                ? 'Locked'
+                : m.status === 'solved'
+                  ? 'Replay'
+                  : isBoss && m.isBossHiddenForPlayers && isAdmin
+                    ? 'Inspect Boss'
+                    : 'Deploy'}
             </button>
           )}
 
@@ -627,7 +717,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 <span style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--accent-gold)' }}>
                   {summary.rankTitle}
                 </span>
-                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8' }}>
+                <span className="cr-tabular" style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8' }}>
                   {summary.totalXp} XP
                 </span>
               </div>
@@ -663,7 +753,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               <Trophy size={17} color="var(--verdict-ac)" />
               <div>
                 <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>AGENTS</div>
-                <div style={{ fontSize: '14px', fontWeight: 800 }}>
+                <div className="cr-tabular" style={{ fontSize: '14px', fontWeight: 800 }}>
                   {summary.conqueredSectors} / {summary.totalSectors}
                 </div>
               </div>
@@ -684,7 +774,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               <Zap size={17} color="var(--accent-amber)" />
               <div>
                 <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>CLEARED</div>
-                <div style={{ fontSize: '14px', fontWeight: 800 }}>
+                <div className="cr-tabular" style={{ fontSize: '14px', fontWeight: 800 }}>
                   {summary.solvedMissions} / {summary.totalPlayableMissions}
                 </div>
               </div>
@@ -693,7 +783,8 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
             {/* Arsenal Quick Card */}
             <button
               type="button"
-              onClick={() => setSelectedSectorId('ARSENAL')}
+              className="cr-card-interactive"
+              onClick={() => selectAndCenterSector('ARSENAL')}
               style={{
                 background: selectedSectorId === 'ARSENAL' ? 'rgba(244, 63, 94, 0.22)' : 'rgba(244, 63, 94, 0.1)',
                 border: '1px solid rgba(244, 63, 94, 0.45)',
@@ -759,6 +850,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               <button
                 key={t.id}
                 type="button"
+                className="cr-pill"
                 onClick={() => setTierFilter(t.id)}
                 style={{
                   padding: '5px 10px',
@@ -804,7 +896,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
           >
             <ZoomOut size={14} />
           </button>
-          <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)', minWidth: '38px', textAlign: 'center' }}>
+          <span className="cr-tabular" style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)', minWidth: '38px', textAlign: 'center' }}>
             {mapZoomPct}%
           </span>
           <button
@@ -816,22 +908,39 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
           >
             <ZoomIn size={14} />
           </button>
+          <button
+            type="button"
+            onClick={() => setMapZoomPct(100)}
+            className="btn-secondary"
+            style={{ padding: '5px 8px', fontSize: '11px' }}
+            title="Reset Zoom (100%)"
+          >
+            <RotateCcw size={13} />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSector(selectedSector)}
+            className="btn-secondary"
+            style={{ padding: '5px 9px', fontSize: '11px' }}
+            title="Center view on selected agent node"
+          >
+            <Crosshair size={13} color="var(--accent-amber)" /> Center
+          </button>
         </div>
       </div>
 
       {/* Broad Interactive 45-Node Military SVG Graph */}
       <div
-        className="royale-card tactical-grid-bg"
+        className="royale-card"
         style={{
           padding: '14px',
           marginBottom: '20px',
           position: 'relative',
-          overflowX: 'auto',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
           <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-secondary)', letterSpacing: '0.06em' }}>
-            CALLSIGN: {currentUser.username.toUpperCase()} • CLICK ANY SOLDIER NODE TO OPEN INTEL &amp; MISSIONS
+            CALLSIGN: {currentUser.username.toUpperCase()} • DRAG MAP TO PAN OR CLICK ANY SOLDIER NODE
           </span>
           <div style={{ display: 'flex', gap: '12px', fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
             <span style={{ color: 'var(--verdict-ac)' }}>● Conquered</span>
@@ -842,52 +951,113 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
           </div>
         </div>
 
-        <div style={{ width: `${Math.round((2520 * mapZoomPct) / 100)}px`, minWidth: '100%' }}>
+        <div
+          ref={mapViewportRef}
+          onMouseDown={handleMapMouseDown}
+          onMouseMove={handleMapMouseMove}
+          onMouseUp={handleMapMouseEnd}
+          onMouseLeave={handleMapMouseEnd}
+          className="tactical-grid-bg"
+          style={{
+            overflowX: 'auto',
+            borderRadius: '10px',
+            border: '1px solid rgba(148, 163, 184, 0.16)',
+            background: 'radial-gradient(ellipse at 50% 0%, rgba(30, 41, 59, 0.92), #090d16 78%)',
+            cursor: isPanning ? 'grabbing' : 'grab',
+            userSelect: 'none',
+          }}
+        >
+        <div style={{ width: `${Math.round((2820 * mapZoomPct) / 100)}px`, minWidth: '100%' }}>
           <svg
-            viewBox="0 0 2560 1040"
+            viewBox="0 0 2860 1120"
             style={{ width: '100%', height: 'auto', display: 'block' }}
           >
-            <defs>
-              <filter id="wfGlow" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
+            {/* Theater Tier Zone Bands & Top Header Pills */}
+            {[
+              { x: 230, w: 1425, fill: 'rgba(245, 158, 11, 0.03)', stroke: 'rgba(245, 158, 11, 0.14)', pillW: 360, color: '#fbbf24', label: 'TIER 1–2 • FOUNDATIONS & CORE COMBAT (N01–N19)' },
+              { x: 1675, w: 370, fill: 'rgba(168, 85, 247, 0.035)', stroke: 'rgba(168, 85, 247, 0.18)', pillW: 214, color: '#c084fc', label: 'TIER 3 • SPEC OPS (N20–N25)' },
+              { x: 2065, w: 390, fill: 'rgba(6, 182, 212, 0.035)', stroke: 'rgba(6, 182, 212, 0.18)', pillW: 224, color: '#22d3ee', label: 'TIER 4 • STRATEGIC (N26–N36)' },
+              { x: 2475, w: 370, fill: 'rgba(236, 72, 153, 0.035)', stroke: 'rgba(236, 72, 153, 0.18)', pillW: 190, color: '#f472b6', label: 'TIER 5 • APEX (N37–N43)' },
+            ].map((zone) => {
+              const midX = zone.x + zone.w / 2;
+              return (
+                <g key={zone.label}>
+                  <rect
+                    x={zone.x}
+                    y={54}
+                    width={zone.w}
+                    height={982}
+                    rx={14}
+                    fill={zone.fill}
+                    stroke={zone.stroke}
+                    strokeWidth={1}
+                  />
+                  <rect
+                    x={midX - zone.pillW / 2}
+                    y={14}
+                    width={zone.pillW}
+                    height={28}
+                    rx={14}
+                    fill="rgba(15, 23, 42, 0.92)"
+                    stroke={zone.stroke}
+                    strokeWidth={1.2}
+                  />
+                  <text
+                    x={midX}
+                    y={32}
+                    textAnchor="middle"
+                    fill={zone.color}
+                    fontSize="10.5"
+                    fontWeight="900"
+                    letterSpacing="0.8"
+                  >
+                    {zone.label}
+                  </text>
+                </g>
+              );
+            })}
 
             {/* Standalone Arsenal Enclosure */}
             <rect
-              x={30}
-              y={55}
-              width={180}
-              height={215}
+              x={32}
+              y={80}
+              width={176}
+              height={204}
               rx={16}
-              fill="rgba(244, 63, 94, 0.06)"
+              fill="rgba(244, 63, 94, 0.07)"
               stroke="rgba(244, 63, 94, 0.45)"
               strokeDasharray="6 4"
               strokeWidth={1.5}
             />
-            <text x={120} y={78} textAnchor="middle" fill="#fda4af" fontSize="10" fontWeight="900" letterSpacing="1.2">
+            <text x={120} y={102} textAnchor="middle" fill="#fda4af" fontSize="10" fontWeight="900" letterSpacing="1.2">
               STANDALONE RANGE
             </text>
 
-            {/* Command Checkpoint Vertical Lines */}
+            {/* Command Checkpoint Vertical Lines & Spacious Centered Pill Badges */}
             {[
-              { x: 1640, label: 'CHECKPOINT 1 • N01–N19 CORE' },
-              { x: 1990, label: 'CHECKPOINT 2 • N20–N25 SPEC OPS' },
-              { x: 2170, label: 'CHECKPOINT 3 • N26–N36 STRATEGIC' },
+              { x: 1665, pillW: 236, label: 'CHECKPOINT 1 • N01–N19 CORE' },
+              { x: 2055, pillW: 244, label: 'CHECKPOINT 2 • N20–N25 SPEC OPS' },
+              { x: 2465, pillW: 254, label: 'CHECKPOINT 3 • N26–N36 STRATEGIC' },
             ].map((cp) => (
               <g key={cp.label}>
-                <line x1={cp.x} y1={25} x2={cp.x} y2={1015} stroke="rgba(148, 163, 184, 0.22)" strokeDasharray="8 6" strokeWidth={1.5} />
-                <text x={cp.x - 8} y={1028} textAnchor="end" fill="#94a3b8" fontSize="10" fontWeight="800">
+                <line x1={cp.x} y1={54} x2={cp.x} y2={1036} stroke="rgba(148, 163, 184, 0.25)" strokeDasharray="8 6" strokeWidth={1.5} />
+                <rect
+                  x={cp.x - cp.pillW / 2}
+                  y={1044}
+                  width={cp.pillW}
+                  height={28}
+                  rx={14}
+                  fill="rgba(15, 23, 42, 0.94)"
+                  stroke="rgba(148, 163, 184, 0.34)"
+                  strokeWidth={1.2}
+                />
+                <text x={cp.x} y={1062} textAnchor="middle" fill="#cbd5e1" fontSize="10" fontWeight="800" letterSpacing="0.5">
                   {cp.label}
                 </text>
               </g>
             ))}
 
-            {/* Prerequisite Supply Lines + Animated Flow Beams */}
+            {/* Prerequisite Supply Lines + Focused Flow Beam */}
             {sectors.map((sector) =>
               sector.prerequisites.map((preId) => {
                 const pre = sectorMap.get(preId);
@@ -917,23 +1087,28 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                       : '#334155';
 
                 return (
-                  <g key={`${preId}->${sector.id}`} opacity={dimmedByFilter ? 0.12 : 1}>
+                  <g
+                    key={`${preId}->${sector.id}`}
+                    opacity={dimmedByFilter ? 0.12 : 1}
+                    style={{ transition: 'opacity 0.2s ease' }}
+                  >
                     <path
                       d={d}
                       fill="none"
                       stroke={lineColor}
-                      strokeWidth={touchesFocus ? 3.5 : isPathActive ? 2.4 : 1.5}
+                      strokeWidth={touchesFocus ? 3.2 : isPathActive ? 2.2 : 1.5}
                       strokeDasharray={isPathActive || touchesFocus ? undefined : '5 5'}
-                      opacity={touchesFocus ? 0.92 : isPathActive ? 0.58 : 0.35}
+                      opacity={touchesFocus ? 0.92 : isPathActive ? 0.56 : 0.34}
+                      style={{ transition: 'stroke 0.2s ease, opacity 0.2s ease' }}
                     />
-                    {(isPathActive || touchesFocus) && (
+                    {touchesFocus && (
                       <path
                         d={d}
                         fill="none"
                         stroke={lineColor}
-                        strokeWidth={touchesFocus ? 3.5 : 2.5}
+                        strokeWidth={3.2}
                         className="cr-supply-flow"
-                        opacity={touchesFocus ? 1 : 0.78}
+                        opacity={0.95}
                       />
                     )}
                   </g>
@@ -954,13 +1129,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               const dimmed = highlightedIds ? !highlightedIds.has(sector.id) : false;
 
               const nodeFill = sector.isStandalone
-                ? 'rgba(244, 63, 94, 0.2)'
+                ? 'rgba(244, 63, 94, 0.22)'
                 : isConquered
                   ? 'rgba(16, 185, 129, 0.22)'
                   : isSkipped
                     ? 'rgba(56, 189, 248, 0.2)'
                     : isLocked
-                      ? 'rgba(15, 23, 42, 0.94)'
+                      ? 'rgba(15, 23, 42, 0.95)'
                       : 'rgba(30, 41, 59, 0.96)';
 
               const ringStroke = isSelected
@@ -982,32 +1157,55 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   opacity={dimmed ? 0.22 : 1}
                   onMouseEnter={() => setHoveredSectorId(sector.id)}
                   onMouseLeave={() => setHoveredSectorId(null)}
-                  onClick={() => setSelectedSectorId(sector.id)}
+                  onClick={() => {
+                    if (suppressNodeClickRef.current) return;
+                    setSelectedSectorId(sector.id);
+                  }}
                 >
-                  {!dimmed && (isSelected || isActiveFront) && (
+                  {!dimmed && isSelected && (
                     <circle
                       cx={cx}
                       cy={cy}
                       r={26}
                       fill="none"
-                      stroke={isSelected ? '#fbbf24' : sector.themeColor}
+                      stroke="#fbbf24"
                       strokeWidth={1.8}
                       className="cr-ping-ring"
                     />
                   )}
 
-                  {(isSelected || isHovered) && (
+                  {!dimmed && isActiveFront && !isSelected && (
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={isSelected ? 35 : 32}
+                      r={31}
                       fill="none"
-                      stroke={isSelected ? '#fbbf24' : ringStroke}
-                      strokeWidth={isSelected ? 2.5 : 1.8}
-                      strokeDasharray={isSelected ? undefined : '4 3'}
-                      opacity={0.85}
-                      filter="url(#wfGlow)"
+                      stroke={sector.themeColor}
+                      strokeWidth={1.3}
+                      strokeOpacity={0.35}
                     />
+                  )}
+
+                  {(isSelected || isHovered) && (
+                    <>
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={isSelected ? 38 : 34}
+                        fill={isSelected ? '#fbbf24' : ringStroke}
+                        fillOpacity={isSelected ? 0.14 : 0.1}
+                      />
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={isSelected ? 34 : 31}
+                        fill="none"
+                        stroke={isSelected ? '#fbbf24' : ringStroke}
+                        strokeWidth={isSelected ? 2.4 : 1.7}
+                        strokeDasharray={isSelected ? undefined : '4 3'}
+                        opacity={0.9}
+                      />
+                    </>
                   )}
 
                   <circle
@@ -1069,6 +1267,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
             })}
           </svg>
         </div>
+        </div>
 
         {/* Filtered Sector Pill Strip */}
         <div style={{ display: 'flex', gap: '6px', marginTop: '12px', flexWrap: 'wrap', maxHeight: '110px', overflowY: 'auto' }}>
@@ -1078,7 +1277,8 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setSelectedSectorId(s.id)}
+                className="cr-pill"
+                onClick={() => selectAndCenterSector(s.id)}
                 style={{
                   padding: '5px 10px',
                   borderRadius: '7px',
@@ -1100,7 +1300,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
 
       {/* Selected Agent / Sector Briefing & Operations */}
       {selectedSector && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div key={selectedSector.id} className="cr-panel-fade" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           <div
             className="royale-card"
             style={{
@@ -1268,7 +1468,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedSectorId('ARSENAL')}
+                  onClick={() => selectAndCenterSector('ARSENAL')}
                   className="btn-primary"
                   style={{ background: '#e11d48', padding: '8px 15px', fontSize: '12.5px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
@@ -1303,7 +1503,8 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                     <button
                       key={preId}
                       type="button"
-                      onClick={() => setSelectedSectorId(preId)}
+                      className="cr-pill"
+                      onClick={() => selectAndCenterSector(preId)}
                       style={{
                         background: 'rgba(255,255,255,0.08)',
                         border: '1px solid rgba(255,255,255,0.18)',
@@ -1335,7 +1536,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                     key={t}
                     type="button"
                     onClick={() => setArsenalTierFilter(t)}
-                    className={arsenalTierFilter === t ? 'btn-primary' : 'btn-secondary'}
+                    className={`cr-pill ${arsenalTierFilter === t ? 'btn-primary' : 'btn-secondary'}`}
                     style={{ padding: '4px 10px', fontSize: '11px' }}
                   >
                     {t}

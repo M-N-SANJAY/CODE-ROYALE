@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Cpu,
   FileWarning,
@@ -26,6 +26,15 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
   onClose,
   onJumpToSector,
 }) => {
+  useEffect(() => {
+    if (!sector) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [sector, onClose]);
+
   if (!sector || !sector.caseFile) return null;
   const cf = sector.caseFile;
 
@@ -67,7 +76,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
           style={{
             padding: '18px 24px',
             borderBottom: '1px solid var(--border-subtle)',
-            background: `linear-gradient(120deg, ${sector.themeColor}22, rgba(15, 23, 42, 0.95))`,
+            background: `linear-gradient(120deg, ${sector.themeColor}22, var(--bg-secondary))`,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',

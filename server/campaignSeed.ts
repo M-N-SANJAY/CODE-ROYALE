@@ -1246,3 +1246,19 @@ export function syncWarfareCaseFiles(): void {
     new Date().toISOString()
   );
 }
+
+export function syncWarfareMapLayout(): void {
+  const db = getDb();
+  const migrationKey = 'v7_warfare_map_layout_spacing';
+  const already = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationKey);
+  if (already) return;
+
+  const stmt = db.prepare('UPDATE campaign_sectors SET map_x = ?, map_y = ? WHERE id = ?');
+  for (const s of WARFARE_SECTORS) {
+    stmt.run(s.mapX, s.mapY, s.id);
+  }
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationKey,
+    new Date().toISOString()
+  );
+}

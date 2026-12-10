@@ -614,6 +614,8 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
 
       {inspectedSub && (
         <div
+          className="cr-modal-backdrop"
+          onClick={() => setInspectedSub(null)}
           style={{
             position: 'fixed',
             inset: 0,
@@ -627,6 +629,8 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
           }}
         >
           <div
+            className="cr-modal-panel"
+            onClick={(e) => e.stopPropagation()}
             style={{
               background: 'var(--bg-secondary)',
               border: '1px solid var(--border-medium)',

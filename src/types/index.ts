@@ -460,6 +460,7 @@ export interface CampaignMission {
   requiredSectors: string[];
   missingAgents: MissingAgentGate[];
   isBossHidden: boolean;
+  isBossHiddenForPlayers?: boolean;
   isRedacted: boolean;
   isPlayable: boolean;
   missionLocked: boolean;

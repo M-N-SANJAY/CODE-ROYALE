@@ -116,6 +116,7 @@ interface MissionDbRow {
 
 router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
   const userId = req.user!.id;
+  const isPrivileged = req.user!.role === 'admin' || req.user!.role === 'owner';
   const db = getDb();
 
   const sectorRows = db
@@ -299,9 +300,10 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
     const targetSector = sectorById.get(m.sector_id);
     if (!targetSector) continue;
     const isBoss = m.mission_type === 'boss' || !!m.is_boss_hidden;
-    const displayTitle = isBoss
-      ? 'Classified Boss Operation'
-      : m.problem_title || m.planned_title || m.codename;
+    const displayTitle =
+      isBoss && !isPrivileged
+        ? 'Classified Boss Operation'
+        : m.problem_title || m.planned_title || m.codename;
     for (const reqId of reqSectors) {
       const list = crossUnlocksByAgent.get(reqId) || [];
       list.push({
@@ -374,7 +376,8 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
 
       const isBoss = m.mission_type === 'boss' || Boolean(m.is_boss_hidden);
       const bossReady = meta.allCoreMainsSolved || isSolved;
-      const isRedacted = isBoss && (sectorLocked || !bossReady);
+      const isHiddenForPlayers = isBoss && (sectorLocked || !bossReady);
+      const isRedacted = isHiddenForPlayers && !isPrivileged;
 
       if (isRedacted) {
         return {
@@ -399,6 +402,7 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
           requiredSectors: [] as string[],
           missingAgents: [] as Array<{ sectorId: string; code: string; agentName: string }>,
           isBossHidden: true,
+          isBossHiddenForPlayers: true,
           isRedacted: true,
           isPlayable: false,
           missionLocked: true,
@@ -429,9 +433,10 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
         requiredSectors,
         missingAgents,
         isBossHidden: isBoss,
+        isBossHiddenForPlayers: isHiddenForPlayers,
         isRedacted: false,
         isPlayable,
-        missionLocked: sectorLocked || missingAgents.length > 0,
+        missionLocked: isPrivileged ? false : sectorLocked || missingAgents.length > 0,
       };
     });
 

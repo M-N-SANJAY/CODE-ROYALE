@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Shield,
   Crown,
@@ -29,6 +29,29 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
   const { theme, toggleTheme } = useTheme();
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const dropdownAreaRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!showRoleDropdown && !showUserDropdown) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      if (dropdownAreaRef.current && !dropdownAreaRef.current.contains(e.target as Node)) {
+        setShowRoleDropdown(false);
+        setShowUserDropdown(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowRoleDropdown(false);
+        setShowUserDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showRoleDropdown, showUserDropdown]);
 
   const hasLiveContest = contests.some((c) => c.status === 'LIVE');
   const myTier = getRatingTier(currentUser.rating);
@@ -399,7 +422,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
       </div>
 
       {/* Right Controls: Theme Toggle, Role Switcher & User Profile */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <div ref={dropdownAreaRef} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <button
           onClick={toggleTheme}
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -460,7 +483,14 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                       ? 'Admin'
                       : 'Contestant'}
                 </span>
-                <ChevronDown size={13} color="var(--text-secondary)" />
+                <ChevronDown
+                  size={13}
+                  color="var(--text-secondary)"
+                  style={{
+                    transform: showRoleDropdown ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                />
               </div>
 
               {showRoleDropdown && (
@@ -500,6 +530,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                   ).map((item) => (
                     <div
                       key={item.role}
+                      className="cr-row-hover"
                       onClick={() => {
                         switchRole(item.role);
                         setShowRoleDropdown(false);
@@ -566,7 +597,14 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                     {currentUser.rating !== null ? `★ ${formatRating(currentUser.rating)}` : 'Unrated'}
                   </div>
                 </div>
-                <ChevronDown size={13} color="var(--text-muted)" />
+                <ChevronDown
+                  size={13}
+                  color="var(--text-muted)"
+                  style={{
+                    transform: showUserDropdown ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                />
               </div>
 
               {showUserDropdown && (
@@ -614,6 +652,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                     {users.map((u) => (
                       <div
                         key={u.id}
+                        className="cr-row-hover"
                         onClick={() => {
                           switchUser(u.id);
                           setShowUserDropdown(false);

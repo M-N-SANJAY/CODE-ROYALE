@@ -122,6 +122,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
 
   return (
     <div
+      className="cr-modal-backdrop"
       style={{
         position: 'fixed',
         inset: 0,
@@ -135,6 +136,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
       }}
     >
       <div
+        className="cr-modal-panel"
         style={{
           background: 'var(--bg-secondary)',
           border: '1px solid var(--border-medium)',

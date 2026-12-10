@@ -917,11 +917,13 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       {`${idx + 1}. ${
                         m.isRedacted
                           ? '████ [REDACTED BOSS]'
-                          : m.status === 'solved'
-                            ? `✓ ${m.codename}`
-                            : m.missionLocked
-                              ? `🔒 ${m.codename}`
-                              : m.codename
+                          : m.isBossHiddenForPlayers
+                            ? `★ ${m.codename} [Boss • HQ View]`
+                            : m.status === 'solved'
+                              ? `✓ ${m.codename}`
+                              : m.missionLocked
+                                ? `🔒 ${m.codename}`
+                                : m.codename
                       }`}
                     </option>
                   );
