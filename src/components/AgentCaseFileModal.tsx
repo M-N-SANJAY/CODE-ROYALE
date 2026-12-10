@@ -13,12 +13,16 @@ import { CampaignSector } from '../types';
 
 interface AgentCaseFileModalProps {
   sector: CampaignSector | null;
+  pendingMission?: { title: string; codename: string } | null;
+  onConfirmDeploy?: () => void;
   onClose: () => void;
   onJumpToSector?: (sectorId: string) => void;
 }
 
 export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
   sector,
+  pendingMission,
+  onConfirmDeploy,
   onClose,
   onJumpToSector,
 }) => {
@@ -107,6 +111,22 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
             <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '3px', fontWeight: 600 }}>
               {sector.title}
             </div>
+            {pendingMission && (
+              <div
+                style={{
+                  marginTop: '8px',
+                  padding: '6px 10px',
+                  borderRadius: '6px',
+                  background: 'rgba(16, 185, 129, 0.14)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  color: 'var(--verdict-ac)',
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                }}
+              >
+                PRE-DEPLOYMENT BRIEFING REQUIRED FOR: {pendingMission.title} ({pendingMission.codename})
+              </div>
+            )}
           </div>
 
           <button
@@ -345,9 +365,22 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
             <Shield size={13} color={sector.themeColor} />
             Badge on Conquest: <strong style={{ color: 'var(--text-primary)' }}>{sector.badgeTitle}</strong>
           </span>
-          <button type="button" onClick={onClose} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
-            Acknowledge Briefing &amp; Enter Theater
-          </button>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            {pendingMission && onConfirmDeploy ? (
+              <>
+                <button type="button" onClick={onClose} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '12.5px' }}>
+                  Cancel
+                </button>
+                <button type="button" onClick={onConfirmDeploy} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
+                  Acknowledge Dossier &amp; Launch Mission →
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={onClose} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
+                Acknowledge Briefing &amp; Enter Theater
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

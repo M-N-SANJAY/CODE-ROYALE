@@ -709,6 +709,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Never validate a BST by comparing only immediate left/right children—propagate `(minBound, maxBound)` bounds downward!',
+        'Deleting a node with 2 children requires swapping cleanly with its inorder successor (leftmost node of right subtree) or predecessor.',
       ],
     },
   },
@@ -801,6 +802,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Always verify your greedy ordering with an exchange proof or counterexample stress-test before locking it in.',
+        'Pair with a Max-Heap (Agent Heap) whenever past heavy commitments might need regret swapping later.',
       ],
     },
   },
@@ -986,6 +988,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Always initialize row 0 and col 0 base cases carefully before transitioning from i=1..m, j=1..n.',
+        'Rolling 1D row buffers halve O(mn) memory down to O(min(m, n)) when only adjacent rows are referenced.',
       ],
     },
   },
@@ -1031,6 +1034,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Checkpoint 1 Mastery: Clearing N01–N19 establishes full core engineering readiness before Tier 3 Special Ops.',
+        'When pairing HashMaps with Doubly Linked Lists, always keep sentinel head/tail nodes so empty inserts never branch.',
       ],
       stopPointNote: 'CHECKPOINT 1 — Standard Core Engineering Mastery (N01–N19) Complete.',
     },
@@ -1079,6 +1083,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Arsenal Checkpoint: requires 8 cleared Arsenal ops before Tier 3 Special Ops deployment.',
+        'For Bitwise Max-XOR tries, always pad binary bit widths cleanly from bit 30 down to bit 0.',
       ],
     },
   },
@@ -1124,6 +1129,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Use virtual super-node 0 cleanly when nodes carry individual activation weights alongside edges.',
+        'Apply path compression inside find() AND union-by-size/rank inside unite() to guarantee O(alpha(N)) amortized speed.',
       ],
     },
   },
@@ -1169,6 +1175,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Always verify candidate hash matches with either dual-mod 64-bit hashes or direct slice equality when bounds allow.',
+        'Keep KMP LPS table fallback strictly monotonic so outer index i never steps backward.',
       ],
     },
   },
@@ -1215,6 +1222,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Think of the LAST action remaining in `[l, r]` rather than the first when writing Interval DP recurrences!',
+        'Validate `N <= 20` before reaching for `O(2^N)` or `O(N * 2^N)` bitmask state compression.',
       ],
     },
   },
@@ -1260,6 +1268,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Break tie-ordering carefully at identical X coordinates: process departures (-1) before arrivals (+1) when endpoints touch cleanly.',
+        'Always binary search compressed coordinate indices (`0..U-1`) rather than indexing sparse 10^9 values directly.',
       ],
     },
   },
@@ -1306,6 +1315,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Checkpoint 2 Cutoff: Mastering N01–N25 prepares operators for bar-raiser engineering interviews; Tiers 4 & 5 unlock Grandmaster Tournament Warfare.',
+        'Deduplicate and sort the right-half sums in Meet in the Middle before binary searching complements.',
       ],
       stopPointNote: 'CHECKPOINT 2 — Special Ops Cutoff (N01–N25) Complete. Advancing to Competitive Tournament Warfare.',
     },
@@ -1355,6 +1365,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Arsenal Checkpoint: requires 10 cleared Arsenal ops to authorize Tier 4 Strategic Warfare.',
+        'When reducing exponents mod P (`a^(b^c) mod P`), reduce the top exponent mod `(P - 1)` by Fermat’s Little Theorem cleanly!',
       ],
     },
   },
@@ -1400,6 +1411,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'When N >= MOD (small prime), switch to Lucas’s Theorem before indexing precomputed factorials.',
+        'Represent state-transition matrices cleanly with base index 0..d-1 and initialize identity matrices carefully for M^0.',
       ],
     },
   },
@@ -1436,6 +1448,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       powers: [
         'Answers idempotent range min/max/GCD/bitwise queries in strict O(1) after O(N log N) build',
         'Solves offline distinct/power-sum subarray queries in O((N + Q) sqrt(N)) using Mo’s sweep',
+        'Partitions point/range updates evenly into sqrt(N) contiguous summary blocks for simple dynamic balancing',
       ],
       scopeTopics: ['Static Range Min', 'Sparse GCD + Binary Search', 'Powerful Array Mo Sweep', 'XOR Pair Mo Sweep'],
       complexityProfile: [
@@ -1444,6 +1457,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'In Mo’s algorithm, always expand [l, r] before shrinking when tracking frequency counts to avoid negative frequencies.',
+        'Prefer Hilbert-curve block sorting in Mo’s algorithm whenever tight constant factors threaten TLE.',
       ],
     },
   },
@@ -1489,6 +1503,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Fenwick Trees are strictly 1-indexed—never query or update index 0 or `i += i & -i` spins infinitely!',
+        'Always coordinate-compress negative or 10^9 keys into `[1..U]` before indexing inside a BIT.',
       ],
     },
   },
@@ -1534,6 +1549,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Always push lazy tags DOWN cleanly to both children before descending into recursive children.',
+        'Allocate 4 * N array capacity for 1-based recursive Segment Trees so deepest boundary splits never overflow.',
       ],
     },
   },
@@ -1579,6 +1595,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Only push heavy-child map data forward in DSU-on-Tree, clearing light-child scratch state after computing.',
+        'Verify `depth[u]` ordering carefully before running Binary Lifting jumps to equal depths and LCA.',
       ],
     },
   },
@@ -1624,6 +1641,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Run two DFS passes cleanly for HLD: DFS1 computes `sz` and swaps heaviest child to index 0; DFS2 assigns contiguous `tin` along heavy chains.',
+        'Mark removed centroids permanently in `blocked[]` during Centroid Decomposition so parent subtrees never leak back in.',
       ],
     },
   },
@@ -1669,6 +1687,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'In undirected bridge detection, handle parallel multi-edges by passing edge ID rather than parent vertex ID!',
+        'Verify 2-SAT contradiction (`comp[2*x] === comp[2*x+1]`) across all variables before reading topological truth values.',
       ],
     },
   },
@@ -1714,6 +1733,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Use Li Chao Tree whenever slopes aren’t inserted monotonically—no cross-multiplication overflow headaches!',
+        'Separate `tight` and `started` flags cleanly in Digit DP so leading zeros never break uniqueness constraints.',
       ],
     },
   },
@@ -1760,6 +1780,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'In Aho-Corasick, accumulate match counts downward along reversed BFS fail-tree order rather than walking fail chains per character.',
+        'Sentinel-pad strings with `#` (e.g. `^#a#b#$`) in Manacher’s algorithm to unify odd and even palindrome lengths identically.',
       ],
     },
   },
@@ -1854,6 +1875,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Arsenal Checkpoint: requires 14 cleared Arsenal ops to enter Tier 5 Apex Command.',
+        'In NTT, always confirm prime modulus `P` satisfies `P - 1 = k * 2^m` with sufficient powers of two >= padded length.',
       ],
     },
   },
@@ -1899,6 +1921,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Always advance the current-arc pointer `ptr[u]` during Dinic DFS so dead edges are never revisited within the same phase!',
+        'Keep residual reverse edges paired sequentially (`idx ^ 1`) in zero-indexed edge arrays for O(1) capacity updates.',
       ],
     },
   },
@@ -1944,6 +1967,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Never mutate historical nodes in a Persistent Segment Tree—always allocate a fresh copy on the recursion path.',
+        'Remember to push lazy tags cleanly in Implicit Treaps and Link-Cut Trees BEFORE inspecting children or splitting.',
       ],
     },
   },
@@ -1989,6 +2013,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'With Aliens Trick, always track the minimal (or maximal) used count tie-breaker consistently when flat collinear slopes appear.',
+        'Only invoke Divide & Conquer DP optimization after confirming split indices satisfy `opt[i][j] <= opt[i][j+1]`.',
       ],
     },
   },
@@ -2034,6 +2059,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Propagate SAM `endpos` occurrence counts upward from longest `len[v]` down to `len=0` along suffix links.',
+        'Allocate `2 * N + 5` state capacity cleanly when building Suffix Automatons without dynamic reallocation overhead.',
       ],
     },
   },
@@ -2079,6 +2105,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'Shuffle points uniformly at random BEFORE launching Welzl’s algorithm to guarantee O(N) expected runtime.',
+        'Normalize polygon vertices strictly counter-clockwise before running Minkowski edge-angle merges.',
       ],
     },
   },
@@ -2124,6 +2151,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       ],
       doctrine: [
         'CRITICAL: NEVER use path compression in Rollback DSU—only union by size/rank so undo stack pops restore O(1) state cleanly!',
+        'Process half-splits cleanly in Parallel Binary Search by grouping active queries at midpoints and resetting state per depth.',
       ],
       stopPointNote: 'APEX CITADEL CONQUERED — Full 44-Sector CODE ROYALE Tactical Mastery Achieved.',
     },

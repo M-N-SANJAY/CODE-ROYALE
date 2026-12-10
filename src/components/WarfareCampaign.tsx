@@ -67,7 +67,36 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   const [mapZoomPct, setMapZoomPct] = useState<number>(100);
   const [showMissionTags, setShowMissionTags] = useState(false);
   const [caseFileSector, setCaseFileSector] = useState<CampaignSector | null>(null);
+  const [pendingDeployMission, setPendingDeployMission] = useState<CampaignMission | null>(null);
   const [togglingSkip, setTogglingSkip] = useState(false);
+
+  const BRIEFED_KEY = `code_royale_briefed_sectors_${currentUser.id}`;
+  const [briefedSectors, setBriefedSectors] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem(`code_royale_briefed_sectors_${currentUser.id}`);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  });
+
+  const markSectorBriefed = useCallback(
+    (sectorId: string) => {
+      setBriefedSectors((prev) => {
+        if (prev.has(sectorId)) return prev;
+        const next = new Set(prev);
+        next.add(sectorId);
+        try {
+          localStorage.setItem(BRIEFED_KEY, JSON.stringify(Array.from(next)));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    },
+    [BRIEFED_KEY]
+  );
 
   // Arsenal battle tier filter
   const [arsenalTierFilter, setArsenalTierFilter] = useState<string>('ALL');
@@ -164,7 +193,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     }
   };
 
-  const handleDeployMission = async (mission: CampaignMission) => {
+  const launchMissionDirectly = async (mission: CampaignMission) => {
     if (!mission.problemId || mission.isRedacted || mission.missionLocked) return;
     const local = problems.find((p) => p.id === mission.problemId);
     if (local) {
@@ -178,6 +207,19 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     } catch {
       setError(`Could not open problem "${mission.problemTitle}".`);
     }
+  };
+
+  const handleDeployMission = async (mission: CampaignMission) => {
+    if (!mission.problemId || mission.isRedacted || mission.missionLocked) return;
+    if (!briefedSectors.has(mission.sectorId)) {
+      const sec = sectorMap.get(mission.sectorId) || null;
+      if (sec) {
+        setPendingDeployMission(mission);
+        setCaseFileSector(sec);
+        return;
+      }
+    }
+    await launchMissionDirectly(mission);
   };
 
   const handleAttachMission = async (e: React.FormEvent) => {
@@ -1078,7 +1120,11 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
                   <button
                     type="button"
-                    onClick={() => setCaseFileSector(selectedSector)}
+                    onClick={() => {
+                      setPendingDeployMission(null);
+                      markSectorBriefed(selectedSector.id);
+                      setCaseFileSector(selectedSector);
+                    }}
                     className="btn-primary"
                     style={{
                       padding: '8px 15px',
@@ -1432,8 +1478,30 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
       {/* Agent Case File Dossier Modal */}
       <AgentCaseFileModal
         sector={caseFileSector}
-        onClose={() => setCaseFileSector(null)}
-        onJumpToSector={(id) => setSelectedSectorId(id)}
+        pendingMission={
+          pendingDeployMission
+            ? { title: pendingDeployMission.problemTitle, codename: pendingDeployMission.codename }
+            : null
+        }
+        onConfirmDeploy={async () => {
+          const target = pendingDeployMission;
+          if (!target) return;
+          markSectorBriefed(target.sectorId);
+          setPendingDeployMission(null);
+          setCaseFileSector(null);
+          await launchMissionDirectly(target);
+        }}
+        onClose={() => {
+          if (caseFileSector && !pendingDeployMission) {
+            markSectorBriefed(caseFileSector.id);
+          }
+          setPendingDeployMission(null);
+          setCaseFileSector(null);
+        }}
+        onJumpToSector={(id) => {
+          setPendingDeployMission(null);
+          setSelectedSectorId(id);
+        }}
       />
     </div>
   );

@@ -1230,3 +1230,19 @@ export function seedExpandedWarfareCampaign(): void {
 
   db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(migrationKey, now);
 }
+
+export function syncWarfareCaseFiles(): void {
+  const db = getDb();
+  const migrationKey = 'v6_warfare_casefiles_enrich';
+  const already = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationKey);
+  if (already) return;
+
+  const stmt = db.prepare('UPDATE campaign_sectors SET case_file_json = ? WHERE id = ?');
+  for (const s of WARFARE_SECTORS) {
+    stmt.run(JSON.stringify(s.caseFile), s.id);
+  }
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationKey,
+    new Date().toISOString()
+  );
+}
