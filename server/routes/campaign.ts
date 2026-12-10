@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getDb } from '../db.ts';
 import { AuthenticatedRequest, requireAdmin, requireAuth } from '../middleware/auth.ts';
 import { getBattleTier } from '../utils/battleTiers.ts';
+import { AgentCaseFile } from '../warfareAgents.ts';
 
 const router = Router();
 
@@ -12,12 +13,16 @@ interface RankBracket {
 
 const TACTICAL_RANKS: RankBracket[] = [
   { title: 'RECRUIT', minXp: 0 },
-  { title: 'CORPORAL', minXp: 250 },
-  { title: 'SERGEANT', minXp: 600 },
-  { title: 'CAPTAIN', minXp: 1100 },
-  { title: 'MAJOR', minXp: 1800 },
-  { title: 'COMMANDER', minXp: 2700 },
-  { title: 'FIELD MARSHAL', minXp: 4000 },
+  { title: 'PRIVATE FIRST CLASS', minXp: 250 },
+  { title: 'CORPORAL', minXp: 600 },
+  { title: 'SERGEANT', minXp: 1100 },
+  { title: 'STAFF SERGEANT', minXp: 1750 },
+  { title: 'LIEUTENANT', minXp: 2600 },
+  { title: 'CAPTAIN', minXp: 3700 },
+  { title: 'MAJOR', minXp: 5100 },
+  { title: 'COLONEL', minXp: 6800 },
+  { title: 'COMMANDER', minXp: 8800 },
+  { title: 'FIELD MARSHAL', minXp: 11500 },
 ];
 
 function computeTacticalRank(xp: number): {
@@ -52,54 +57,85 @@ function safeJsonArray<T>(raw: string | null | undefined): T[] {
   }
 }
 
+function safeJsonObject<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+interface SectorDbRow {
+  id: string;
+  code: string;
+  order_index: number;
+  tier: number;
+  track: string;
+  agent_name: string;
+  agent_rank: string;
+  title: string;
+  subtitle: string;
+  codename: string;
+  story_brief: string;
+  topics_json: string;
+  prerequisites_json: string;
+  is_skippable: number;
+  is_mandatory: number;
+  is_standalone: number;
+  arsenal_required_count: number;
+  map_x: number;
+  map_y: number;
+  badge_title: string;
+  theme_color: string;
+  case_file_json: string;
+}
+
+interface MissionDbRow {
+  id: string;
+  sector_id: string;
+  problem_id: string | null;
+  order_index: number;
+  mission_type: 'main' | 'side_quest' | 'boss';
+  codename: string;
+  story_hook: string;
+  xp_reward: number;
+  required_sectors_json: string;
+  is_boss_hidden: number;
+  planned_title: string | null;
+  planned_tags_json: string;
+  planned_rating: number;
+  problem_title: string | null;
+  problem_difficulty: string | null;
+  problem_rating: number | null;
+  battle_tier: string | null;
+  complexity_constraint: string | null;
+  problem_tags_json: string | null;
+}
+
 router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
   const userId = req.user!.id;
   const db = getDb();
 
   const sectorRows = db
     .prepare('SELECT * FROM campaign_sectors ORDER BY order_index ASC')
-    .all() as unknown as Array<{
-    id: string;
-    code: string;
-    order_index: number;
-    title: string;
-    subtitle: string;
-    codename: string;
-    story_brief: string;
-    topics_json: string;
-    prerequisites_json: string;
-    is_skippable: number;
-    is_mandatory: number;
-    map_x: number;
-    map_y: number;
-    badge_title: string;
-    theme_color: string;
-  }>;
+    .all() as unknown as SectorDbRow[];
 
   const missionRows = db
     .prepare(
-      `SELECT m.*, p.title AS problem_title, p.difficulty AS problem_difficulty,
-              p.problem_rating AS problem_rating, p.battle_tier AS battle_tier,
-              p.complexity_constraint AS complexity_constraint
+      `SELECT m.*,
+              p.title AS problem_title,
+              p.difficulty AS problem_difficulty,
+              p.problem_rating AS problem_rating,
+              p.battle_tier AS battle_tier,
+              p.complexity_constraint AS complexity_constraint,
+              p.tags_json AS problem_tags_json
        FROM campaign_missions m
-       JOIN problems p ON p.id = m.problem_id
+       LEFT JOIN problems p ON p.id = m.problem_id
        ORDER BY m.order_index ASC`
     )
-    .all() as unknown as Array<{
-    id: string;
-    sector_id: string;
-    problem_id: string;
-    order_index: number;
-    mission_type: 'main' | 'side_quest' | 'boss';
-    codename: string;
-    story_hook: string;
-    xp_reward: number;
-    problem_title: string;
-    problem_difficulty: string;
-    problem_rating: number | null;
-    battle_tier: string | null;
-    complexity_constraint: string | null;
-  }>;
+    .all() as unknown as MissionDbRow[];
 
   const solvedRows = db
     .prepare(
@@ -124,77 +160,112 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
     .all(userId) as unknown as Array<{ sector_id: string }>;
   const skippedSet = new Set(skipRows.map((r) => r.sector_id));
 
-  const missionsBySector = new Map<string, typeof missionRows>();
+  const missionsBySector = new Map<string, MissionDbRow[]>();
   for (const m of missionRows) {
     const arr = missionsBySector.get(m.sector_id) || [];
     arr.push(m);
     missionsBySector.set(m.sector_id, arr);
   }
 
-  const sectorStatusMap = new Map<string, 'locked' | 'unlocked' | 'conquered' | 'skipped' | 'recon'>();
-  let totalXp = 0;
-  let conqueredSectors = 0;
-  let solvedMissions = 0;
-  let totalMissions = 0;
+  // Compute user's solved count in standalone ARSENAL proving grounds
+  const arsenalMissions = missionsBySector.get('ARSENAL') || [];
+  const arsenalSolvedProblemIds = new Set<string>();
+  for (const am of arsenalMissions) {
+    if (am.problem_id && solvedSet.has(am.problem_id)) {
+      arsenalSolvedProblemIds.add(am.problem_id);
+    }
+  }
+  const userArsenalSolved = arsenalSolvedProblemIds.size;
 
-  const sectors = sectorRows.map((s) => {
-    const prerequisites = safeJsonArray<string>(s.prerequisites_json);
-    const topics = safeJsonArray<string>(s.topics_json);
+  const sectorById = new Map<string, SectorDbRow>();
+  for (const s of sectorRows) {
+    sectorById.set(s.id, s);
+  }
+
+  // Pass 1: evaluate sector unlock, conquest, skip, recon, and Arsenal gates
+  type SectorStatus = 'locked' | 'unlocked' | 'conquered' | 'skipped' | 'recon';
+  const sectorStatusMap = new Map<string, SectorStatus>();
+  const sectorLockMeta = new Map<
+    string,
+    {
+      prereqsMet: boolean;
+      arsenalLocked: boolean;
+      arsenalMissing: number;
+      lockReason: 'prerequisites' | 'arsenal' | 'both' | null;
+      isSkipped: boolean;
+      mainTotal: number;
+      mainSolved: number;
+      playableMainTotal: number;
+      playableMainSolved: number;
+      allCoreMainsSolved: boolean;
+    }
+  >();
+
+  // Evaluate campaign nodes first (order_index ascending), then standalone ARSENAL
+  const orderedForEval = [...sectorRows].sort((a, b) => {
+    if (a.is_standalone !== b.is_standalone) return a.is_standalone - b.is_standalone;
+    return a.order_index - b.order_index;
+  });
+
+  for (const s of orderedForEval) {
     const rawMissions = missionsBySector.get(s.id) || [];
+    const prerequisites = safeJsonArray<string>(s.prerequisites_json);
 
-    const missions = rawMissions.map((m) => {
-      const isSolved = solvedSet.has(m.problem_id);
-      const isAttempted = !isSolved && attemptedSet.has(m.problem_id);
-      const missionStatus: 'solved' | 'attempted' | 'unsolved' = isSolved
-        ? 'solved'
-        : isAttempted
-          ? 'attempted'
-          : 'unsolved';
+    const playableMainAndBoss = rawMissions.filter(
+      (m) => m.problem_id && (m.mission_type === 'main' || m.mission_type === 'boss')
+    );
+    const allMainAndBoss = rawMissions.filter(
+      (m) => m.mission_type === 'main' || m.mission_type === 'boss'
+    );
+    const playableCoreMains = rawMissions.filter(
+      (m) =>
+        m.problem_id &&
+        m.mission_type === 'main' &&
+        !m.is_boss_hidden &&
+        safeJsonArray<string>(m.required_sectors_json).length === 0
+    );
 
-      totalMissions++;
-      if (isSolved) {
-        solvedMissions++;
-        totalXp += m.xp_reward;
-      }
+    const playableMainSolved = playableMainAndBoss.filter(
+      (m) => m.problem_id && solvedSet.has(m.problem_id)
+    ).length;
+    const allCoreMainsSolved =
+      playableCoreMains.every((m) => m.problem_id && solvedSet.has(m.problem_id));
 
-      const rating = m.problem_rating ?? 1000;
-      const tier = m.battle_tier || getBattleTier(rating).name;
+    const prereqsMet =
+      Boolean(s.is_standalone) ||
+      prerequisites.every((preId) => {
+        const st = sectorStatusMap.get(preId);
+        return st === 'conquered' || st === 'skipped' || st === 'recon';
+      });
 
-      return {
-        id: m.id,
-        sectorId: m.sector_id,
-        problemId: m.problem_id,
-        problemTitle: m.problem_title,
-        problemDifficulty: m.problem_difficulty,
-        problemRating: rating,
-        battleTier: tier,
-        complexityConstraint: m.complexity_constraint,
-        orderIndex: m.order_index,
-        missionType: m.mission_type,
-        codename: m.codename,
-        storyHook: m.story_hook,
-        xpReward: m.xp_reward,
-        status: missionStatus,
-      };
-    });
+    const arsenalMissing = s.is_standalone
+      ? 0
+      : Math.max(0, (s.arsenal_required_count || 0) - userArsenalSolved);
+    const arsenalLocked = !s.is_standalone && (s.arsenal_required_count || 0) > 0 && arsenalMissing > 0;
 
-    const prereqsSatisfied = prerequisites.every((preId) => {
-      const preStatus = sectorStatusMap.get(preId);
-      return preStatus === 'conquered' || preStatus === 'skipped';
-    });
+    const lockReason: 'prerequisites' | 'arsenal' | 'both' | null =
+      !prereqsMet && arsenalLocked
+        ? 'both'
+        : arsenalLocked
+          ? 'arsenal'
+          : !prereqsMet
+            ? 'prerequisites'
+            : null;
 
-    const mainOps = missions.filter((m) => m.missionType === 'main' || m.missionType === 'boss');
-    const mainSolvedCount = mainOps.filter((m) => m.status === 'solved').length;
     const isSkipped = Boolean(s.is_skippable) && skippedSet.has(s.id);
 
-    let status: 'locked' | 'unlocked' | 'conquered' | 'skipped' | 'recon' = 'locked';
-    if (prereqsSatisfied) {
-      if (mainOps.length > 0 && mainSolvedCount === mainOps.length) {
+    let status: SectorStatus = 'locked';
+    if (s.is_standalone) {
+      status =
+        playableMainAndBoss.length > 0 && playableMainSolved === playableMainAndBoss.length
+          ? 'conquered'
+          : 'unlocked';
+    } else if (prereqsMet && !arsenalLocked) {
+      if (playableMainAndBoss.length > 0 && playableMainSolved === playableMainAndBoss.length) {
         status = 'conquered';
-        conqueredSectors++;
       } else if (isSkipped) {
         status = 'skipped';
-      } else if (missions.length === 0) {
+      } else if (rawMissions.every((m) => !m.problem_id)) {
         status = 'recon';
       } else {
         status = 'unlocked';
@@ -202,11 +273,189 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
     }
 
     sectorStatusMap.set(s.id, status);
+    sectorLockMeta.set(s.id, {
+      prereqsMet,
+      arsenalLocked,
+      arsenalMissing,
+      lockReason,
+      isSkipped,
+      mainTotal: allMainAndBoss.length,
+      mainSolved: playableMainSolved,
+      playableMainTotal: playableMainAndBoss.length,
+      playableMainSolved,
+      allCoreMainsSolved,
+    });
+  }
+
+  // Collect cross-agent reverse map: which missions in OTHER sectors each Agent unlocks
+  const crossUnlocksByAgent = new Map<
+    string,
+    Array<{ sectorId: string; sectorCode: string; agentName: string; missionTitle: string; codename: string }>
+  >();
+
+  for (const m of missionRows) {
+    const reqSectors = safeJsonArray<string>(m.required_sectors_json);
+    if (reqSectors.length === 0) continue;
+    const targetSector = sectorById.get(m.sector_id);
+    if (!targetSector) continue;
+    const isBoss = m.mission_type === 'boss' || !!m.is_boss_hidden;
+    const displayTitle = isBoss
+      ? 'Classified Boss Operation'
+      : m.problem_title || m.planned_title || m.codename;
+    for (const reqId of reqSectors) {
+      const list = crossUnlocksByAgent.get(reqId) || [];
+      list.push({
+        sectorId: targetSector.id,
+        sectorCode: targetSector.code,
+        agentName: targetSector.agent_name || targetSector.title,
+        missionTitle: displayTitle,
+        codename: m.codename,
+      });
+      crossUnlocksByAgent.set(reqId, list);
+    }
+  }
+
+  // Pass 2: assemble response with strict boss redaction & cross-agent gates
+  let totalXp = 0;
+  let conqueredSectors = 0;
+  let totalCampaignSectors = 0;
+  let solvedMissions = 0;
+  let totalMissions = 0;
+  let totalPlayableMissions = 0;
+
+  // Deduplicate XP across distinct solved problems so shared problems count cleanly once
+  const awardedXpProblems = new Set<string>();
+
+  const sectors = sectorRows.map((s) => {
+    const prerequisites = safeJsonArray<string>(s.prerequisites_json);
+    const topics = safeJsonArray<string>(s.topics_json);
+    const rawMissions = missionsBySector.get(s.id) || [];
+    const status = sectorStatusMap.get(s.id) || 'locked';
+    const meta = sectorLockMeta.get(s.id)!;
+
+    if (!s.is_standalone) {
+      totalCampaignSectors++;
+      if (status === 'conquered') conqueredSectors++;
+    }
+
+    const sectorLocked = status === 'locked';
+
+    const missions = rawMissions.map((m) => {
+      const isPlayable = Boolean(m.problem_id);
+      const isSolved = Boolean(m.problem_id && solvedSet.has(m.problem_id));
+      const isAttempted = Boolean(m.problem_id && !isSolved && attemptedSet.has(m.problem_id));
+      const missionStatus: 'solved' | 'attempted' | 'unsolved' = isSolved
+        ? 'solved'
+        : isAttempted
+          ? 'attempted'
+          : 'unsolved';
+
+      totalMissions++;
+      if (isPlayable) totalPlayableMissions++;
+      if (isSolved) {
+        solvedMissions++;
+        if (m.problem_id && !awardedXpProblems.has(m.problem_id)) {
+          awardedXpProblems.add(m.problem_id);
+          totalXp += s.is_standalone ? Math.min(55, Math.max(20, m.xp_reward)) : m.xp_reward;
+        }
+      }
+
+      const requiredSectors = safeJsonArray<string>(m.required_sectors_json);
+      const missingAgents = requiredSectors
+        .filter((reqId) => sectorStatusMap.get(reqId) !== 'conquered')
+        .map((reqId) => {
+          const reqSec = sectorById.get(reqId);
+          return {
+            sectorId: reqId,
+            code: reqSec?.code || reqId,
+            agentName: reqSec?.agent_name || reqSec?.title || reqId,
+          };
+        });
+
+      const isBoss = m.mission_type === 'boss' || Boolean(m.is_boss_hidden);
+      const bossReady = meta.allCoreMainsSolved || isSolved;
+      const isRedacted = isBoss && (sectorLocked || !bossReady);
+
+      if (isRedacted) {
+        return {
+          id: m.id,
+          sectorId: m.sector_id,
+          problemId: null,
+          problemTitle: 'CLASSIFIED FINAL OPERATION',
+          problemDifficulty: null,
+          problemRating: null,
+          battleTier: null,
+          complexityConstraint: null,
+          tags: [] as string[],
+          orderIndex: m.order_index,
+          missionType: m.mission_type,
+          codename: '████████ [REDACTED]',
+          storyHook:
+            sectorLocked
+              ? 'Breach sector prerequisites to initiate decryption of this classified Boss operation.'
+              : 'Clear every primary sector operation to decrypt final Boss intelligence.',
+          xpReward: 0,
+          status: 'unsolved' as const,
+          requiredSectors: [] as string[],
+          missingAgents: [] as Array<{ sectorId: string; code: string; agentName: string }>,
+          isBossHidden: true,
+          isRedacted: true,
+          isPlayable: false,
+          missionLocked: true,
+        };
+      }
+
+      const rating = m.problem_rating ?? m.planned_rating ?? 1200;
+      const tier = m.battle_tier || getBattleTier(rating).name;
+      const tags = safeJsonArray<string>(m.problem_tags_json || m.planned_tags_json);
+      const effectiveXp = s.is_standalone ? Math.min(55, Math.max(20, m.xp_reward)) : m.xp_reward;
+
+      return {
+        id: m.id,
+        sectorId: m.sector_id,
+        problemId: m.problem_id,
+        problemTitle: m.problem_title || m.planned_title || m.codename,
+        problemDifficulty: (m.problem_difficulty as 'Easy' | 'Medium' | 'Hard') || 'Medium',
+        problemRating: rating,
+        battleTier: tier,
+        complexityConstraint: m.complexity_constraint || null,
+        tags,
+        orderIndex: m.order_index,
+        missionType: m.mission_type,
+        codename: m.codename,
+        storyHook: m.story_hook,
+        xpReward: effectiveXp,
+        status: missionStatus,
+        requiredSectors,
+        missingAgents,
+        isBossHidden: isBoss,
+        isRedacted: false,
+        isPlayable,
+        missionLocked: sectorLocked || missingAgents.length > 0,
+      };
+    });
+
+    const fallbackCaseFile: AgentCaseFile = {
+      dossierCode: `DOSSIER // ${s.code}`,
+      callsign: (s.agent_name || s.codename).toUpperCase(),
+      rank: s.agent_rank || 'AGENT',
+      division: s.track,
+      roleSummary: s.story_brief,
+      powers: topics,
+      scopeTopics: topics,
+      complexityProfile: [],
+      doctrine: [],
+    };
+    const caseFile = safeJsonObject<AgentCaseFile>(s.case_file_json, fallbackCaseFile);
 
     return {
       id: s.id,
       code: s.code,
       orderIndex: s.order_index,
+      tier: s.tier ?? 1,
+      track: s.track || 'FOUNDATION',
+      agentName: s.agent_name || s.codename,
+      agentRank: s.agent_rank || 'OPERATIVE',
       title: s.title,
       subtitle: s.subtitle,
       codename: s.codename,
@@ -215,17 +464,32 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
       prerequisites,
       isSkippable: Boolean(s.is_skippable),
       isMandatory: Boolean(s.is_mandatory),
-      isSkipped,
+      isStandalone: Boolean(s.is_standalone),
+      isSkipped: meta.isSkipped,
+      arsenalRequiredCount: s.arsenal_required_count || 0,
+      userArsenalSolved,
+      arsenalMissing: meta.arsenalMissing,
+      arsenalLocked: meta.arsenalLocked,
+      lockReason: meta.lockReason,
       mapX: s.map_x,
       mapY: s.map_y,
       badgeTitle: s.badge_title,
       themeColor: s.theme_color,
       status,
-      mainTotal: mainOps.length,
-      mainSolved: mainSolvedCount,
+      mainTotal: meta.mainTotal,
+      mainSolved: meta.mainSolved,
+      playableMainTotal: meta.playableMainTotal,
+      playableMainSolved: meta.playableMainSolved,
+      caseFile,
+      unlocksCrossMissions: crossUnlocksByAgent.get(s.id) || [],
       missions,
     };
   });
+
+  // Find next upcoming Arsenal Stay-Sharp checkpoint
+  const nextArsenalGate = sectors
+    .filter((s) => !s.isStandalone && s.arsenalRequiredCount > userArsenalSolved)
+    .sort((a, b) => a.arsenalRequiredCount - b.arsenalRequiredCount)[0];
 
   const rankMeta = computeTacticalRank(totalXp);
 
@@ -237,9 +501,14 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
       nextRankTitle: rankMeta.nextRankTitle,
       nextRankXp: rankMeta.nextRankXp,
       conqueredSectors,
-      totalSectors: sectors.length,
+      totalSectors: totalCampaignSectors,
       solvedMissions,
       totalMissions,
+      totalPlayableMissions,
+      arsenalSolved: userArsenalSolved,
+      nextArsenalThreshold: nextArsenalGate?.arsenalRequiredCount ?? null,
+      nextArsenalSectorCode: nextArsenalGate?.code ?? null,
+      nextArsenalAgentName: nextArsenalGate?.agentName ?? null,
     },
   });
 });
@@ -257,7 +526,7 @@ router.post('/campaign/sectors/:id/skip', requireAuth, (req: AuthenticatedReques
     return res.status(404).json({ error: 'Campaign sector not found' });
   }
   if (!sector.is_skippable) {
-    return res.status(400).json({ error: 'This sector is mandatory and cannot be skipped.' });
+    return res.status(400).json({ error: 'This sector cannot be bypassed.' });
   }
 
   const existing = db
@@ -265,7 +534,7 @@ router.post('/campaign/sectors/:id/skip', requireAuth, (req: AuthenticatedReques
     .get(userId, sectorId);
 
   const requestedSkip =
-    typeof req.body?.skip === 'boolean' ? Boolean(req.body.skip) : !Boolean(existing);
+    typeof req.body?.skip === 'boolean' ? Boolean(req.body.skip) : !existing;
 
   if (requestedSkip) {
     db.prepare(
@@ -284,13 +553,20 @@ router.post('/campaign/sectors/:id/skip', requireAuth, (req: AuthenticatedReques
 
 router.post('/admin/campaign/sectors/:id/missions', requireAdmin, (req: AuthenticatedRequest, res) => {
   const sectorId = String(req.params.id);
+  const missionId = String(req.body?.missionId || '').trim();
   const problemId = String(req.body?.problemId || '').trim();
   const missionTypeRaw = String(req.body?.missionType || 'main');
   const missionType: 'main' | 'side_quest' | 'boss' =
     missionTypeRaw === 'side_quest' || missionTypeRaw === 'boss' ? missionTypeRaw : 'main';
   const codename = String(req.body?.codename || '').trim();
-  const storyHook = String(req.body?.storyHook || '').trim() || 'Squad deployment mission attached by Command.';
-  const xpReward = Math.max(25, Math.min(2000, Number(req.body?.xpReward) || 150));
+  const storyHook =
+    String(req.body?.storyHook || '').trim() || 'Tactical engagement assigned by Command HQ.';
+  const rawXp = Math.max(20, Math.min(2000, Number(req.body?.xpReward) || 150));
+  const xpReward = sectorId === 'ARSENAL' ? Math.min(55, Math.max(20, rawXp)) : rawXp;
+  const requiredSectors = Array.isArray(req.body?.requiredSectors)
+    ? req.body.requiredSectors.map(String)
+    : [];
+  const isBossHidden = missionType === 'boss' || Boolean(req.body?.isBossHidden);
 
   if (!problemId) {
     return res.status(400).json({ error: 'problemId is required' });
@@ -303,23 +579,47 @@ router.post('/admin/campaign/sectors/:id/missions', requireAdmin, (req: Authenti
   }
 
   const problem = db
-    .prepare('SELECT id, title FROM problems WHERE id = ?')
-    .get(problemId) as { id: string; title: string } | undefined;
+    .prepare('SELECT id, title, problem_rating, tags_json FROM problems WHERE id = ?')
+    .get(problemId) as
+    | { id: string; title: string; problem_rating: number | null; tags_json: string | null }
+    | undefined;
   if (!problem) {
     return res.status(404).json({ error: 'Problem not found' });
   }
 
+  // Bind an existing planned mission slot if missionId is specified
+  if (missionId) {
+    const slot = db
+      .prepare('SELECT id FROM campaign_missions WHERE id = ? AND sector_id = ?')
+      .get(missionId, sectorId) as { id: string } | undefined;
+    if (!slot) {
+      return res.status(404).json({ error: 'Target cataloged mission slot not found in sector' });
+    }
+    db.prepare('UPDATE campaign_missions SET problem_id = ? WHERE id = ?').run(problemId, slot.id);
+    const updated = db.prepare('SELECT * FROM campaign_missions WHERE id = ?').get(slot.id);
+    return res.status(201).json({ mission: updated });
+  }
+
   const existing = db
-    .prepare('SELECT id, order_index FROM campaign_missions WHERE sector_id = ? AND problem_id = ?')
-    .get(sectorId, problemId) as { id: string; order_index: number } | undefined;
+    .prepare('SELECT id FROM campaign_missions WHERE sector_id = ? AND problem_id = ?')
+    .get(sectorId, problemId) as { id: string } | undefined;
 
   const finalCodename = codename || problem.title;
   if (existing) {
     db.prepare(
       `UPDATE campaign_missions
-       SET mission_type = ?, codename = ?, story_hook = ?, xp_reward = ?
+       SET mission_type = ?, codename = ?, story_hook = ?, xp_reward = ?,
+           required_sectors_json = ?, is_boss_hidden = ?
        WHERE id = ?`
-    ).run(missionType, finalCodename, storyHook, xpReward, existing.id);
+    ).run(
+      missionType,
+      finalCodename,
+      storyHook,
+      xpReward,
+      JSON.stringify(requiredSectors),
+      isBossHidden ? 1 : 0,
+      existing.id
+    );
 
     const updated = db.prepare('SELECT * FROM campaign_missions WHERE id = ?').get(existing.id);
     return res.status(201).json({ mission: updated });
@@ -331,26 +631,41 @@ router.post('/admin/campaign/sectors/:id/missions', requireAdmin, (req: Authenti
 
   const id = `mis-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   db.prepare(
-    `INSERT INTO campaign_missions (id, sector_id, problem_id, order_index, mission_type, codename, story_hook, xp_reward)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, sectorId, problemId, countRow.next_idx, missionType, finalCodename, storyHook, xpReward);
+    `INSERT INTO campaign_missions (
+      id, sector_id, problem_id, order_index, mission_type, codename, story_hook,
+      xp_reward, required_sectors_json, is_boss_hidden, planned_title, planned_tags_json, planned_rating
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    sectorId,
+    problemId,
+    countRow.next_idx,
+    missionType,
+    finalCodename,
+    storyHook,
+    xpReward,
+    JSON.stringify(requiredSectors),
+    isBossHidden ? 1 : 0,
+    problem.title,
+    problem.tags_json || '[]',
+    problem.problem_rating ?? 1200
+  );
 
   const inserted = db.prepare('SELECT * FROM campaign_missions WHERE id = ?').get(id);
   return res.status(201).json({ mission: inserted });
 });
 
 router.delete(
-  '/admin/campaign/sectors/:id/missions/:problemId',
+  '/admin/campaign/sectors/:id/missions/:missionOrProblemId',
   requireAdmin,
   (req: AuthenticatedRequest, res) => {
     const sectorId = String(req.params.id);
-    const problemId = String(req.params.problemId);
+    const key = String(req.params.missionOrProblemId);
     const db = getDb();
 
-    db.prepare('DELETE FROM campaign_missions WHERE sector_id = ? AND problem_id = ?').run(
-      sectorId,
-      problemId
-    );
+    db.prepare(
+      'DELETE FROM campaign_missions WHERE sector_id = ? AND (id = ? OR problem_id = ?)'
+    ).run(sectorId, key, key);
     return res.json({ ok: true });
   }
 );
