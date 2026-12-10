@@ -1190,6 +1190,18 @@ export function seedExpandedWarfareCampaign(): void {
     WHERE id IN ('sec-0','sec-1','sec-2','sec-3','sec-4','sec-5','sec-6','sec-7','sec-8');
   `);
 
+  const builtinProblemIds = new Set<string>([
+    'prob-1', 'prob-2', 'prob-3', 'prob-4', 'prob-5', 'prob-6', 'prob-7', 'prob-8',
+    ...CAMPAIGN_PROBLEMS.map((p) => p.id),
+    ...WARFARE_PLAYABLE_PROBLEMS.map((p) => p.id),
+  ]);
+  const existingCustomBindings = db
+    .prepare(`SELECT sector_id, planned_title, problem_id FROM campaign_missions WHERE id LIKE 'wfm-%' AND problem_id IS NOT NULL`)
+    .all() as Array<{ sector_id: string; planned_title: string | null; problem_id: string }>;
+  const preservedBindings = existingCustomBindings.filter((r) => !builtinProblemIds.has(r.problem_id));
+
+  db.exec(`DELETE FROM campaign_missions WHERE id LIKE 'wfm-%';`);
+
   const upsertMission = db.prepare(`
     INSERT INTO campaign_missions (
       id, sector_id, problem_id, order_index, mission_type, codename, story_hook,
@@ -1197,7 +1209,7 @@ export function seedExpandedWarfareCampaign(): void {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       sector_id = excluded.sector_id,
-      problem_id = COALESCE(campaign_missions.problem_id, excluded.problem_id),
+      problem_id = excluded.problem_id,
       order_index = excluded.order_index,
       mission_type = excluded.mission_type,
       codename = excluded.codename,
@@ -1226,6 +1238,15 @@ export function seedExpandedWarfareCampaign(): void {
       JSON.stringify(m.plannedTags),
       m.plannedRating
     );
+  }
+
+  const restoreStmt = db.prepare(
+    `UPDATE campaign_missions SET problem_id = ? WHERE sector_id = ? AND planned_title = ? AND problem_id IS NULL`
+  );
+  for (const b of preservedBindings) {
+    if (b.planned_title) {
+      restoreStmt.run(b.problem_id, b.sector_id, b.planned_title);
+    }
   }
 
   db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(migrationKey, now);
@@ -1261,4 +1282,214 @@ export function syncWarfareMapLayout(): void {
     migrationKey,
     new Date().toISOString()
   );
+}
+
+export function syncWarfareCatalogV8(): void {
+  const db = getDb();
+  const migrationKey = 'v8_warfare_consecutive_layout_and_catalog';
+  const already = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationKey);
+  if (already) return;
+
+  const now = new Date().toISOString();
+
+  const upsertProb = db.prepare(`
+    INSERT INTO problems (
+      id, title, slug, difficulty, category, tags_json,
+      time_limit_ms, memory_limit_mb, acceptance_rate, likes, dislikes,
+      description, input_format, output_format, examples_json, constraints_json,
+      hints_json, boilerplate_json, problem_type, function_signature_json,
+      complexity_constraint, problem_rating, battle_tier,
+      created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      title = excluded.title,
+      difficulty = excluded.difficulty,
+      category = excluded.category,
+      tags_json = excluded.tags_json,
+      description = excluded.description,
+      input_format = excluded.input_format,
+      output_format = excluded.output_format,
+      examples_json = excluded.examples_json,
+      constraints_json = excluded.constraints_json,
+      hints_json = excluded.hints_json,
+      boilerplate_json = excluded.boilerplate_json,
+      problem_type = excluded.problem_type,
+      function_signature_json = excluded.function_signature_json,
+      complexity_constraint = excluded.complexity_constraint,
+      problem_rating = excluded.problem_rating,
+      battle_tier = excluded.battle_tier
+  `);
+
+  const upsertTc = db.prepare(`
+    INSERT INTO test_cases (
+      id, problem_id, input, expected_output, explanation, is_hidden, match_any_line, order_index
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      input = excluded.input,
+      expected_output = excluded.expected_output,
+      explanation = excluded.explanation,
+      is_hidden = excluded.is_hidden,
+      match_any_line = excluded.match_any_line,
+      order_index = excluded.order_index
+  `);
+
+  for (const p of WARFARE_PLAYABLE_PROBLEMS) {
+    const boilerplate = generateStarterBoilerplate(p.problemType, p.functionSignature);
+    const tier = getBattleTier(p.problemRating).name;
+    upsertProb.run(
+      p.id,
+      p.title,
+      p.slug,
+      p.difficulty,
+      p.category,
+      JSON.stringify(p.tags),
+      p.timeLimitMs,
+      p.memoryLimitMb,
+      0,
+      120,
+      0,
+      p.description,
+      p.inputFormat,
+      p.outputFormat,
+      JSON.stringify(p.examples),
+      JSON.stringify(p.constraints),
+      JSON.stringify(p.hints),
+      JSON.stringify(boilerplate),
+      p.problemType,
+      JSON.stringify(p.functionSignature),
+      p.complexityConstraint,
+      p.problemRating,
+      tier,
+      'user-admin-2',
+      now
+    );
+
+    let orderIdx = 0;
+    for (const tc of p.sampleTestCases) {
+      upsertTc.run(tc.id, p.id, tc.input, tc.expectedOutput, tc.explanation || null, 0, tc.matchAnyLine ? 1 : 0, orderIdx++);
+    }
+    for (const htc of p.hiddenTestCases) {
+      upsertTc.run(htc.id, p.id, htc.input, htc.expectedOutput, null, 1, htc.matchAnyLine ? 1 : 0, orderIdx++);
+    }
+  }
+
+  const upsertSector = db.prepare(`
+    INSERT INTO campaign_sectors (
+      id, code, order_index, tier, track, agent_name, agent_rank,
+      title, subtitle, codename, story_brief,
+      topics_json, prerequisites_json, is_skippable, is_mandatory,
+      is_standalone, arsenal_required_count, map_x, map_y,
+      badge_title, theme_color, case_file_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      code = excluded.code,
+      order_index = excluded.order_index,
+      tier = excluded.tier,
+      track = excluded.track,
+      agent_name = excluded.agent_name,
+      agent_rank = excluded.agent_rank,
+      title = excluded.title,
+      subtitle = excluded.subtitle,
+      codename = excluded.codename,
+      story_brief = excluded.story_brief,
+      topics_json = excluded.topics_json,
+      prerequisites_json = excluded.prerequisites_json,
+      is_skippable = excluded.is_skippable,
+      is_mandatory = excluded.is_mandatory,
+      is_standalone = excluded.is_standalone,
+      arsenal_required_count = excluded.arsenal_required_count,
+      map_x = excluded.map_x,
+      map_y = excluded.map_y,
+      badge_title = excluded.badge_title,
+      theme_color = excluded.theme_color,
+      case_file_json = excluded.case_file_json
+  `);
+
+  for (const s of WARFARE_SECTORS) {
+    upsertSector.run(
+      s.id,
+      s.code,
+      s.orderIndex,
+      s.tier,
+      s.track,
+      s.agentName,
+      s.agentRank,
+      s.title,
+      s.subtitle,
+      s.codename,
+      s.storyBrief,
+      JSON.stringify(s.topics),
+      JSON.stringify(s.prerequisites),
+      s.isSkippable ? 1 : 0,
+      s.isMandatory ? 1 : 0,
+      s.isStandalone ? 1 : 0,
+      s.arsenalRequiredCount,
+      s.mapX,
+      s.mapY,
+      s.badgeTitle,
+      s.themeColor,
+      JSON.stringify(s.caseFile)
+    );
+  }
+
+  const builtinProblemIds = new Set<string>([
+    'prob-1', 'prob-2', 'prob-3', 'prob-4', 'prob-5', 'prob-6', 'prob-7', 'prob-8',
+    ...CAMPAIGN_PROBLEMS.map((p) => p.id),
+    ...WARFARE_PLAYABLE_PROBLEMS.map((p) => p.id),
+  ]);
+  const existingCustomBindings = db
+    .prepare(`SELECT sector_id, planned_title, problem_id FROM campaign_missions WHERE id LIKE 'wfm-%' AND problem_id IS NOT NULL`)
+    .all() as Array<{ sector_id: string; planned_title: string | null; problem_id: string }>;
+  const preservedBindings = existingCustomBindings.filter((r) => !builtinProblemIds.has(r.problem_id));
+
+  db.exec(`DELETE FROM campaign_missions WHERE id LIKE 'wfm-%';`);
+
+  const upsertMission = db.prepare(`
+    INSERT INTO campaign_missions (
+      id, sector_id, problem_id, order_index, mission_type, codename, story_hook,
+      xp_reward, required_sectors_json, is_boss_hidden, planned_title, planned_tags_json, planned_rating
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      sector_id = excluded.sector_id,
+      problem_id = excluded.problem_id,
+      order_index = excluded.order_index,
+      mission_type = excluded.mission_type,
+      codename = excluded.codename,
+      story_hook = excluded.story_hook,
+      xp_reward = excluded.xp_reward,
+      required_sectors_json = excluded.required_sectors_json,
+      is_boss_hidden = excluded.is_boss_hidden,
+      planned_title = excluded.planned_title,
+      planned_tags_json = excluded.planned_tags_json,
+      planned_rating = excluded.planned_rating
+  `);
+
+  for (const m of WARFARE_MISSIONS) {
+    upsertMission.run(
+      m.id,
+      m.sectorId,
+      m.problemId,
+      m.orderIndex,
+      m.missionType,
+      m.codename,
+      m.storyHook,
+      m.xpReward,
+      JSON.stringify(m.requiredSectors),
+      m.isBossHidden ? 1 : 0,
+      m.plannedTitle,
+      JSON.stringify(m.plannedTags),
+      m.plannedRating
+    );
+  }
+
+  const restoreStmt = db.prepare(
+    `UPDATE campaign_missions SET problem_id = ? WHERE sector_id = ? AND planned_title = ? AND problem_id IS NULL`
+  );
+  for (const b of preservedBindings) {
+    if (b.planned_title) {
+      restoreStmt.run(b.problem_id, b.sector_id, b.planned_title);
+    }
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(migrationKey, now);
 }

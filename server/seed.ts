@@ -3,6 +3,7 @@ import {
   seedExpandedWarfareCampaign,
   seedWarfareCampaign,
   syncWarfareCaseFiles,
+  syncWarfareCatalogV8,
   syncWarfareMapLayout,
 } from './campaignSeed.ts';
 import { FunctionSignature, ProblemType } from './types.ts';
@@ -973,4 +974,5 @@ export function seedDatabaseIfEmpty(): void {
   seedExpandedWarfareCampaign();
   syncWarfareCaseFiles();
   syncWarfareMapLayout();
+  syncWarfareCatalogV8();
 }
