@@ -1,9 +1,9 @@
 import { getDb } from './db.ts';
-import { seedWarfareCampaign } from './campaignSeed.ts';
+import { seedExpandedWarfareCampaign, seedWarfareCampaign } from './campaignSeed.ts';
 import { FunctionSignature, ProblemType } from './types.ts';
 import { hashPassword } from './utils/auth.ts';
 
-export { seedWarfareCampaign };
+export { seedExpandedWarfareCampaign, seedWarfareCampaign };
 
 export interface SeedProblem {
   id: string;
@@ -965,4 +965,5 @@ export function seedDatabaseIfEmpty(): void {
   upgradeSeedProblemsToLeetCodeFormat();
   applyBattleRatingsToSeedProblems();
   seedWarfareCampaign();
+  seedExpandedWarfareCampaign();
 }
