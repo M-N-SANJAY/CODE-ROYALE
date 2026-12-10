@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Crosshair,
   Eye,
   EyeOff,
   FastForward,
+  FileText,
   Flame,
   FolderKanban,
   Link2,
@@ -54,6 +57,34 @@ const TIER_LABELS: Array<{ id: TierFilter; label: string; color: string }> = [
   { id: '4', label: 'T4 Strategic (N26–N36)', color: '#06b6d4' },
   { id: '5', label: 'T5 Apex (N37–N43)', color: '#ec4899' },
 ];
+
+const THEATER_JUMPS: Array<{ id: TierFilter; label: string; mapX: number; color: string }> = [
+  { id: '99', label: 'Arsenal', mapX: 130, color: '#f43f5e' },
+  { id: '0', label: 'Bootcamp', mapX: 130, color: '#38bdf8' },
+  { id: '1', label: 'T1', mapX: 490, color: '#f59e0b' },
+  { id: '2', label: 'T2', mapX: 1170, color: '#ef4444' },
+  { id: '3', label: 'T3', mapX: 1835, color: '#a855f7' },
+  { id: '4', label: 'T4', mapX: 2375, color: '#06b6d4' },
+  { id: '5', label: 'T5', mapX: 2890, color: '#ec4899' },
+];
+
+function buildSupplyPath(x1: number, y1: number, x2: number, y2: number): string {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  if (Math.abs(dx) < 8) {
+    if (Math.abs(dy) <= 230) {
+      return `M ${x1} ${y1} L ${x2} ${y2}`;
+    }
+    const bow = dy > 0 ? 74 : -74;
+    return `M ${x1} ${y1} C ${x1 + bow} ${y1}, ${x2 + bow} ${y2}, ${x2} ${y2}`;
+  }
+  if (Math.abs(dy) < 10 && Math.abs(dx) > 340) {
+    const midX = (x1 + x2) / 2;
+    return `M ${x1} ${y1} Q ${midX} ${y1 - 86} ${x2} ${y2}`;
+  }
+  const cx = (x1 + x2) / 2;
+  return `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
+}
 
 export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProblem }) => {
   const { currentUser, problems, refreshProblems } = useCodeRoyale();
@@ -136,16 +167,24 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     loadCampaign();
   }, [loadCampaign, currentUser.id, currentUser.role]);
 
-  const scrollToSector = useCallback(
-    (sector: CampaignSector | undefined | null) => {
+  const scrollToX = useCallback(
+    (mapX: number) => {
       const container = mapViewportRef.current;
-      if (!container || !sector) return;
-      const svgWidth = Math.max(container.clientWidth, Math.round((2820 * mapZoomPct) / 100));
-      const targetX = (sector.mapX / 2860) * svgWidth;
+      if (!container) return;
+      const svgWidth = Math.max(container.clientWidth, Math.round((3080 * mapZoomPct) / 100));
+      const targetX = (mapX / 3120) * svgWidth;
       const left = Math.max(0, Math.min(svgWidth - container.clientWidth, targetX - container.clientWidth / 2));
       container.scrollTo({ left, behavior: 'smooth' });
     },
     [mapZoomPct]
+  );
+
+  const scrollToSector = useCallback(
+    (sector: CampaignSector | undefined | null) => {
+      if (!sector) return;
+      scrollToX(sector.mapX);
+    },
+    [scrollToX]
   );
 
   const selectAndCenterSector = useCallback(
@@ -206,6 +245,33 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   const selectedSector = useMemo(
     () => sectorMap.get(selectedSectorId) || sectors[0] || null,
     [sectorMap, selectedSectorId, sectors]
+  );
+
+  const hoveredSector = useMemo(
+    () => (hoveredSectorId ? sectorMap.get(hoveredSectorId) || null : null),
+    [hoveredSectorId, sectorMap]
+  );
+
+  const orderedCampaignSectors = useMemo(
+    () => sectors.filter((s) => !s.isStandalone).sort((a, b) => a.orderIndex - b.orderIndex),
+    [sectors]
+  );
+
+  const sequentialIdx = selectedSector
+    ? orderedCampaignSectors.findIndex((s) => s.id === selectedSector.id)
+    : -1;
+  const prevSequentialSector =
+    sequentialIdx > 0 ? orderedCampaignSectors[sequentialIdx - 1] : null;
+  const nextSequentialSector =
+    sequentialIdx >= 0 && sequentialIdx < orderedCampaignSectors.length - 1
+      ? orderedCampaignSectors[sequentialIdx + 1]
+      : orderedCampaignSectors.length > 0 && selectedSector?.isStandalone
+        ? orderedCampaignSectors[0]
+        : null;
+
+  const sequentialSpinePoints = useMemo(
+    () => orderedCampaignSectors.map((s) => `${s.mapX},${s.mapY}`).join(' '),
+    [orderedCampaignSectors]
   );
 
   const filteredSectorStrip = useMemo(() => {
@@ -543,7 +609,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               <button
                 key={ma.sectorId}
                 type="button"
-                onClick={() => setSelectedSectorId(ma.sectorId)}
+                onClick={() => selectAndCenterSector(ma.sectorId)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -938,67 +1004,196 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
           position: 'relative',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-secondary)', letterSpacing: '0.06em' }}>
-            CALLSIGN: {currentUser.username.toUpperCase()} • DRAG MAP TO PAN OR CLICK ANY SOLDIER NODE
-          </span>
-          <div style={{ display: 'flex', gap: '12px', fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
+        {/* Top Constellation HUD: Callsign + Consecutive Agent Stepper + Quick-Jump Theater + Legend */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '10px',
+            flexWrap: 'wrap',
+            gap: '10px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 800,
+                color: 'var(--text-secondary)',
+                letterSpacing: '0.06em',
+                marginRight: '4px',
+              }}
+            >
+              CALLSIGN: {currentUser.username.toUpperCase()}
+            </span>
+
+            {/* Consecutive Node Stepper */}
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '3px',
+                borderRadius: '9px',
+                background: 'var(--bg-tertiary)',
+                border: '1px solid var(--border-medium)',
+              }}
+            >
+              <button
+                type="button"
+                disabled={!prevSequentialSector}
+                onClick={() => prevSequentialSector && selectAndCenterSector(prevSequentialSector.id)}
+                className="btn-secondary"
+                title={prevSequentialSector ? `Prev: ${prevSequentialSector.code} ${prevSequentialSector.agentName}` : 'Start of theater'}
+                style={{
+                  padding: '4px 8px',
+                  fontSize: '11px',
+                  border: 'none',
+                  opacity: prevSequentialSector ? 1 : 0.4,
+                  cursor: prevSequentialSector ? 'pointer' : 'not-allowed',
+                }}
+              >
+                <ChevronLeft size={13} /> Prev
+              </button>
+              <span
+                className="cr-tabular"
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                  padding: '0 8px',
+                  color: selectedSector?.themeColor || 'var(--accent-amber)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {selectedSector ? `${selectedSector.code} • ${selectedSector.agentName}` : 'Select Agent'}
+              </span>
+              <button
+                type="button"
+                disabled={!nextSequentialSector}
+                onClick={() => nextSequentialSector && selectAndCenterSector(nextSequentialSector.id)}
+                className="btn-secondary"
+                title={nextSequentialSector ? `Next: ${nextSequentialSector.code} ${nextSequentialSector.agentName}` : 'End of theater'}
+                style={{
+                  padding: '4px 8px',
+                  fontSize: '11px',
+                  border: 'none',
+                  opacity: nextSequentialSector ? 1 : 0.4,
+                  cursor: nextSequentialSector ? 'pointer' : 'not-allowed',
+                }}
+              >
+                Next <ChevronRight size={13} />
+              </button>
+            </div>
+          </div>
+
+          {/* Quick-Jump Theater Bar */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+              GLIDE TO:
+            </span>
+            {THEATER_JUMPS.map((tj) => (
+              <button
+                key={tj.id}
+                type="button"
+                className="cr-pill"
+                onClick={() => scrollToX(tj.mapX)}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  fontSize: '10.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  background: `${tj.color}18`,
+                  border: `1px solid ${tj.color}44`,
+                  color: tj.color,
+                }}
+              >
+                {tj.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ color: 'var(--verdict-ac)' }}>● Conquered</span>
-            <span style={{ color: 'var(--accent-amber)' }}>● Active Front</span>
-            <span style={{ color: '#f43f5e' }}>● Arsenal Range</span>
-            <span style={{ color: '#06b6d4' }}>● Recon Catalog</span>
+            <span style={{ color: '#38bdf8' }}>● Prereq In</span>
+            <span style={{ color: 'var(--accent-amber)' }}>● Unlocks Out</span>
+            <span style={{ color: '#f43f5e' }}>● Arsenal</span>
             <span style={{ color: 'var(--text-dim)' }}>● Locked</span>
           </div>
         </div>
 
+        <div style={{ position: 'relative' }}>
         <div
           ref={mapViewportRef}
           onMouseDown={handleMapMouseDown}
           onMouseMove={handleMapMouseMove}
           onMouseUp={handleMapMouseEnd}
           onMouseLeave={handleMapMouseEnd}
-          className="tactical-grid-bg"
+          className="cr-holo-canvas"
           style={{
             overflowX: 'auto',
-            borderRadius: '10px',
-            border: '1px solid rgba(148, 163, 184, 0.16)',
-            background: 'radial-gradient(ellipse at 50% 0%, rgba(30, 41, 59, 0.92), #090d16 78%)',
             cursor: isPanning ? 'grabbing' : 'grab',
             userSelect: 'none',
           }}
         >
-        <div style={{ width: `${Math.round((2820 * mapZoomPct) / 100)}px`, minWidth: '100%' }}>
+        <div style={{ width: `${Math.round((3080 * mapZoomPct) / 100)}px`, minWidth: '100%' }}>
           <svg
-            viewBox="0 0 2860 1120"
+            viewBox="0 0 3120 960"
             style={{ width: '100%', height: 'auto', display: 'block' }}
           >
-            {/* Theater Tier Zone Bands & Top Header Pills */}
+            <defs>
+              <radialGradient id="zoneGlowT1" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="zoneGlowT2" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stopColor="#ef4444" stopOpacity="0.11" />
+                <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="zoneGlowT3" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stopColor="#a855f7" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="zoneGlowT4" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.11" />
+                <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="zoneGlowT5" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stopColor="#ec4899" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+
+            {/* Five Themed Zone Glass Panels + GPU Radial Auras */}
             {[
-              { x: 230, w: 1425, fill: 'rgba(245, 158, 11, 0.03)', stroke: 'rgba(245, 158, 11, 0.14)', pillW: 360, color: '#fbbf24', label: 'TIER 1–2 • FOUNDATIONS & CORE COMBAT (N01–N19)' },
-              { x: 1675, w: 370, fill: 'rgba(168, 85, 247, 0.035)', stroke: 'rgba(168, 85, 247, 0.18)', pillW: 214, color: '#c084fc', label: 'TIER 3 • SPEC OPS (N20–N25)' },
-              { x: 2065, w: 390, fill: 'rgba(6, 182, 212, 0.035)', stroke: 'rgba(6, 182, 212, 0.18)', pillW: 224, color: '#22d3ee', label: 'TIER 4 • STRATEGIC (N26–N36)' },
-              { x: 2475, w: 370, fill: 'rgba(236, 72, 153, 0.035)', stroke: 'rgba(236, 72, 153, 0.18)', pillW: 190, color: '#f472b6', label: 'TIER 5 • APEX (N37–N43)' },
+              { x: 250, w: 480, grad: 'url(#zoneGlowT1)', stroke: 'rgba(245, 158, 11, 0.22)', pillW: 252, color: '#fbbf24', label: 'TIER 1 • FOUNDATIONS (N01–N07)' },
+              { x: 755, w: 820, grad: 'url(#zoneGlowT2)', stroke: 'rgba(239, 68, 68, 0.22)', pillW: 266, color: '#f87171', label: 'TIER 2 • CORE COMBAT (N08–N19)' },
+              { x: 1615, w: 445, grad: 'url(#zoneGlowT3)', stroke: 'rgba(168, 85, 247, 0.24)', pillW: 242, color: '#c084fc', label: 'TIER 3 • BLACK-OPS (N20–N25)' },
+              { x: 2090, w: 565, grad: 'url(#zoneGlowT4)', stroke: 'rgba(6, 182, 212, 0.24)', pillW: 258, color: '#22d3ee', label: 'TIER 4 • STRATEGIC (N26–N36)' },
+              { x: 2685, w: 405, grad: 'url(#zoneGlowT5)', stroke: 'rgba(236, 72, 153, 0.24)', pillW: 244, color: '#f472b6', label: 'TIER 5 • APEX MARSHALS (N37–N43)' },
             ].map((zone) => {
               const midX = zone.x + zone.w / 2;
               return (
                 <g key={zone.label}>
                   <rect
                     x={zone.x}
-                    y={54}
+                    y={52}
                     width={zone.w}
-                    height={982}
-                    rx={14}
-                    fill={zone.fill}
+                    height={830}
+                    rx={16}
+                    fill={zone.grad}
                     stroke={zone.stroke}
-                    strokeWidth={1}
+                    strokeWidth={1.1}
                   />
+                  <rect x={zone.x + 18} y={52} width={zone.w - 36} height={3} rx={1.5} fill={zone.color} opacity={0.75} />
                   <rect
                     x={midX - zone.pillW / 2}
                     y={14}
                     width={zone.pillW}
                     height={28}
                     rx={14}
-                    fill="rgba(15, 23, 42, 0.92)"
+                    fill="rgba(9, 13, 22, 0.94)"
                     stroke={zone.stroke}
                     strokeWidth={1.2}
                   />
@@ -1017,59 +1212,83 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               );
             })}
 
-            {/* Standalone Arsenal Enclosure */}
+            {/* Standalone Arsenal & Bootcamp Enclosures */}
             <rect
-              x={32}
-              y={80}
-              width={176}
-              height={204}
+              x={34}
+              y={96}
+              width={192}
+              height={222}
               rx={16}
               fill="rgba(244, 63, 94, 0.07)"
               stroke="rgba(244, 63, 94, 0.45)"
               strokeDasharray="6 4"
               strokeWidth={1.5}
             />
-            <text x={120} y={102} textAnchor="middle" fill="#fda4af" fontSize="10" fontWeight="900" letterSpacing="1.2">
-              STANDALONE RANGE
+            <text x={130} y={120} textAnchor="middle" fill="#fda4af" fontSize="10" fontWeight="900" letterSpacing="1.1">
+              BLACK-SITE ARSENAL
+            </text>
+
+            <rect
+              x={34}
+              y={496}
+              width={192}
+              height={218}
+              rx={16}
+              fill="rgba(56, 189, 248, 0.06)"
+              stroke="rgba(56, 189, 248, 0.38)"
+              strokeDasharray="6 4"
+              strokeWidth={1.4}
+            />
+            <text x={130} y={520} textAnchor="middle" fill="#7dd3fc" fontSize="10" fontWeight="900" letterSpacing="1.1">
+              ORIENTATION DROPZONE
             </text>
 
             {/* Command Checkpoint Vertical Lines & Spacious Centered Pill Badges */}
             {[
-              { x: 1665, pillW: 236, label: 'CHECKPOINT 1 • N01–N19 CORE' },
-              { x: 2055, pillW: 244, label: 'CHECKPOINT 2 • N20–N25 SPEC OPS' },
-              { x: 2465, pillW: 254, label: 'CHECKPOINT 3 • N26–N36 STRATEGIC' },
+              { x: 1595, pillW: 254, label: 'CHECKPOINT 1 • N01–N19 CORE' },
+              { x: 2075, pillW: 256, label: 'CHECKPOINT 2 • N20–N25 BLACK-OPS' },
+              { x: 2670, pillW: 266, label: 'CHECKPOINT 3 • N26–N36 STRATEGIC' },
             ].map((cp) => (
               <g key={cp.label}>
-                <line x1={cp.x} y1={54} x2={cp.x} y2={1036} stroke="rgba(148, 163, 184, 0.25)" strokeDasharray="8 6" strokeWidth={1.5} />
+                <line x1={cp.x} y1={52} x2={cp.x} y2={888} stroke="rgba(148, 163, 184, 0.24)" strokeDasharray="8 6" strokeWidth={1.5} />
                 <rect
                   x={cp.x - cp.pillW / 2}
-                  y={1044}
+                  y={898}
                   width={cp.pillW}
                   height={28}
                   rx={14}
-                  fill="rgba(15, 23, 42, 0.94)"
-                  stroke="rgba(148, 163, 184, 0.34)"
+                  fill="rgba(9, 13, 22, 0.96)"
+                  stroke="rgba(148, 163, 184, 0.36)"
                   strokeWidth={1.2}
                 />
-                <text x={cp.x} y={1062} textAnchor="middle" fill="#cbd5e1" fontSize="10" fontWeight="800" letterSpacing="0.5">
+                <text x={cp.x} y={916} textAnchor="middle" fill="#cbd5e1" fontSize="10" fontWeight="800" letterSpacing="0.55">
                   {cp.label}
                 </text>
               </g>
             ))}
 
-            {/* Prerequisite Supply Lines + Focused Flow Beam */}
+            {/* Faint Consecutive Sequence Spine N00 -> N01 -> ... -> N43 */}
+            {sequentialSpinePoints && (
+              <polyline
+                points={sequentialSpinePoints}
+                fill="none"
+                stroke="#fbbf24"
+                strokeWidth={1.5}
+                strokeDasharray="4 7"
+                opacity={0.14}
+              />
+            )}
+
+            {/* Prerequisite Supply Lines (Smart Routing + Directional Cyan/Amber Focus Beams) */}
             {sectors.map((sector) =>
               sector.prerequisites.map((preId) => {
                 const pre = sectorMap.get(preId);
                 if (!pre) return null;
-                const x1 = pre.mapX;
-                const y1 = pre.mapY;
-                const x2 = sector.mapX;
-                const y2 = sector.mapY;
-                const cx = (x1 + x2) / 2;
-                const d = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
+                const d = buildSupplyPath(pre.mapX, pre.mapY, sector.mapX, sector.mapY);
 
-                const touchesFocus = focusSectorId === sector.id || focusSectorId === pre.id;
+                const isIncomingFocus = focusSectorId === sector.id;
+                const isOutgoingFocus = focusSectorId === pre.id;
+                const touchesFocus = isIncomingFocus || isOutgoingFocus;
                 const dimmedByFilter =
                   highlightedIds && !highlightedIds.has(sector.id) && !highlightedIds.has(pre.id);
 
@@ -1078,30 +1297,41 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   (pre.status === 'conquered' || pre.status === 'skipped') &&
                   (sector.status === 'conquered' || sector.status === 'skipped');
 
-                const lineColor = touchesFocus
-                  ? '#fbbf24'
-                  : isPathCleared
-                    ? '#10b981'
-                    : isPathActive
-                      ? sector.themeColor
-                      : '#334155';
+                const lineColor = isIncomingFocus
+                  ? '#38bdf8'
+                  : isOutgoingFocus
+                    ? '#fbbf24'
+                    : isPathCleared
+                      ? '#10b981'
+                      : isPathActive
+                        ? sector.themeColor
+                        : '#334155';
+
+                const baseOpacity = dimmedByFilter
+                  ? 0.08
+                  : touchesFocus
+                    ? 0.94
+                    : focusSectorId
+                      ? 0.13
+                      : isPathActive
+                        ? 0.56
+                        : 0.34;
 
                 return (
                   <g
                     key={`${preId}->${sector.id}`}
-                    opacity={dimmedByFilter ? 0.12 : 1}
                     style={{ transition: 'opacity 0.2s ease' }}
                   >
                     <path
                       d={d}
                       fill="none"
                       stroke={lineColor}
-                      strokeWidth={touchesFocus ? 3.2 : isPathActive ? 2.2 : 1.5}
+                      strokeWidth={touchesFocus ? 3.2 : isPathActive ? 2.1 : 1.4}
                       strokeDasharray={isPathActive || touchesFocus ? undefined : '5 5'}
-                      opacity={touchesFocus ? 0.92 : isPathActive ? 0.56 : 0.34}
+                      opacity={baseOpacity}
                       style={{ transition: 'stroke 0.2s ease, opacity 0.2s ease' }}
                     />
-                    {touchesFocus && (
+                    {touchesFocus && !dimmedByFilter && (
                       <path
                         d={d}
                         fill="none"
@@ -1116,7 +1346,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               })
             )}
 
-            {/* Soldier Agent Nodes (Clean: NO Mandatory/Skippable Labels on Icons!) */}
+            {/* Armored Soldier Agent Medallions (Concentric Progress Arcs + Top Micro-Badges + Legible Backing Pills) */}
             {sectors.map((sector) => {
               const cx = sector.mapX;
               const cy = sector.mapY;
@@ -1127,16 +1357,31 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               const isSkipped = sector.status === 'skipped';
               const isActiveFront = sector.status === 'unlocked';
               const dimmed = highlightedIds ? !highlightedIds.has(sector.id) : false;
+              const isUnbriefed = !isLocked && !briefedSectors.has(sector.id);
+
+              const solvedNum = sector.isStandalone
+                ? sector.missions.filter((m) => m.status === 'solved').length
+                : sector.playableMainSolved;
+              const totalNum = sector.isStandalone
+                ? sector.missions.length
+                : sector.playableMainTotal;
+              const progressRatio =
+                totalNum > 0
+                  ? Math.min(1, solvedNum / totalNum)
+                  : isConquered || isSkipped
+                    ? 1
+                    : 0;
+              const arcCirc = 2 * Math.PI * 30;
 
               const nodeFill = sector.isStandalone
                 ? 'rgba(244, 63, 94, 0.22)'
                 : isConquered
-                  ? 'rgba(16, 185, 129, 0.22)'
+                  ? 'rgba(16, 185, 129, 0.24)'
                   : isSkipped
                     ? 'rgba(56, 189, 248, 0.2)'
                     : isLocked
-                      ? 'rgba(15, 23, 42, 0.95)'
-                      : 'rgba(30, 41, 59, 0.96)';
+                      ? 'rgba(11, 17, 30, 0.96)'
+                      : 'rgba(24, 34, 53, 0.96)';
 
               const ringStroke = isSelected
                 ? '#fbbf24'
@@ -1153,13 +1398,20 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
               return (
                 <g
                   key={sector.id}
-                  style={{ cursor: 'pointer', transition: 'opacity 0.2s ease' }}
-                  opacity={dimmed ? 0.22 : 1}
+                  className="cr-node-group"
+                  opacity={dimmed ? 0.2 : 1}
                   onMouseEnter={() => setHoveredSectorId(sector.id)}
                   onMouseLeave={() => setHoveredSectorId(null)}
                   onClick={() => {
                     if (suppressNodeClickRef.current) return;
                     setSelectedSectorId(sector.id);
+                  }}
+                  onDoubleClick={() => {
+                    if (suppressNodeClickRef.current) return;
+                    setSelectedSectorId(sector.id);
+                    setPendingDeployMission(null);
+                    markSectorBriefed(sector.id);
+                    setCaseFileSector(sector);
                   }}
                 >
                   {!dimmed && isSelected && (
@@ -1174,99 +1426,189 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                     />
                   )}
 
-                  {!dimmed && isActiveFront && !isSelected && (
+                  {(isSelected || isHovered) && (
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={31}
-                      fill="none"
-                      stroke={sector.themeColor}
-                      strokeWidth={1.3}
-                      strokeOpacity={0.35}
+                      r={isSelected ? 40 : 36}
+                      fill={isSelected ? '#fbbf24' : ringStroke}
+                      fillOpacity={isSelected ? 0.14 : 0.1}
                     />
                   )}
 
-                  {(isSelected || isHovered) && (
-                    <>
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={isSelected ? 38 : 34}
-                        fill={isSelected ? '#fbbf24' : ringStroke}
-                        fillOpacity={isSelected ? 0.14 : 0.1}
-                      />
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={isSelected ? 34 : 31}
-                        fill="none"
-                        stroke={isSelected ? '#fbbf24' : ringStroke}
-                        strokeWidth={isSelected ? 2.4 : 1.7}
-                        strokeDasharray={isSelected ? undefined : '4 3'}
-                        opacity={0.9}
-                      />
-                    </>
-                  )}
-
+                  {/* Concentric Progress Track + Completion Arc */}
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={26}
+                    r={30}
+                    fill="none"
+                    stroke={isActiveFront ? sector.themeColor : '#1e293b'}
+                    strokeOpacity={isActiveFront ? 0.25 : 0.65}
+                    strokeWidth={2.2}
+                  />
+                  {progressRatio > 0 && (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={30}
+                      fill="none"
+                      stroke={isConquered ? '#10b981' : isSkipped ? '#38bdf8' : sector.themeColor}
+                      strokeWidth={2.8}
+                      strokeLinecap="round"
+                      strokeDasharray={`${progressRatio * arcCirc} ${arcCirc}`}
+                      transform={`rotate(-90 ${cx} ${cy})`}
+                    />
+                  )}
+
+                  {/* Main Armored Node Circle */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={25}
                     fill={nodeFill}
                     stroke={ringStroke}
-                    strokeWidth={isSelected ? 3.5 : 2.5}
+                    strokeWidth={isSelected ? 3.2 : 2.2}
                   />
 
+                  {/* Top Micro-Badge Code (ARS / N01..N43) */}
+                  <rect
+                    x={cx - 21}
+                    y={cy - 34}
+                    width={42}
+                    height={14}
+                    rx={7}
+                    fill={isSelected ? '#fbbf24' : '#090d16'}
+                    stroke={isSelected ? '#fbbf24' : ringStroke}
+                    strokeWidth={1.1}
+                  />
                   <text
                     x={cx}
-                    y={cy - 3}
+                    y={cy - 24}
                     textAnchor="middle"
-                    fill={isLocked ? '#94a3b8' : '#f8fafc'}
-                    fontSize="11"
+                    fill={isSelected ? '#090d16' : isLocked ? '#94a3b8' : '#f8fafc'}
+                    fontSize="9"
                     fontWeight="900"
+                    letterSpacing="0.4"
                   >
                     {sector.isStandalone ? 'ARS' : sector.code}
                   </text>
 
+                  {/* Unread Case File Beacon Dot */}
+                  {isUnbriefed && !dimmed && (
+                    <circle
+                      cx={cx + 22}
+                      cy={cy - 21}
+                      r={4.2}
+                      fill="#fbbf24"
+                      stroke="#090d16"
+                      strokeWidth={1.4}
+                    />
+                  )}
+
+                  {/* Inner Status / Completion Metric */}
                   <text
                     x={cx}
-                    y={cy + 12}
+                    y={cy + 3}
                     textAnchor="middle"
-                    fill={isConquered ? '#34d399' : isSkipped ? '#38bdf8' : '#cbd5e1'}
-                    fontSize="9.5"
-                    fontWeight="700"
+                    fill={isConquered ? '#34d399' : isSkipped ? '#38bdf8' : isLocked ? '#64748b' : '#f1f5f9'}
+                    fontSize="11"
+                    fontWeight="900"
                   >
-                    {isSkipped
-                      ? 'BYPASS'
-                      : sector.playableMainTotal > 0
-                        ? `${sector.playableMainSolved}/${sector.playableMainTotal}`
-                        : sector.isStandalone
-                          ? `${sector.missions.filter((m) => m.status === 'solved').length}/${sector.missions.length}`
-                          : 'INTEL'}
+                    {isConquered
+                      ? `✓ ${solvedNum}/${totalNum || 1}`
+                      : isSkipped
+                        ? 'BYPASS'
+                        : totalNum > 0
+                          ? `${solvedNum}/${totalNum}`
+                          : isLocked
+                            ? 'LOCK'
+                            : 'INTEL'}
                   </text>
 
-                  {/* Agent Name Label */}
+                  {/* Dark Translucent Pill Backing Behind Agent Callsign */}
+                  <rect
+                    x={cx - 64}
+                    y={cy + 33}
+                    width={128}
+                    height={19}
+                    rx={9}
+                    fill="rgba(7, 11, 20, 0.9)"
+                    stroke={isSelected ? 'rgba(251, 191, 36, 0.65)' : 'rgba(148, 163, 184, 0.22)'}
+                    strokeWidth={1}
+                  />
                   <text
                     x={cx}
-                    y={cy + 41}
+                    y={cy + 46}
                     textAnchor="middle"
-                    fill={isSelected ? '#fbbf24' : isLocked ? '#94a3b8' : '#f1f5f9'}
-                    fontSize="10.5"
+                    fill={isSelected ? '#fbbf24' : isLocked ? '#94a3b8' : '#f8fafc'}
+                    fontSize="10"
                     fontWeight="800"
                   >
                     {sector.agentName}
                   </text>
 
                   {sector.arsenalLocked && (
-                    <text x={cx} y={cy - 32} textAnchor="middle" fill="#fda4af" fontSize="9" fontWeight="800">
-                      ARSENAL LOCK ({sector.arsenalRequiredCount})
-                    </text>
+                    <g>
+                      <rect
+                        x={cx - 46}
+                        y={cy - 53}
+                        width={92}
+                        height={15}
+                        rx={7}
+                        fill="rgba(136, 19, 55, 0.92)"
+                        stroke="rgba(244, 63, 94, 0.65)"
+                        strokeWidth={1}
+                      />
+                      <text x={cx} y={cy - 42} textAnchor="middle" fill="#ffe4e6" fontSize="8.5" fontWeight="900">
+                        ARSENAL GATE ({sector.arsenalRequiredCount})
+                      </text>
+                    </g>
                   )}
                 </g>
               );
             })}
           </svg>
         </div>
+        </div>
+
+        {/* Floating Live Hover Intel Bar */}
+        {hoveredSector && (
+          <div
+            style={{
+              position: 'absolute',
+              left: '14px',
+              bottom: '12px',
+              background: 'rgba(9, 13, 22, 0.92)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+              border: `1px solid ${hoveredSector.themeColor}66`,
+              borderRadius: '10px',
+              padding: '7px 13px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              pointerEvents: 'none',
+              boxShadow: '0 10px 28px rgba(0, 0, 0, 0.55)',
+              flexWrap: 'wrap',
+              maxWidth: 'calc(100% - 28px)',
+            }}
+          >
+            <span style={{ fontSize: '11px', fontWeight: 900, color: hoveredSector.themeColor }}>
+              {hoveredSector.code} • {hoveredSector.agentName.toUpperCase()}
+            </span>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#f8fafc' }}>
+              {hoveredSector.title}
+            </span>
+            <span className="cr-tabular" style={{ fontSize: '11px', color: '#94a3b8' }}>
+              {hoveredSector.playableMainTotal > 0
+                ? `${hoveredSector.playableMainSolved}/${hoveredSector.playableMainTotal} Core Cleared`
+                : 'Cataloged Recon'}
+            </span>
+            <span style={{ fontSize: '10.5px', color: '#fbbf24', fontWeight: 700 }}>
+              Click to Select • Double-Click for Case File
+            </span>
+          </div>
+        )}
         </div>
 
         {/* Filtered Sector Pill Strip */}
