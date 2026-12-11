@@ -902,6 +902,98 @@ select:focus {
   transition: opacity 0.2s ease;
 }
 
+@keyframes crRadarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cr-radar-sweep {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crRadarSweep 22s linear infinite;
+}
+
+@keyframes crLockOnPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.42;
+  }
+}
+
+.cr-lockon-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crLockOnPulse 2.3s ease-in-out infinite;
+}
+
+@keyframes crFocusBeamFlow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.cr-focus-beam {
+  stroke-dasharray: 9 5;
+  animation: crFocusBeamFlow 1.05s linear infinite;
+}
+
+.cr-hex-node {
+  cursor: pointer;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.cr-hex-node:hover {
+  transform: scale(1.06);
+}
+
+.cr-command-dock {
+  position: sticky;
+  bottom: 10px;
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(7, 11, 20, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  z-index: 25;
+}
+
+[data-theme="light"] .cr-command-dock {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(14, 165, 233, 0.38);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+}
+
+.cr-story-ribbon {
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-left: 3px solid #f59e0b;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), rgba(15, 23, 42, 0.55) 60%);
+  padding: 9px 14px;
+}
+
+[data-theme="light"] .cr-story-ribbon {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.1), rgba(248, 250, 252, 0.94) 65%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -916,6 +1008,9 @@ select:focus {
   .cr-live-dot::after,
   .cr-supply-flow,
   .cr-ping-ring,
+  .cr-radar-sweep,
+  .cr-lockon-pulse,
+  .cr-focus-beam,
   .cr-scan-overlay::after,
   .cr-stamp,
   .cr-victory-pulse,
