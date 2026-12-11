@@ -39,15 +39,13 @@ import {
 } from '../types';
 import { BATTLE_TIERS, getBattleTier } from '../utils/battleTiers';
 import { AgentCaseFileModal } from './AgentCaseFileModal';
-import { TacticalNodeEmblem } from './warfare/TacticalNodeEmblem';
-import { hexPoints } from './warfare/hexGeometry';
 import { NodeLocatorModal } from './warfare/NodeLocatorModal';
+import { TacticalMapCanvas, TrackTab } from './warfare/TacticalMapCanvas';
 
 interface WarfareCampaignProps {
   onSelectProblem: (problem: Problem, sectorId?: string) => void;
 }
 
-type TrackTab = 'INTERVIEW' | 'ACT1' | 'ACT2' | 'ACT3' | 'BLACK_VAULT' | 'ARSENAL';
 type OpsDeckTab = 'primary' | 'joint_side' | 'boss' | 'hq';
 
 const TRACK_TABS: Array<{ id: TrackTab; label: string; jumpX: number; color: string }> = [
@@ -59,29 +57,6 @@ const TRACK_TABS: Array<{ id: TrackTab; label: string; jumpX: number; color: str
   { id: 'ARSENAL', label: 'Arsenal Range', jumpX: 140, color: '#f59e0b' },
 ];
 
-function buildSupplyPath(x1: number, y1: number, x2: number, y2: number): string {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  if (Math.abs(dx) < 8) {
-    if (Math.abs(dy) <= 230) return `M ${x1} ${y1} L ${x2} ${y2}`;
-    const bow = dy > 0 ? 68 : -68;
-    return `M ${x1} ${y1} C ${x1 + bow} ${y1}, ${x2 + bow} ${y2}, ${x2} ${y2}`;
-  }
-  if (Math.abs(dy) < 10 && Math.abs(dx) > 340) {
-    const midX = (x1 + x2) / 2;
-    return `M ${x1} ${y1} Q ${midX} ${y1 - 80} ${x2} ${y2}`;
-  }
-  const cx = (x1 + x2) / 2;
-  return `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
-}
-
-function splitAgentLabel(name: string): [string, string] {
-  const words = name.split(' ');
-  if (words.length <= 2) return [words[0] || name, words.slice(1).join(' ')];
-  const splitIdx = Math.ceil(words.length / 2);
-  return [words.slice(0, splitIdx).join(' '), words.slice(splitIdx).join(' ')];
-}
-
 export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProblem }) => {
   const { currentUser, problems, refreshProblems } = useCodeRoyale();
   const [campaign, setCampaign] = useState<CampaignResponse | null>(null);
@@ -89,7 +64,6 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   const [error, setError] = useState<string | null>(null);
 
   const [selectedSectorId, setSelectedSectorId] = useState<string>('N01');
-  const [hoveredSectorId, setHoveredSectorId] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackTab>('INTERVIEW');
   const [showBlackVault, setShowBlackVault] = useState(false);
   const [mapZoomPct, setMapZoomPct] = useState<number>(100);
@@ -100,19 +74,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   const [caseFileSector, setCaseFileSector] = useState<CampaignSector | null>(null);
   const [pendingDeployMission, setPendingDeployMission] = useState<CampaignMission | null>(null);
   const [togglingSkip, setTogglingSkip] = useState(false);
-  const [isPanning, setIsPanning] = useState(false);
 
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
   const opsDeckRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef({
-    active: false,
-    startX: 0,
-    startY: 0,
-    scrollLeft: 0,
-    scrollTop: 0,
-    moved: false,
-  });
-  const suppressNodeClickRef = useRef(false);
 
   const BRIEFED_KEY = `code_royale_briefed_sectors_${currentUser.id}`;
   const [briefedSectors, setBriefedSectors] = useState<Set<string>>(() => {
@@ -237,11 +201,6 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     [sectorMap, selectedSectorId, sectors]
   );
 
-  const hoveredSector = useMemo(
-    () => (hoveredSectorId ? sectorMap.get(hoveredSectorId) || null : null),
-    [hoveredSectorId, sectorMap]
-  );
-
   const recommendedSectorId = useMemo(() => {
     const interviewPending = orderedSectors.find(
       (s) =>
@@ -264,19 +223,6 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   const mapSectors = useMemo(
     () => (includeVaultOnMap ? sectors : sectors.filter((s) => s.track !== 'BLACK_VAULT')),
     [sectors, includeVaultOnMap]
-  );
-
-  const visibleTrackMatches = useCallback(
-    (s: CampaignSector): boolean => {
-      if (activeTrack === 'INTERVIEW') return s.track !== 'BLACK_VAULT';
-      if (activeTrack === 'ACT1') return s.tier === 1;
-      if (activeTrack === 'ACT2') return s.tier === 2;
-      if (activeTrack === 'ACT3') return s.tier === 3;
-      if (activeTrack === 'BLACK_VAULT') return s.track === 'BLACK_VAULT';
-      if (activeTrack === 'ARSENAL') return s.isStandalone;
-      return true;
-    },
-    [activeTrack]
   );
 
   const scrollMapToX = useCallback(
@@ -330,44 +276,12 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     vp.scrollTo({ left: 0, behavior: 'smooth' });
   };
 
-  // Mouse Drag Panning (X + Y)
-  const handleMapPointerDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !mapViewportRef.current) return;
-    dragStateRef.current = {
-      active: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      scrollLeft: mapViewportRef.current.scrollLeft,
-      scrollTop: mapViewportRef.current.scrollTop,
-      moved: false,
-    };
-    setIsPanning(true);
-  };
-
-  const handleMapPointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const d = dragStateRef.current;
-    if (!d.active || !mapViewportRef.current) return;
-    const dx = e.clientX - d.startX;
-    const dy = e.clientY - d.startY;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) d.moved = true;
-    if (d.moved) {
-      mapViewportRef.current.scrollLeft = d.scrollLeft - dx;
-      mapViewportRef.current.scrollTop = d.scrollTop - dy;
-    }
-  };
-
-  const handleMapPointerUp = () => {
-    const d = dragStateRef.current;
-    if (!d.active) return;
-    if (d.moved) {
-      suppressNodeClickRef.current = true;
-      window.setTimeout(() => {
-        suppressNodeClickRef.current = false;
-      }, 60);
-    }
-    d.active = false;
-    setIsPanning(false);
-  };
+  const handleCanvasSelectSector = useCallback((sectorId: string) => {
+    setSelectedSectorId(sectorId);
+    setBindSlotId('');
+    setAttachProblemId('');
+    setActiveOpsTab('primary');
+  }, []);
 
   // Consecutive Navigation (< Prev / Next >)
   const navOrderedList = useMemo(
@@ -537,8 +451,6 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
       ? Math.min(100, Math.round((summary.totalXp / summary.nextRankXp) * 100))
       : 100
     : 0;
-
-  const focusSectorId = hoveredSectorId || selectedSector?.id || null;
 
   const renderMissionCard = (mission: CampaignMission) => {
     const isBoss = mission.missionType === 'boss' || mission.isBossHidden;
@@ -1045,351 +957,21 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
         </div>
       </div>
 
-      {/* ==================== 3. ANIMATED TACTICAL SATELLITE HEX MAP ==================== */}
+      {/* ==================== 3. BUTTER-SMOOTH TACTICAL HEX MAP ==================== */}
       <div style={{ position: 'relative' }}>
-        {/* Floating Hover Intel HUD */}
-        {hoveredSector && (
-          <div
-            style={{
-              position: 'absolute',
-              top: '14px',
-              left: '14px',
-              zIndex: 20,
-              pointerEvents: 'none',
-              width: '290px',
-              padding: '11px 13px',
-              borderRadius: '11px',
-              background: 'rgba(7, 11, 20, 0.92)',
-              border: `1px solid ${hoveredSector.themeColor}66`,
-              backdropFilter: 'blur(10px)',
-              boxShadow: '0 12px 28px rgba(0, 0, 0, 0.5)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '3px' }}>
-              <span className="cr-tabular" style={{ fontSize: '11px', fontWeight: 900, color: hoveredSector.themeColor }}>
-                [{hoveredSector.code}] {hoveredSector.agentRank.toUpperCase()}
-              </span>
-              <span style={{ fontSize: '10px', fontWeight: 800, color: statusBadgeMeta(hoveredSector).color }}>
-                {statusBadgeMeta(hoveredSector).label}
-              </span>
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc', marginBottom: '2px' }}>
-              {hoveredSector.agentName}
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginBottom: '6px' }}>
-              {hoveredSector.subtitle}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#cbd5e1' }}>
-              <span className="cr-tabular">
-                Core Ops: <strong>{hoveredSector.playableMainSolved}/{hoveredSector.playableMainTotal}</strong>
-              </span>
-              {hoveredSector.prerequisites.length > 0 && (
-                <span>Prereqs: {hoveredSector.prerequisites.join(', ')}</span>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div
-          ref={mapViewportRef}
-          className="cr-holo-canvas"
-          onMouseDown={handleMapPointerDown}
-          onMouseMove={handleMapPointerMove}
-          onMouseUp={handleMapPointerUp}
-          onMouseLeave={handleMapPointerUp}
-          style={{
-            overflowX: 'auto',
-            overflowY: 'auto',
-            maxHeight: '590px',
-            cursor: isPanning ? 'grabbing' : 'grab',
-            userSelect: 'none',
-          }}
-        >
-          <div style={{ width: `${(mapWidth * mapZoomPct) / 100}px`, height: `${(mapHeight * mapZoomPct) / 100}px` }}>
-            <svg
-              width={mapWidth}
-              height={mapHeight}
-              viewBox={`0 0 ${mapWidth} ${mapHeight}`}
-              style={{
-                display: 'block',
-                transform: `scale(${mapZoomPct / 100})`,
-                transformOrigin: 'top left',
-              }}
-            >
-              <defs>
-                <radialGradient id="crRadarSweepGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="rgba(56, 189, 248, 0.2)" />
-                  <stop offset="65%" stopColor="rgba(56, 189, 248, 0.06)" />
-                  <stop offset="100%" stopColor="rgba(56, 189, 248, 0)" />
-                </radialGradient>
-                <filter id="crHexGlow" x="-30%" y="-30%" width="160%" height="160%">
-                  <feGaussianBlur stdDeviation="4" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-
-              {/* Coordinate Axis Ticks */}
-              {Array.from({ length: includeVaultOnMap ? 15 : 13 }).map((_, idx) => {
-                const xPos = 140 + idx * 210;
-                return (
-                  <g key={`coord-${xPos}`} pointerEvents="none">
-                    <line x1={xPos} y1={18} x2={xPos} y2={mapHeight - 18} stroke="rgba(148,163,184,0.05)" strokeDasharray="3 6" />
-                    <text x={xPos} y={28} textAnchor="middle" fill="rgba(148,163,184,0.38)" fontSize={9.5} fontWeight={800} fontFamily="monospace">
-                      GRID-{String(idx).padStart(2, '0')}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Act Zone Backdrop Panels */}
-              <g pointerEvents="none">
-                <rect x={35} y={50} width={215} height={875} rx={16} fill="rgba(56, 189, 248, 0.03)" stroke="rgba(56, 189, 248, 0.14)" />
-                <text x={142} y={76} textAnchor="middle" fill="#38bdf8" fontSize={11} fontWeight={900} letterSpacing="0.12em">
-                  PROLOGUE & RANGE
-                </text>
-
-                <rect x={265} y={50} width={1015} height={875} rx={18} fill="rgba(96, 165, 250, 0.035)" stroke="rgba(96, 165, 250, 0.16)" />
-                <text x={292} y={78} fill="#60a5fa" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                  ACT I // THE BORDER BREACH (FOUNDATIONS N01–N09)
-                </text>
-
-                <rect x={1295} y={50} width={1035} height={875} rx={18} fill="rgba(52, 211, 153, 0.035)" stroke="rgba(52, 211, 153, 0.16)" />
-                <text x={1322} y={78} fill="#34d399" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                  ACT II // IRONCORE ASSAULT (INTERVIEW CORE N10–N22)
-                </text>
-
-                <rect x={2345} y={50} width={605} height={875} rx={18} fill="rgba(244, 63, 94, 0.04)" stroke="rgba(244, 63, 94, 0.2)" />
-                <text x={2372} y={78} fill="#fb7185" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                  ACT III // ECLIPSE ENDGAME (N23–N29)
-                </text>
-
-                {includeVaultOnMap && (
-                  <>
-                    <rect x={2970} y={50} width={255} height={875} rx={18} fill="rgba(148, 163, 184, 0.04)" stroke="rgba(148, 163, 184, 0.22)" strokeDasharray="6 4" />
-                    <text x={3097} y={78} textAnchor="middle" fill="#94a3b8" fontSize={11} fontWeight={900} letterSpacing="0.1em">
-                      BLACK-VAULT (OPT)
-                    </text>
-                  </>
-                )}
-              </g>
-
-              {/* Rotating GPU Radar Sweep Backdrop */}
-              <g pointerEvents="none" opacity={0.34}>
-                <circle cx={1490} cy={490} r={340} fill="none" stroke="rgba(56, 189, 248, 0.1)" />
-                <circle cx={1490} cy={490} r={190} fill="none" stroke="rgba(56, 189, 248, 0.08)" strokeDasharray="4 6" />
-                <g className="cr-radar-sweep">
-                  <path d="M 1490 490 L 1490 150 A 340 340 0 0 1 1775 305 Z" fill="url(#crRadarSweepGrad)" />
-                  <line x1={1490} y1={490} x2={1490} y2={150} stroke="rgba(56, 189, 248, 0.35)" strokeWidth={1.5} />
-                </g>
-              </g>
-
-              {/* Prerequisite Supply Lines */}
-              <g pointerEvents="none">
-                {mapSectors.map((sec) =>
-                  sec.prerequisites.map((preId) => {
-                    const pre = sectorMap.get(preId);
-                    if (!pre) return null;
-                    if (!includeVaultOnMap && (pre.track === 'BLACK_VAULT' || sec.track === 'BLACK_VAULT')) return null;
-
-                    const isIncoming = focusSectorId === sec.id;
-                    const isOutgoing = focusSectorId === pre.id;
-                    const highlighted = isIncoming || isOutgoing;
-                    const dimByTrack = !visibleTrackMatches(sec) && !visibleTrackMatches(pre);
-                    const pathD = buildSupplyPath(pre.mapX, pre.mapY, sec.mapX, sec.mapY);
-
-                    return (
-                      <g key={`${pre.id}->${sec.id}`} opacity={dimByTrack && !highlighted ? 0.14 : highlighted ? 1 : 0.42}>
-                        <path
-                          d={pathD}
-                          fill="none"
-                          stroke={isIncoming ? '#38bdf8' : isOutgoing ? '#f59e0b' : 'rgba(148, 163, 184, 0.42)'}
-                          strokeWidth={highlighted ? 2.8 : 1.5}
-                          className={highlighted ? 'cr-focus-beam' : undefined}
-                        />
-                      </g>
-                    );
-                  })
-                )}
-              </g>
-
-              {/* Armored Hexagonal Tactical Nodes */}
-              {mapSectors.map((sec) => {
-                const isSelected = selectedSector?.id === sec.id;
-                const isHovered = hoveredSectorId === sec.id;
-                const isLocked = sec.status === 'locked';
-                const isConquered = sec.status === 'conquered';
-                const isSkipped = sec.status === 'skipped';
-                const isUnbriefed = (sec.status === 'unlocked' || sec.status === 'recon') && !briefedSectors.has(sec.id);
-                const trackDimmed = !visibleTrackMatches(sec) && !isSelected && !isHovered;
-
-                const progressRadius = 44;
-                const circumference = 2 * Math.PI * progressRadius;
-                const ratio =
-                  sec.playableMainTotal > 0
-                    ? Math.min(1, sec.playableMainSolved / sec.playableMainTotal)
-                    : isConquered || isSkipped
-                    ? 1
-                    : 0;
-                const dashOffset = circumference * (1 - ratio);
-
-                const [line1, line2] = splitAgentLabel(sec.agentName);
-                const strokeTone = isConquered
-                  ? '#22c55e'
-                  : isSkipped
-                  ? '#38bdf8'
-                  : isLocked
-                  ? '#475569'
-                  : sec.themeColor;
-
-                return (
-                  <g
-                    key={sec.id}
-                    className="cr-hex-node"
-                    transform={`translate(${sec.mapX}, ${sec.mapY})`}
-                    opacity={trackDimmed ? 0.28 : isLocked && !isSelected ? 0.72 : 1}
-                    onMouseEnter={() => setHoveredSectorId(sec.id)}
-                    onMouseLeave={() => setHoveredSectorId((curr) => (curr === sec.id ? null : curr))}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (suppressNodeClickRef.current) return;
-                      setSelectedSectorId(sec.id);
-                      setBindSlotId('');
-                      setAttachProblemId('');
-                      setActiveOpsTab('primary');
-                    }}
-                  >
-                    {/* Lock-On Target Reticle */}
-                    {isSelected && (
-                      <g className="cr-lockon-pulse" pointerEvents="none">
-                        <circle cx={0} cy={0} r={53} fill="none" stroke={sec.themeColor} strokeWidth={1.6} strokeDasharray="8 6" />
-                      </g>
-                    )}
-
-                    {/* Concentric Completion Progress Ring */}
-                    <circle
-                      cx={0}
-                      cy={0}
-                      r={progressRadius}
-                      fill="none"
-                      stroke="rgba(148, 163, 184, 0.16)"
-                      strokeWidth={2.5}
-                    />
-                    {ratio > 0 && (
-                      <circle
-                        cx={0}
-                        cy={0}
-                        r={progressRadius}
-                        fill="none"
-                        stroke={strokeTone}
-                        strokeWidth={2.8}
-                        strokeLinecap="round"
-                        strokeDasharray={circumference}
-                        strokeDashoffset={dashOffset}
-                        transform="rotate(-90)"
-                      />
-                    )}
-
-                    {/* Outer Armor Hex Shell */}
-                    <polygon
-                      points={hexPoints(0, 0, 38)}
-                      fill={isSelected ? '#0f172a' : '#090e1a'}
-                      stroke={strokeTone}
-                      strokeWidth={isSelected ? 2.6 : 1.7}
-                      filter={isSelected || isHovered ? 'url(#crHexGlow)' : undefined}
-                    />
-
-                    {/* Inner Recessed Armor Plate */}
-                    <polygon
-                      points={hexPoints(0, 0, 30)}
-                      fill={isConquered ? 'rgba(34, 197, 94, 0.14)' : `${strokeTone}18`}
-                      stroke={strokeTone}
-                      strokeOpacity={0.42}
-                      strokeWidth={1}
-                    />
-
-                    {/* Bespoke Tactical Role Emblem */}
-                    <TacticalNodeEmblem sectorId={sec.id} color={strokeTone} isLocked={isLocked} />
-
-                    {/* Code Callsign Chip above Top Vertex */}
-                    <g transform="translate(0, -52)" pointerEvents="none">
-                      <rect
-                        x={-22}
-                        y={-9}
-                        width={44}
-                        height={17}
-                        rx={5}
-                        fill="#0f172a"
-                        stroke={strokeTone}
-                        strokeWidth={1.1}
-                      />
-                      <text
-                        x={0}
-                        y={3.2}
-                        textAnchor="middle"
-                        fill={isLocked ? '#94a3b8' : '#f8fafc'}
-                        fontSize={10}
-                        fontWeight={900}
-                        fontFamily="monospace"
-                      >
-                        {sec.code}
-                      </text>
-                    </g>
-
-                    {/* Status Badge Corner */}
-                    {isConquered ? (
-                      <g transform="translate(27, -26)" pointerEvents="none">
-                        <circle cx={0} cy={0} r={9} fill="#16a34a" stroke="#090e1a" strokeWidth={2} />
-                        <path d="M-3.5 0 L-1 2.8 L4 -2.8" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-                      </g>
-                    ) : isLocked ? (
-                      <g transform="translate(27, -26)" pointerEvents="none">
-                        <circle cx={0} cy={0} r={8.5} fill="#334155" stroke="#090e1a" strokeWidth={2} />
-                        <rect x={-3} y={-0.5} width={6} height={4.5} rx={1} fill="#cbd5e1" />
-                        <path d="M-2 -0.5 V-2.2 A2 2 0 0 1 2 -2.2 V-0.5" fill="none" stroke="#cbd5e1" strokeWidth={1.3} />
-                      </g>
-                    ) : isUnbriefed ? (
-                      <circle cx={27} cy={-26} r={6} fill="#f59e0b" stroke="#090e1a" strokeWidth={2} />
-                    ) : null}
-
-                    {/* Arsenal Gate Pill */}
-                    {sec.arsenalRequiredCount > 0 && (
-                      <g transform="translate(0, 39)" pointerEvents="none">
-                        <rect
-                          x={-25}
-                          y={-7}
-                          width={50}
-                          height={14}
-                          rx={4}
-                          fill={sec.arsenalLocked ? '#78350f' : '#064e3b'}
-                          stroke={sec.arsenalLocked ? '#f59e0b' : '#34d399'}
-                          strokeWidth={1}
-                        />
-                        <text x={0} y={3} textAnchor="middle" fill="#fef3c7" fontSize={8.5} fontWeight={900} fontFamily="monospace">
-                          ARS {Math.min(sec.userArsenalSolved, sec.arsenalRequiredCount)}/{sec.arsenalRequiredCount}
-                        </text>
-                      </g>
-                    )}
-
-                    {/* Clear 2-Line Division Label Below Bottom Vertex */}
-                    <g transform={`translate(0, ${sec.arsenalRequiredCount > 0 ? 59 : 54})`} pointerEvents="none">
-                      <text x={0} y={0} textAnchor="middle" fill={isSelected ? '#ffffff' : isLocked ? '#94a3b8' : '#e2e8f0'} fontSize={11.5} fontWeight={800}>
-                        {line1}
-                      </text>
-                      {line2 && (
-                        <text x={0} y={13} textAnchor="middle" fill={isSelected ? '#cbd5e1' : '#94a3b8'} fontSize={10.5} fontWeight={600}>
-                          {line2}
-                        </text>
-                      )}
-                    </g>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-        </div>
+        <TacticalMapCanvas
+          viewportRef={mapViewportRef}
+          mapWidth={mapWidth}
+          mapHeight={mapHeight}
+          mapZoomPct={mapZoomPct}
+          includeVaultOnMap={includeVaultOnMap}
+          mapSectors={mapSectors}
+          sectorMap={sectorMap}
+          selectedSectorId={selectedSector?.id || null}
+          activeTrack={activeTrack}
+          briefedSectors={briefedSectors}
+          onSelectSector={handleCanvasSelectSector}
+        />
 
         {/* Floating Command Dock */}
         {selectedSector && (
