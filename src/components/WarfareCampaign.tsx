@@ -22,7 +22,6 @@ import {
   Skull,
   Sparkles,
   Swords,
-  Target,
   Trash2,
   Unlock,
   ZoomIn,
@@ -46,8 +45,6 @@ interface WarfareCampaignProps {
   onSelectProblem: (problem: Problem, sectorId?: string) => void;
 }
 
-type OpsDeckTab = 'primary' | 'joint_side' | 'boss' | 'hq';
-
 const TRACK_TABS: Array<{ id: TrackTab; label: string; jumpX: number; color: string }> = [
   { id: 'INTERVIEW', label: 'Interview Front', jumpX: 345, color: '#38bdf8' },
   { id: 'ACT1', label: 'Act I: Breach (N01–N09)', jumpX: 660, color: '#60a5fa' },
@@ -69,7 +66,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   const [mapZoomPct, setMapZoomPct] = useState<number>(100);
   const [showMissionTags, setShowMissionTags] = useState(false);
   const [showStoryRibbon, setShowStoryRibbon] = useState(false);
-  const [activeOpsTab, setActiveOpsTab] = useState<OpsDeckTab>('primary');
+  const [showAdminAssign, setShowAdminAssign] = useState(false);
   const [locatorOpen, setLocatorOpen] = useState(false);
   const [caseFileSector, setCaseFileSector] = useState<CampaignSector | null>(null);
   const [pendingDeployMission, setPendingDeployMission] = useState<CampaignMission | null>(null);
@@ -237,14 +234,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
   );
 
   const selectAndCenterSector = useCallback(
-    (sectorId: string, resetOpsTab = true) => {
+    (sectorId: string) => {
       const sec = sectorMap.get(sectorId);
       if (!sec) return;
       setSelectedSectorId(sectorId);
       setBindSlotId('');
       setAttachProblemId('');
       if (sec.track === 'BLACK_VAULT') setShowBlackVault(true);
-      if (resetOpsTab) setActiveOpsTab('primary');
       window.setTimeout(() => scrollMapToX(sec.mapX, 'smooth'), 20);
     },
     [sectorMap, scrollMapToX]
@@ -280,7 +276,6 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     setSelectedSectorId(sectorId);
     setBindSlotId('');
     setAttachProblemId('');
-    setActiveOpsTab('primary');
   }, []);
 
   // Consecutive Navigation (< Prev / Next >)
@@ -452,7 +447,11 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
       : 100
     : 0;
 
-  const renderMissionCard = (mission: CampaignMission) => {
+  const renderMissionRow = (
+    mission: CampaignMission,
+    displayIndex: number,
+    variant: 'primary' | 'joint' | 'boss'
+  ) => {
     const isBoss = mission.missionType === 'boss' || mission.isBossHidden;
     const bossAdminOverride = Boolean(mission.isBossHiddenForPlayers && isAdmin);
     const hiddenLocked = mission.isRedacted;
@@ -460,223 +459,315 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
     const isAttempted = mission.status === 'attempted';
     const isPlayable = mission.isPlayable && !mission.missionLocked && !hiddenLocked;
     const tierMeta = getBattleTier(mission.problemRating);
+    const isJoint = mission.requiredSectors.length > 0;
+
+    const roleMeta = isBoss
+      ? { label: 'FINAL BOSS', color: '#fb7185', bg: 'rgba(244, 63, 94, 0.14)', border: 'rgba(244, 63, 94, 0.35)' }
+      : isJoint
+      ? { label: 'JOINT OP', color: '#fbbf24', bg: 'rgba(245, 158, 11, 0.14)', border: 'rgba(245, 158, 11, 0.35)' }
+      : mission.missionType === 'side_quest'
+      ? { label: 'SIDE RECON', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)', border: 'rgba(192, 132, 252, 0.35)' }
+      : { label: 'PRIMARY OP', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)', border: 'rgba(56, 189, 248, 0.35)' };
+
+    const rowClass = `cr-ops-row ${
+      isSolved
+        ? 'is-solved'
+        : variant === 'boss'
+        ? 'is-boss'
+        : variant === 'joint'
+        ? 'is-joint'
+        : 'is-primary'
+    }`;
 
     return (
       <div
         key={mission.id}
-        className="cr-panel-fade"
-        style={{
-          padding: '15px 17px',
-          borderRadius: '12px',
-          border: `1px solid ${
-            isSolved
-              ? 'var(--verdict-ac-border)'
-              : isBoss
-              ? 'rgba(244, 63, 94, 0.38)'
-              : mission.missionLocked
-              ? 'rgba(148, 163, 184, 0.22)'
-              : 'var(--border-color)'
-          }`,
-          background: isSolved
-            ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.08), var(--bg-primary))'
-            : isBoss
-            ? 'linear-gradient(135deg, rgba(244, 63, 94, 0.08), var(--bg-primary))'
-            : 'var(--bg-primary)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '9px',
-          opacity: hiddenLocked ? 0.78 : 1,
-        }}
+        className={rowClass}
+        style={{ opacity: hiddenLocked ? 0.76 : 1 }}
       >
-        {/* Card Top Row */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <span className="cr-tabular" style={{ fontSize: '10.5px', fontWeight: 900, letterSpacing: '0.06em', color: isBoss ? '#fb7185' : '#38bdf8' }}>
-              {mission.codename}
-            </span>
-            {bossAdminOverride && (
-              <span className="cr-pill" style={{ background: 'rgba(244, 63, 94, 0.18)', color: '#fda4af', border: '1px solid rgba(244, 63, 94, 0.45)' }}>
-                ADMIN OVERRIDE
-              </span>
-            )}
-            {mission.problemRating && !hiddenLocked && (
-              <span className="cr-pill" style={{ background: tierMeta.bg, color: tierMeta.color, border: `1px solid ${tierMeta.border}` }}>
-                {tierMeta.label} {mission.problemRating}
-              </span>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="cr-tabular" style={{ fontSize: '11px', fontWeight: 800, color: '#fbbf24' }}>
-              +{mission.xpReward} XP
-            </span>
+        {/* Left: Sequence Index + Core Problem Brief */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flex: 1, minWidth: 0 }}>
+          <div
+            className="cr-tabular"
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '9px',
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '12px',
+              fontWeight: 900,
+              background: isSolved
+                ? 'rgba(16, 185, 129, 0.16)'
+                : isBoss
+                ? 'rgba(244, 63, 94, 0.15)'
+                : hiddenLocked || mission.missionLocked
+                ? 'rgba(148, 163, 184, 0.12)'
+                : 'rgba(56, 189, 248, 0.14)',
+              border: `1px solid ${
+                isSolved
+                  ? 'rgba(16, 185, 129, 0.4)'
+                  : isBoss
+                  ? 'rgba(244, 63, 94, 0.35)'
+                  : hiddenLocked || mission.missionLocked
+                  ? 'rgba(148, 163, 184, 0.28)'
+                  : 'rgba(56, 189, 248, 0.34)'
+              }`,
+              color: isSolved
+                ? '#10b981'
+                : isBoss
+                ? '#fb7185'
+                : hiddenLocked || mission.missionLocked
+                ? '#94a3b8'
+                : '#38bdf8',
+            }}
+          >
             {isSolved ? (
-              <span className="cr-pill" style={{ background: 'var(--verdict-ac-bg)', color: 'var(--verdict-ac)', border: '1px solid var(--verdict-ac-border)' }}>
-                <CheckCircle2 size={11} /> CLEARED
-              </span>
-            ) : isAttempted ? (
-              <span className="cr-pill" style={{ background: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.35)' }}>
-                IN PROGRESS
-              </span>
+              <CheckCircle2 size={16} />
             ) : hiddenLocked ? (
-              <span className="cr-pill" style={{ background: 'rgba(244, 63, 94, 0.14)', color: '#fda4af', border: '1px solid rgba(244, 63, 94, 0.32)' }}>
-                <EyeOff size={11} /> CLASSIFIED
-              </span>
-            ) : !mission.isPlayable ? (
-              <span className="cr-pill" style={{ background: 'rgba(148,163,184,0.14)', color: 'var(--text-muted)' }}>
-                INTEL SLOT
-              </span>
+              <EyeOff size={15} />
             ) : mission.missionLocked ? (
-              <span className="cr-pill" style={{ background: 'rgba(148,163,184,0.14)', color: '#94a3b8' }}>
-                <Lock size={11} /> LOCKED
-              </span>
+              <Lock size={14} />
+            ) : isBoss ? (
+              <Skull size={15} />
             ) : (
-              <span className="cr-pill" style={{ background: 'rgba(56, 189, 248, 0.14)', color: '#38bdf8' }}>
-                READY
-              </span>
+              String(displayIndex).padStart(2, '0')
             )}
           </div>
-        </div>
 
-        {/* Title & Story */}
-        <div>
-          <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
-            {hiddenLocked ? 'CLASSIFIED CITADEL OBJECTIVE' : mission.problemTitle}
-          </div>
-          <div style={{ fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
-            {hiddenLocked
-              ? 'Complete every Primary Operation in this division to decrypt Final Boss telemetry.'
-              : mission.storyHook}
-          </div>
-        </div>
-
-        {/* Cross-Dependency Missing Agent Chips */}
-        {mission.missingAgents.length > 0 && !hiddenLocked && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#fbbf24', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Link2 size={12} /> Requires Joint Clearance:
-            </span>
-            {mission.missingAgents.map((gate) => (
-              <button
-                key={gate.sectorId}
-                onClick={() => selectAndCenterSector(gate.sectorId)}
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            {/* Top Tag Strip */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span
+                className="cr-pill"
                 style={{
-                  padding: '2px 9px',
-                  borderRadius: '999px',
-                  border: '1px solid rgba(245, 158, 11, 0.45)',
-                  background: 'rgba(245, 158, 11, 0.14)',
-                  color: '#fbbf24',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
+                  background: roleMeta.bg,
+                  color: roleMeta.color,
+                  border: `1px solid ${roleMeta.border}`,
+                  fontSize: '9.5px',
+                  padding: '1px 7px',
                 }}
               >
-                [{gate.code}] {gate.agentName} →
-              </button>
-            ))}
-          </div>
-        )}
+                {roleMeta.label}
+              </span>
+              <span className="cr-tabular" style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--text-muted)' }}>
+                {mission.codename}
+              </span>
+              {bossAdminOverride && (
+                <span className="cr-pill" style={{ background: 'rgba(244, 63, 94, 0.16)', color: '#fda4af', border: '1px solid rgba(244, 63, 94, 0.4)' }}>
+                  ADMIN OVERRIDE
+                </span>
+              )}
+              {isAttempted && !isSolved && (
+                <span className="cr-pill" style={{ background: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.35)' }}>
+                  ATTEMPTED
+                </span>
+              )}
+            </div>
 
-        {/* Tags & Launch Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '2px' }}>
-          <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-            {showMissionTags &&
-              !hiddenLocked &&
-              mission.tags.map((t) => (
-                <span
-                  key={t}
+            {/* Problem Title */}
+            <div>
+              {isPlayable ? (
+                <button
+                  onClick={() => void handleDeployMission(mission)}
                   style={{
-                    fontSize: '10.5px',
-                    padding: '2px 7px',
-                    borderRadius: '6px',
-                    background: 'rgba(148,163,184,0.12)',
-                    color: 'var(--text-muted)',
-                    fontWeight: 600,
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
+                    margin: 0,
+                    textAlign: 'left',
+                    fontSize: '14.5px',
+                    fontWeight: 800,
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer',
                   }}
                 >
-                  {t}
+                  {mission.problemTitle}
+                </button>
+              ) : (
+                <span style={{ fontSize: '14.5px', fontWeight: 800, color: hiddenLocked ? '#fda4af' : 'var(--text-primary)' }}>
+                  {hiddenLocked ? 'CLASSIFIED CITADEL OBJECTIVE' : mission.problemTitle}
                 </span>
-              ))}
-            {mission.complexityConstraint && !hiddenLocked && (
-              <span
-                style={{
-                  fontSize: '10.5px',
-                  padding: '2px 7px',
-                  borderRadius: '6px',
-                  background: 'rgba(56, 189, 248, 0.12)',
-                  color: '#38bdf8',
-                  fontWeight: 700,
-                }}
-              >
-                Target: {mission.complexityConstraint}
-              </span>
-            )}
-          </div>
+              )}
+            </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            {isAdmin && (
-              <button
-                onClick={() => void handleRemoveMission(mission.sectorId, mission.id)}
-                title="Remove/clear mission from slot"
-                style={{
-                  padding: '5px 8px',
-                  borderRadius: '7px',
-                  border: '1px solid rgba(239, 68, 68, 0.35)',
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  color: '#f87171',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                }}
-              >
-                <Trash2 size={13} />
-              </button>
+            {/* Storyline Hook */}
+            <div style={{ fontSize: '12px', lineHeight: 1.45, color: 'var(--text-secondary)' }}>
+              {hiddenLocked
+                ? 'Clear every Primary Operation in this division to decrypt Final Boss telemetry.'
+                : mission.storyHook}
+            </div>
+
+            {/* Joint Clearance Chips & Optional Concept Tags */}
+            {((mission.missingAgents.length > 0 && !hiddenLocked) ||
+              (showMissionTags && !hiddenLocked && mission.tags.length > 0)) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '3px' }}>
+                {mission.missingAgents.map((gate) => (
+                  <button
+                    key={gate.sectorId}
+                    onClick={() => selectAndCenterSector(gate.sectorId)}
+                    style={{
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(245, 158, 11, 0.45)',
+                      background: 'rgba(245, 158, 11, 0.14)',
+                      color: '#fbbf24',
+                      fontSize: '10.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    <Link2 size={11} /> Needs [{gate.code}] {gate.agentName} →
+                  </button>
+                ))}
+                {showMissionTags &&
+                  mission.tags.map((t) => (
+                    <span
+                      key={t}
+                      style={{
+                        fontSize: '10px',
+                        padding: '1px 7px',
+                        borderRadius: '6px',
+                        background: 'rgba(148,163,184,0.12)',
+                        color: 'var(--text-muted)',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {t}
+                    </span>
+                  ))}
+              </div>
             )}
-            {isPlayable ? (
-              <button
-                onClick={() => void handleDeployMission(mission)}
-                style={{
-                  padding: '7px 15px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: isSolved
-                    ? 'linear-gradient(135deg, #10b981, #059669)'
-                    : isBoss
-                    ? 'linear-gradient(135deg, #e11d48, #be123c)'
-                    : 'linear-gradient(135deg, #0ea5e9, #2563eb)',
-                  color: '#fff',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Play size={13} />
-                {isSolved ? 'Replay Drill' : isBoss ? 'Engage Final Boss' : 'Deploy Mission'}
-              </button>
-            ) : !mission.isPlayable && isAdmin ? (
-              <button
-                onClick={() => {
-                  setBindSlotId(mission.id);
-                  setActiveOpsTab('hq');
-                }}
-                style={{
-                  padding: '6px 11px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(56, 189, 248, 0.45)',
-                  background: 'rgba(56, 189, 248, 0.14)',
-                  color: '#38bdf8',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                Bind Problem in HQ
-              </button>
-            ) : null}
           </div>
+        </div>
+
+        {/* Right: Telemetry Pills + Action Controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flexShrink: 0 }}>
+          {mission.complexityConstraint && !hiddenLocked && (
+            <span
+              className="cr-tabular"
+              style={{
+                fontSize: '10.5px',
+                padding: '3px 8px',
+                borderRadius: '6px',
+                background: 'rgba(56, 189, 248, 0.12)',
+                color: '#38bdf8',
+                fontWeight: 700,
+              }}
+            >
+              {mission.complexityConstraint}
+            </span>
+          )}
+          {mission.problemRating && !hiddenLocked && (
+            <span
+              className="cr-pill"
+              style={{
+                background: tierMeta.bg,
+                color: tierMeta.color,
+                border: `1px solid ${tierMeta.border}`,
+              }}
+            >
+              {tierMeta.label} {mission.problemRating}
+            </span>
+          )}
+          <span
+            className="cr-tabular"
+            style={{
+              fontSize: '11.5px',
+              fontWeight: 800,
+              color: '#fbbf24',
+              minWidth: '58px',
+              textAlign: 'right',
+            }}
+          >
+            +{mission.xpReward} XP
+          </span>
+
+          {isAdmin && (
+            <button
+              onClick={() => void handleRemoveMission(mission.sectorId, mission.id)}
+              title="Remove/clear mission from slot"
+              style={{
+                padding: '6px 8px',
+                borderRadius: '7px',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                background: 'rgba(239, 68, 68, 0.1)',
+                color: '#f87171',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
+            >
+              <Trash2 size={13} />
+            </button>
+          )}
+
+          {isPlayable ? (
+            <button
+              onClick={() => void handleDeployMission(mission)}
+              style={{
+                minWidth: '124px',
+                padding: '7px 13px',
+                borderRadius: '8px',
+                border: 'none',
+                background: isSolved
+                  ? 'linear-gradient(135deg, #10b981, #059669)'
+                  : isBoss
+                  ? 'linear-gradient(135deg, #e11d48, #be123c)'
+                  : 'linear-gradient(135deg, #0ea5e9, #2563eb)',
+                color: '#fff',
+                fontSize: '11.5px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+              }}
+            >
+              <Play size={12} />
+              {isSolved ? 'Replay ✓' : isBoss ? 'Engage Boss' : 'Deploy →'}
+            </button>
+          ) : !mission.isPlayable && isAdmin ? (
+            <button
+              onClick={() => {
+                setBindSlotId(mission.id);
+                setShowAdminAssign(true);
+              }}
+              style={{
+                padding: '6px 11px',
+                borderRadius: '8px',
+                border: '1px solid rgba(56, 189, 248, 0.45)',
+                background: 'rgba(56, 189, 248, 0.14)',
+                color: '#38bdf8',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Bind Slot
+            </button>
+          ) : (
+            <span
+              style={{
+                minWidth: '102px',
+                textAlign: 'center',
+                padding: '6px 10px',
+                borderRadius: '8px',
+                background: hiddenLocked ? 'rgba(244, 63, 94, 0.12)' : 'rgba(148,163,184,0.12)',
+                color: hiddenLocked ? '#fda4af' : '#94a3b8',
+                fontSize: '11px',
+                fontWeight: 800,
+              }}
+            >
+              {hiddenLocked ? 'CLASSIFIED' : 'LOCKED'}
+            </span>
+          )}
         </div>
       </div>
     );
@@ -1241,9 +1332,53 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
             </div>
           )}
 
-          {/* Standalone Arsenal Tier Filter OR 4-Tab Operations Selector */}
-          {selectedSector.isStandalone ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', paddingBottom: '8px', borderBottom: '1px solid var(--border-color)' }}>
+          {/* Compact Storyline Context & Cross-Synergy Ribbon */}
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              border: '1px solid var(--border-color)',
+              background: 'var(--bg-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div style={{ flex: 1, minWidth: '260px', fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+              <strong style={{ color: selectedSector.themeColor }}>Transmission:</strong> {selectedSector.storyBrief}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              {selectedSector.topics.map((tp) => (
+                <span key={tp} className="cr-pill" style={{ background: 'rgba(148,163,184,0.12)', color: 'var(--text-secondary)' }}>
+                  {tp}
+                </span>
+              ))}
+              {selectedSector.unlocksCrossMissions.map((u) => (
+                <button
+                  key={`${u.sectorId}-${u.codename}`}
+                  onClick={() => selectAndCenterSector(u.sectorId)}
+                  style={{
+                    padding: '3px 9px',
+                    borderRadius: '999px',
+                    border: '1px solid rgba(52, 211, 153, 0.35)',
+                    background: 'rgba(16, 185, 129, 0.1)',
+                    color: '#34d399',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Unlocks [{u.sectorCode}] →
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Standalone Arsenal Tier Filter OR Unified Operations Progress Bar */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+            {selectedSector.isStandalone ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                 <button
                   onClick={() => setArsenalTierFilter('ALL')}
@@ -1279,277 +1414,230 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({ onSelectProble
                   </button>
                 ))}
               </div>
-              {isAdmin && (
-                <button
-                  onClick={() => setActiveOpsTab((t) => (t === 'hq' ? 'primary' : 'hq'))}
-                  style={{
-                    padding: '5px 11px',
-                    borderRadius: '8px',
-                    border: '1px solid rgba(56, 189, 248, 0.4)',
-                    background: 'rgba(56, 189, 248, 0.12)',
-                    color: '#38bdf8',
-                    fontSize: '11.5px',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {activeOpsTab === 'hq' ? '← Back to Drills' : 'Command HQ / Bind'}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', borderBottom: '1px solid var(--border-color)', paddingBottom: '10px' }}>
-              {(
-                [
-                  { id: 'primary', label: `Primary Ops (${categorizedMissions.primary.length})`, icon: Target, color: '#38bdf8' },
-                  { id: 'joint_side', label: `Joint & Side Ops (${categorizedMissions.jointSide.length})`, icon: Link2, color: '#fbbf24' },
-                  { id: 'boss', label: `Final Boss (${categorizedMissions.boss.length})`, icon: Skull, color: '#fb7185' },
-                  { id: 'hq', label: 'Command HQ', icon: Shield, color: '#a78bfa' },
-                ] as const
-              ).map((tab) => {
-                const Icon = tab.icon;
-                const active = activeOpsTab === tab.id;
+            ) : (
+              (() => {
+                const totalAll = selectedSector.missions.length;
+                const solvedAll = selectedSector.missions.filter((m) => m.status === 'solved').length;
+                const pctAll = totalAll > 0 ? Math.round((solvedAll / totalAll) * 100) : 0;
                 return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveOpsTab(tab.id)}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: '9px',
-                      border: `1px solid ${active ? tab.color : 'var(--border-color)'}`,
-                      background: active ? `${tab.color}1c` : 'var(--bg-primary)',
-                      color: active ? tab.color : 'var(--text-secondary)',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <Icon size={14} /> {tab.label}
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 900, letterSpacing: '0.06em', color: 'var(--text-primary)' }}>
+                      DIVISION OPERATIONS LEDGER
+                    </span>
+                    <div style={{ width: '110px', height: '6px', borderRadius: '999px', background: 'rgba(148,163,184,0.18)', overflow: 'hidden' }}>
+                      <div style={{ width: `${pctAll}%`, height: '100%', background: 'linear-gradient(90deg, #38bdf8, #10b981)' }} />
+                    </div>
+                    <span className="cr-tabular" style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8' }}>
+                      {solvedAll}/{totalAll} Cleared
+                    </span>
+                  </div>
                 );
-              })}
-            </div>
-          )}
+              })()
+            )}
 
-          {/* Active Tab Content */}
-          {activeOpsTab === 'hq' ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '14px' }}>
-                <div style={{ padding: '15px', borderRadius: '11px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '0.07em', color: '#38bdf8', marginBottom: '6px' }}>
-                    CHAPTER TRANSMISSION BRIEF
+            {isAdmin && (
+              <button
+                onClick={() => setShowAdminAssign((v) => !v)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  border: `1px solid ${showAdminAssign ? '#38bdf8' : 'rgba(56, 189, 248, 0.35)'}`,
+                  background: showAdminAssign ? 'rgba(56, 189, 248, 0.18)' : 'rgba(56, 189, 248, 0.08)',
+                  color: '#38bdf8',
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                <Unlock size={13} /> {showAdminAssign ? 'Hide Admin Assignment' : 'Admin: + Attach / Bind Problem'}
+              </button>
+            )}
+          </div>
+
+          {/* Single Unified Vertical Operations List */}
+          {(() => {
+            let seq = 0;
+            const { primary, jointSide, boss } = categorizedMissions;
+            const totalVisible = primary.length + jointSide.length + boss.length;
+
+            if (totalVisible === 0) {
+              return (
+                <div className="cr-ops-ledger" style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+                  No operations found matching this filter.
+                </div>
+              );
+            }
+
+            if (selectedSector.isStandalone) {
+              return (
+                <div className="cr-ops-ledger">
+                  <div className="cr-ops-section-bar" style={{ color: '#fbbf24' }}>
+                    <span>LIVE-FIRE COMBAT DRILLS ({primary.filter((m) => m.status === 'solved').length}/{primary.length} CLEARED)</span>
+                    <span>COLD TELEMETRY // ALL TIERS</span>
                   </div>
-                  <div style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--text-secondary)', marginBottom: '12px' }}>
-                    {selectedSector.storyBrief}
-                  </div>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    {selectedSector.topics.map((tp) => (
-                      <span key={tp} className="cr-pill" style={{ background: 'rgba(148,163,184,0.12)', color: 'var(--text-secondary)' }}>
-                        {tp}
-                      </span>
+                  {primary.map((m) => renderMissionRow(m, ++seq, 'joint'))}
+                </div>
+              );
+            }
+
+            return (
+              <div className="cr-ops-ledger">
+                {primary.length > 0 && (
+                  <>
+                    <div className="cr-ops-section-bar" style={{ color: '#38bdf8' }}>
+                      <span>PRIMARY OPERATIONS — CORE CLEARANCE ({primary.filter((m) => m.status === 'solved').length}/{primary.length})</span>
+                      <span>REQUIRED TO CONQUER [{selectedSector.code}]</span>
+                    </div>
+                    {primary.map((m) => renderMissionRow(m, ++seq, 'primary'))}
+                  </>
+                )}
+
+                {jointSide.length > 0 && (
+                  <>
+                    <div className="cr-ops-section-bar" style={{ color: '#fbbf24' }}>
+                      <span>JOINT & SIDE RECON — BONUS INTERVIEW DRILLS ({jointSide.filter((m) => m.status === 'solved').length}/{jointSide.length})</span>
+                      <span>CROSS-DIVISION SYNERGY & PRACTICE</span>
+                    </div>
+                    {jointSide.map((m) => renderMissionRow(m, ++seq, 'joint'))}
+                  </>
+                )}
+
+                {boss.length > 0 && (
+                  <>
+                    <div className="cr-ops-section-bar" style={{ color: '#fb7185' }}>
+                      <span>FINAL CITADEL BOSS — DIVISION CAPSTONE ({boss.filter((m) => m.status === 'solved').length}/{boss.length})</span>
+                      <span>UNLOCKS NEXT FRONTIER</span>
+                    </div>
+                    {boss.map((m) => renderMissionRow(m, ++seq, 'boss'))}
+                  </>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Collapsible Admin Assignment Panel */}
+          {isAdmin && showAdminAssign && (
+            <form
+              onSubmit={(e) => void handleAttachMission(e)}
+              style={{
+                padding: '16px',
+                borderRadius: '12px',
+                border: '1px solid rgba(56, 189, 248, 0.35)',
+                background: 'rgba(15, 23, 42, 0.45)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontSize: '12px', fontWeight: 900, letterSpacing: '0.07em' }}>
+                <Unlock size={14} /> ADMIN STUDIO // BIND OR ATTACH MISSION TO [{selectedSector.code}]
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                    Target Planned Slot (Optional)
+                  </label>
+                  <select
+                    value={bindSlotId}
+                    onChange={(e) => setBindSlotId(e.target.value)}
+                    style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  >
+                    <option value="">-- Create New Operation Row --</option>
+                    {unplannedSlots.map((slot) => (
+                      <option key={slot.id} value={slot.id}>
+                        [{slot.codename}] {slot.problemTitle}
+                      </option>
                     ))}
-                  </div>
+                  </select>
                 </div>
 
-                <div style={{ padding: '15px', borderRadius: '11px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '0.07em', color: '#fbbf24' }}>
-                    CROSS-DIVISION SYNERGY & CASE FILE
-                  </div>
-                  <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    {selectedSector.caseFile?.roleSummary}
-                  </div>
-                  {selectedSector.unlocksCrossMissions.length > 0 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#34d399' }}>
-                        Clearing [{selectedSector.code}] unlocks Joint Operations in:
-                      </div>
-                      {selectedSector.unlocksCrossMissions.map((u) => (
-                        <button
-                          key={`${u.sectorId}-${u.codename}`}
-                          onClick={() => selectAndCenterSector(u.sectorId)}
-                          style={{
-                            textAlign: 'left',
-                            padding: '6px 10px',
-                            borderRadius: '8px',
-                            border: '1px solid rgba(52, 211, 153, 0.35)',
-                            background: 'rgba(16, 185, 129, 0.1)',
-                            color: '#34d399',
-                            fontSize: '11.5px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          [{u.sectorCode}] {u.agentName} — {u.missionTitle} →
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <button
-                    onClick={() => setCaseFileSector(selectedSector)}
-                    style={{
-                      marginTop: 'auto',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid rgba(245, 158, 11, 0.4)',
-                      background: 'rgba(245, 158, 11, 0.14)',
-                      color: '#fbbf24',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
+                <div>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                    Platform Problem
+                  </label>
+                  <select
+                    value={attachProblemId}
+                    onChange={(e) => setAttachProblemId(e.target.value)}
+                    required
+                    style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
                   >
-                    Open Full Case File Dossier
-                  </button>
+                    <option value="">-- Select Problem --</option>
+                    {availableProblemsToAttach.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} ({p.difficulty})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                    Operation Type & XP
+                  </label>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <select
+                      value={attachType}
+                      onChange={(e) => setAttachType(e.target.value as CampaignMissionType)}
+                      style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
+                    >
+                      <option value="main">Primary Op</option>
+                      <option value="side_quest">Side / Recon Op</option>
+                      <option value="boss">Final Boss</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={attachXp}
+                      onChange={(e) => setAttachXp(Number(e.target.value))}
+                      min={25}
+                      max={600}
+                      style={{ width: '74px', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Admin / Owner Assignment Console */}
-              {isAdmin && (
-                <form
-                  onSubmit={(e) => void handleAttachMission(e)}
+              {!bindSlotId && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '10px' }}>
+                  <input
+                    value={attachCodename}
+                    onChange={(e) => setAttachCodename(e.target.value)}
+                    placeholder="Optional Codename (e.g. CH04-OP04)"
+                    style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  />
+                  <input
+                    value={attachStoryHook}
+                    onChange={(e) => setAttachStoryHook(e.target.value)}
+                    placeholder="Narrative Story Hook connecting to Operation IronHorizon..."
+                    style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  />
+                </div>
+              )}
+
+              <div>
+                <button
+                  type="submit"
+                  disabled={attaching || !attachProblemId}
                   style={{
-                    padding: '16px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(56, 189, 248, 0.35)',
-                    background: 'rgba(15, 23, 42, 0.45)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #0ea5e9, #2563eb)',
+                    color: '#fff',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: attaching || !attachProblemId ? 'not-allowed' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontSize: '12px', fontWeight: 900, letterSpacing: '0.07em' }}>
-                    <Unlock size={14} /> ADMIN STUDIO // BIND OR ATTACH MISSION TO [{selectedSector.code}]
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
-                        Target Planned Slot (Optional)
-                      </label>
-                      <select
-                        value={bindSlotId}
-                        onChange={(e) => setBindSlotId(e.target.value)}
-                        style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                      >
-                        <option value="">-- Create New Operation Card --</option>
-                        {unplannedSlots.map((slot) => (
-                          <option key={slot.id} value={slot.id}>
-                            [{slot.codename}] {slot.problemTitle}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
-                        Platform Problem
-                      </label>
-                      <select
-                        value={attachProblemId}
-                        onChange={(e) => setAttachProblemId(e.target.value)}
-                        required
-                        style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                      >
-                        <option value="">-- Select Problem --</option>
-                        {availableProblemsToAttach.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.title} ({p.difficulty})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
-                        Operation Type & XP
-                      </label>
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        <select
-                          value={attachType}
-                          onChange={(e) => setAttachType(e.target.value as CampaignMissionType)}
-                          style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                        >
-                          <option value="main">Primary Op</option>
-                          <option value="side_quest">Side / Recon Op</option>
-                          <option value="boss">Final Boss</option>
-                        </select>
-                        <input
-                          type="number"
-                          value={attachXp}
-                          onChange={(e) => setAttachXp(Number(e.target.value))}
-                          min={25}
-                          max={600}
-                          style={{ width: '74px', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {!bindSlotId && (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '10px' }}>
-                      <input
-                        value={attachCodename}
-                        onChange={(e) => setAttachCodename(e.target.value)}
-                        placeholder="Optional Codename (e.g. CH04-OP04)"
-                        style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                      />
-                      <input
-                        value={attachStoryHook}
-                        onChange={(e) => setAttachStoryHook(e.target.value)}
-                        placeholder="Narrative Story Hook connecting to Operation IronHorizon..."
-                        style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                      />
-                    </div>
-                  )}
-
-                  <div>
-                    <button
-                      type="submit"
-                      disabled={attaching || !attachProblemId}
-                      style={{
-                        padding: '8px 16px',
-                        borderRadius: '8px',
-                        border: 'none',
-                        background: 'linear-gradient(135deg, #0ea5e9, #2563eb)',
-                        color: '#fff',
-                        fontSize: '12px',
-                        fontWeight: 800,
-                        cursor: attaching || !attachProblemId ? 'not-allowed' : 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                      }}
-                    >
-                      <Plus size={14} /> {attaching ? 'Assigning...' : bindSlotId ? 'Bind Problem to Slot' : 'Attach New Operation'}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          ) : (
-            (() => {
-              const activeList =
-                activeOpsTab === 'primary'
-                  ? categorizedMissions.primary
-                  : activeOpsTab === 'joint_side'
-                  ? categorizedMissions.jointSide
-                  : categorizedMissions.boss;
-
-              if (activeList.length === 0) {
-                return (
-                  <div style={{ padding: '26px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-                    No missions registered in this division tab yet.
-                  </div>
-                );
-              }
-              return (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '12px' }}>
-                  {activeList.map(renderMissionCard)}
-                </div>
-              );
-            })()
+                  <Plus size={14} /> {attaching ? 'Assigning...' : bindSlotId ? 'Bind Problem to Slot' : 'Attach New Operation'}
+                </button>
+              </div>
+            </form>
           )}
         </div>
       )}

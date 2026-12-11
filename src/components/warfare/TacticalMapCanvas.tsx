@@ -19,20 +19,93 @@ interface TacticalMapCanvasProps {
   onSelectSector: (sectorId: string) => void;
 }
 
-function buildSupplyPath(x1: number, y1: number, x2: number, y2: number): string {
+interface EdgeGeometry {
+  key: string;
+  sx: number;
+  sy: number;
+  tx: number;
+  ty: number;
+  pathD: string;
+  isIncoming: boolean;
+  isOutgoing: boolean;
+  isLongRange: boolean;
+  isPreConquered: boolean;
+  dimByTrack: boolean;
+}
+
+function buildPortDockedEdge(
+  pre: CampaignSector,
+  sec: CampaignSector,
+  srcOffset: number,
+  dstOffset: number
+): { sx: number; sy: number; tx: number; ty: number; pathD: string } {
+  const x1 = pre.mapX;
+  const y1 = pre.mapY;
+  const x2 = sec.mapX;
+  const y2 = sec.mapY;
   const dx = x2 - x1;
   const dy = y2 - y1;
-  if (Math.abs(dx) < 8) {
-    if (Math.abs(dy) <= 230) return `M ${x1} ${y1} L ${x2} ${y2}`;
-    const bow = dy > 0 ? 68 : -68;
-    return `M ${x1} ${y1} C ${x1 + bow} ${y1}, ${x2 + bow} ${y2}, ${x2} ${y2}`;
+
+  // Case A: Same-column vertical link — dock along right flanks cleanly clear of labels
+  if (Math.abs(dx) < 15) {
+    const dir = dy >= 0 ? 1 : -1;
+    const sx = x1 + 48;
+    const sy = y1 + dir * 10;
+    const tx = x2 + 52;
+    const ty = y2 - dir * 10;
+    const bow = 64 + Math.min(48, Math.round(Math.abs(dy) * 0.09));
+    return {
+      sx,
+      sy,
+      tx,
+      ty,
+      pathD: `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + bow).toFixed(1)} ${sy.toFixed(1)}, ${(tx + bow).toFixed(1)} ${ty.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`,
+    };
   }
-  if (Math.abs(dy) < 10 && Math.abs(dx) > 340) {
-    const midX = (x1 + x2) / 2;
-    return `M ${x1} ${y1} Q ${midX} ${y1 - 80} ${x2} ${y2}`;
+
+  // Case B: Same-row multi-column skip — route over top corridor clear of [CODE] chips
+  if (Math.abs(dy) <= 15 && dx > 340) {
+    const sx = x1 + 40;
+    const sy = y1 - 26;
+    const tx = x2 - 44;
+    const ty = y2 - 26;
+    const clearance = dx > 700 ? 96 : 78;
+    const laneY = Math.max(106, Math.min(y1, y2) - clearance);
+    return {
+      sx,
+      sy,
+      tx,
+      ty,
+      pathD: `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + 56).toFixed(1)} ${laneY.toFixed(1)}, ${(tx - 56).toFixed(1)} ${laneY.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`,
+    };
   }
-  const cx = (x1 + x2) / 2;
-  return `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
+
+  // Case C: Forward horizontal / diagonal — port-docked right-exit to left-entry
+  const sx = x1 + 48;
+  const sy = y1 + srcOffset;
+  const tx = x2 - 52;
+  const ty = y2 + dstOffset;
+
+  if (dx > 640 && Math.abs(dy) >= 120) {
+    const midLaneY = (y1 + y2) / 2 < 420 ? 355 : 635;
+    const pull = Math.min(180, (tx - sx) * 0.28);
+    return {
+      sx,
+      sy,
+      tx,
+      ty,
+      pathD: `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + pull).toFixed(1)} ${midLaneY}, ${(tx - pull).toFixed(1)} ${midLaneY}, ${tx.toFixed(1)} ${ty.toFixed(1)}`,
+    };
+  }
+
+  const span = Math.max(54, (tx - sx) * 0.45);
+  return {
+    sx,
+    sy,
+    tx,
+    ty,
+    pathD: `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + span).toFixed(1)} ${sy.toFixed(1)}, ${(tx - span).toFixed(1)} ${ty.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`,
+  };
 }
 
 function splitAgentLabel(name: string): [string, string] {
@@ -77,63 +150,136 @@ function sectorMatchesTrack(s: CampaignSector, activeTrack: TrackTab): boolean {
 
 const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
   ({ mapSectors, sectorMap, includeVaultOnMap, focusSectorId, activeTrack }) => {
-    const edges = useMemo(() => {
-      const list: Array<{
-        key: string;
-        pathD: string;
-        isIncoming: boolean;
-        isOutgoing: boolean;
-        dimByTrack: boolean;
-      }> = [];
+    const { passiveEdges, focusedEdges } = useMemo(() => {
+      const visibleIds = new Set(mapSectors.map((s) => s.id));
+      const outgoingBySrc = new Map<string, CampaignSector[]>();
+      const incomingByDst = new Map<string, CampaignSector[]>();
+
       for (const sec of mapSectors) {
+        if (!includeVaultOnMap && sec.track === 'BLACK_VAULT') continue;
         for (const preId of sec.prerequisites) {
           const pre = sectorMap.get(preId);
-          if (!pre) continue;
-          if (!includeVaultOnMap && (pre.track === 'BLACK_VAULT' || sec.track === 'BLACK_VAULT')) {
-            continue;
-          }
-          const isIncoming = focusSectorId === sec.id;
-          const isOutgoing = focusSectorId === pre.id;
-          const dimByTrack =
-            !sectorMatchesTrack(sec, activeTrack) && !sectorMatchesTrack(pre, activeTrack);
-          list.push({
-            key: `${pre.id}->${sec.id}`,
-            pathD: buildSupplyPath(pre.mapX, pre.mapY, sec.mapX, sec.mapY),
-            isIncoming,
-            isOutgoing,
-            dimByTrack,
-          });
+          if (!pre || !visibleIds.has(pre.id)) continue;
+          if (!includeVaultOnMap && pre.track === 'BLACK_VAULT') continue;
+          const dx = sec.mapX - pre.mapX;
+          const dy = sec.mapY - pre.mapY;
+          if (Math.abs(dx) < 15 || (Math.abs(dy) <= 15 && dx > 340)) continue;
+
+          if (!outgoingBySrc.has(pre.id)) outgoingBySrc.set(pre.id, []);
+          outgoingBySrc.get(pre.id)!.push(sec);
+
+          if (!incomingByDst.has(sec.id)) incomingByDst.set(sec.id, []);
+          incomingByDst.get(sec.id)!.push(pre);
         }
       }
-      return list;
+
+      for (const list of outgoingBySrc.values()) list.sort((a, b) => a.mapY - b.mapY);
+      for (const list of incomingByDst.values()) list.sort((a, b) => a.mapY - b.mapY);
+
+      const getOffset = (list: CampaignSector[] | undefined, targetId: string): number => {
+        if (!list || list.length <= 1) return 0;
+        const idx = list.findIndex((item) => item.id === targetId);
+        if (idx < 0) return 0;
+        const raw = (idx - (list.length - 1) / 2) * 11;
+        return Math.max(-15, Math.min(15, raw));
+      };
+
+      const passive: EdgeGeometry[] = [];
+      const focused: EdgeGeometry[] = [];
+
+      for (const sec of mapSectors) {
+        if (!includeVaultOnMap && sec.track === 'BLACK_VAULT') continue;
+        for (const preId of sec.prerequisites) {
+          const pre = sectorMap.get(preId);
+          if (!pre || !visibleIds.has(pre.id)) continue;
+          if (!includeVaultOnMap && pre.track === 'BLACK_VAULT') continue;
+
+          const srcOffset = getOffset(outgoingBySrc.get(pre.id), sec.id);
+          const dstOffset = getOffset(incomingByDst.get(sec.id), pre.id);
+          const geom = buildPortDockedEdge(pre, sec, srcOffset, dstOffset);
+          const isIncoming = focusSectorId === sec.id;
+          const isOutgoing = focusSectorId === pre.id;
+          const isLongRange = Math.abs(sec.mapX - pre.mapX) > 640;
+          const isPreConquered = pre.status === 'conquered' || pre.status === 'skipped';
+          const dimByTrack =
+            !sectorMatchesTrack(sec, activeTrack) && !sectorMatchesTrack(pre, activeTrack);
+
+          const item: EdgeGeometry = {
+            key: `${pre.id}->${sec.id}`,
+            ...geom,
+            isIncoming,
+            isOutgoing,
+            isLongRange,
+            isPreConquered,
+            dimByTrack,
+          };
+
+          if (isIncoming || isOutgoing) {
+            focused.push(item);
+          } else {
+            passive.push(item);
+          }
+        }
+      }
+      return { passiveEdges: passive, focusedEdges: focused };
     }, [mapSectors, sectorMap, includeVaultOnMap, focusSectorId, activeTrack]);
 
     return (
       <g pointerEvents="none">
-        {edges.map((edge) => {
-          const highlighted = edge.isIncoming || edge.isOutgoing;
-          const stroke = edge.isIncoming
-            ? '#38bdf8'
-            : edge.isOutgoing
-            ? '#f59e0b'
-            : 'rgba(148, 163, 184, 0.36)';
+        {passiveEdges.map((edge) => {
+          const stroke = edge.isPreConquered
+            ? 'rgba(16, 185, 129, 0.62)'
+            : 'rgba(100, 116, 139, 0.55)';
+          const baseOpacity = edge.dimByTrack
+            ? 0.11
+            : edge.isLongRange
+            ? 0.18
+            : edge.isPreConquered
+            ? 0.72
+            : 0.54;
           return (
-            <path
-              key={edge.key}
-              d={edge.pathD}
-              fill="none"
-              stroke={stroke}
-              strokeWidth={highlighted ? 2.6 : 1.4}
-              strokeDasharray={highlighted ? '8 5' : undefined}
-              opacity={edge.dimByTrack && !highlighted ? 0.14 : highlighted ? 0.96 : 0.44}
-              markerEnd={
-                edge.isIncoming
-                  ? 'url(#crArrowCyan)'
-                  : edge.isOutgoing
-                  ? 'url(#crArrowAmber)'
-                  : undefined
-              }
-            />
+            <g key={edge.key} opacity={baseOpacity}>
+              <path
+                d={edge.pathD}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={edge.isLongRange ? 1.2 : edge.isPreConquered ? 1.85 : 1.5}
+                strokeDasharray={edge.isLongRange ? '4 6' : undefined}
+                markerEnd={edge.isPreConquered ? 'url(#crArrowEmerald)' : 'url(#crArrowSlate)'}
+              />
+              {!edge.isLongRange && (
+                <circle
+                  cx={edge.sx}
+                  cy={edge.sy}
+                  r={2.3}
+                  fill={edge.isPreConquered ? '#10b981' : '#64748b'}
+                />
+              )}
+            </g>
+          );
+        })}
+
+        {focusedEdges.map((edge) => {
+          const stroke = edge.isIncoming ? '#38bdf8' : '#f59e0b';
+          return (
+            <g key={`${edge.key}-focus`}>
+              <path
+                d={edge.pathD}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={6.5}
+                strokeOpacity={0.2}
+                strokeLinecap="round"
+              />
+              <path
+                d={edge.pathD}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={2.4}
+                markerEnd={edge.isIncoming ? 'url(#crArrowCyan)' : 'url(#crArrowAmber)'}
+              />
+              <circle cx={edge.sx} cy={edge.sy} r={3.2} fill={stroke} />
+            </g>
           );
         })}
       </g>
@@ -579,11 +725,17 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
             style={{ display: 'block' }}
           >
             <defs>
-              <marker id="crArrowCyan" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-                <path d="M0,0.5 L6,3.5 L0,6.5 Z" fill="#38bdf8" />
+              <marker id="crArrowSlate" viewBox="0 0 12 12" markerWidth="9" markerHeight="9" refX="10.2" refY="6" orient="auto">
+                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="#64748b" />
               </marker>
-              <marker id="crArrowAmber" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-                <path d="M0,0.5 L6,3.5 L0,6.5 Z" fill="#f59e0b" />
+              <marker id="crArrowEmerald" viewBox="0 0 12 12" markerWidth="9" markerHeight="9" refX="10.2" refY="6" orient="auto">
+                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="#10b981" />
+              </marker>
+              <marker id="crArrowCyan" viewBox="0 0 12 12" markerWidth="9" markerHeight="9" refX="10.2" refY="6" orient="auto">
+                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="#38bdf8" />
+              </marker>
+              <marker id="crArrowAmber" viewBox="0 0 12 12" markerWidth="9" markerHeight="9" refX="10.2" refY="6" orient="auto">
+                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="#f59e0b" />
               </marker>
             </defs>
 
