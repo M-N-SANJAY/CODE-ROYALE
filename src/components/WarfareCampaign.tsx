@@ -421,13 +421,16 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     if (!mission.problemId || mission.isRedacted || mission.missionLocked) return;
     const local = problems.find((p) => p.id === mission.problemId);
     if (local) {
-      onSelectProblem(local, mission.sectorId);
+      onSelectProblem({ ...local, title: mission.problemTitle || local.title }, mission.sectorId);
       return;
     }
     try {
       const res = await api.getProblem(mission.problemId);
       await refreshProblems();
-      onSelectProblem(res.problem, mission.sectorId);
+      onSelectProblem(
+        { ...res.problem, title: mission.problemTitle || res.problem.title },
+        mission.sectorId
+      );
     } catch {
       setError(`Could not load mission "${mission.problemTitle}".`);
     }

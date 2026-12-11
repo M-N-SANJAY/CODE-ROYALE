@@ -814,6 +814,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       : null;
   const currentCampMissionObj =
     currentCampIndex >= 0 ? playableUnlockedMissions[currentCampIndex] : null;
+  const displayProblemTitle = currentCampMissionObj?.problemTitle || problem.title;
 
   const campaignNav: CampaignNavContext | null =
     campSector && onSelectCampaignProblem
@@ -821,17 +822,17 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           sectorId: campSector.id,
           sectorCode: campSector.code,
           agentName: campSector.agentName,
-          currentMissionTitle: problem.title,
+          currentMissionTitle: displayProblemTitle,
           isBoss: currentCampMissionObj?.missionType === 'boss' || currentCampMissionObj?.isBossHidden,
           prevMission:
             prevCampMission && prevCampMission.problemId
-              ? { problemId: prevCampMission.problemId, title: prevCampMission.codename }
+              ? { problemId: prevCampMission.problemId, title: prevCampMission.problemTitle }
               : null,
           nextMission:
             nextCampMission && nextCampMission.problemId
               ? {
                   problemId: nextCampMission.problemId,
-                  title: nextCampMission.codename,
+                  title: nextCampMission.problemTitle,
                   isBoss: nextCampMission.missionType === 'boss' || nextCampMission.isBossHidden,
                 }
               : null,
@@ -908,23 +909,25 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               >
                 {campSector.missions.map((m, idx) => {
                   const canOpen = !m.isRedacted && !m.missionLocked && m.isPlayable && !!m.problemId;
+                  const isBossRow = m.missionType === 'boss' || m.isBossHidden;
+                  const label = m.isRedacted
+                    ? '★ CLASSIFIED FINAL TARGET'
+                    : isBossRow
+                    ? `★ ${m.problemTitle}${m.isBossHiddenForPlayers ? ' [HQ View]' : ''}`
+                    : `${idx + 1}. ${
+                        m.status === 'solved'
+                          ? `✓ ${m.problemTitle}`
+                          : m.missionLocked
+                            ? `🔒 ${m.problemTitle}`
+                            : m.problemTitle
+                      }`;
                   return (
                     <option
                       key={m.id}
                       value={m.problemId || m.id}
                       disabled={!canOpen}
                     >
-                      {`${idx + 1}. ${
-                        m.isRedacted
-                          ? '████ [REDACTED BOSS]'
-                          : m.isBossHiddenForPlayers
-                            ? `★ ${m.codename} [Boss • HQ View]`
-                            : m.status === 'solved'
-                              ? `✓ ${m.codename}`
-                              : m.missionLocked
-                                ? `🔒 ${m.codename}`
-                                : m.codename
-                      }`}
+                      {label}
                     </option>
                   );
                 })}
@@ -980,7 +983,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               whiteSpace: 'nowrap',
             }}
           >
-            {problem.title}
+            {displayProblemTitle}
           </span>
           {getDifficultyBadge(problem.difficulty)}
           {getStructureBadge()}
@@ -1290,7 +1293,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 {leftTab === 'description' ? (
                   <div>
                     <h1 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
-                      {problem.title}
+                      {displayProblemTitle}
                     </h1>
 
                     {/* Meta Badges */}

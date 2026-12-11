@@ -154,7 +154,7 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       ],
       returnType: 'int',
     },
-    description: 'Inside Vanguard Euclid’s Divisor Vault, consider every positive integer `i` that divides `n` evenly, arranged in strictly ascending order.\n\nReturn the `k`-th smallest factor (`1`-indexed), or `-1` if `n` has fewer than `k` factors. Try achieving `O(sqrt(n))` paired factor discovery!',
+    description: 'Consider every positive integer `i` that divides `n` evenly, arranged in strictly ascending order.\n\nReturn the `k`-th smallest factor (`1`-indexed), or `-1` if `n` has fewer than `k` factors.',
     inputFormat: 'Two integers `n` and `k`.',
     outputFormat: 'Return the `k`-th factor or `-1`.',
     examples: [
@@ -698,7 +698,7 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     memoryLimitMb: 128,
     problemType: 'function',
     functionSignature: { functionName: 'singleNumber', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
-    description: 'Every element in non-empty array `nums` appears exactly twice except one lone transponder. Find that single element in linear time and `O(1)` space.',
+    description: 'Every element in non-empty array `nums` appears exactly twice except one lone transponder. Find and return that single element.',
     inputFormat: 'Integer array `nums`.',
     outputFormat: 'Return unique integer.',
     examples: [{ input: '[4,1,2,1,2]', output: '4' }],
@@ -971,7 +971,7 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     memoryLimitMb: 128,
     problemType: 'function',
     functionSignature: { functionName: 'trailingZeroes', params: [{ name: 'n', type: 'int' }], returnType: 'int' },
-    description: 'Computing `n!` directly overflows long before reaching `n = 10^4`.\n\nGiven integer `n`, return the exact count of **trailing zeros** in `n!` using Legendre’s prime-power exponent identity in `O(log n)` time.',
+    description: 'Given a non-negative integer `n`, return the exact count of **trailing zeros** in `n!` (`n` factorial).',
     inputFormat: 'Non-negative integer `n`.',
     outputFormat: 'Return count of trailing zeros in `n!`.',
     examples: [
@@ -1035,7 +1035,7 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     memoryLimitMb: 256,
     problemType: 'function',
     functionSignature: { functionName: 'majorityElementII', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int[]' },
-    description: 'Given integer array `nums` of size `n`, return all distinct values appearing **strictly more than** `floor(n / 3)` times in **ascending sorted order**.\n\nCan you identify at most two winning candidates using Extended Boyer-Moore voting in `O(1)` auxiliary space?',
+    description: 'Given integer array `nums` of size `n`, return all distinct values appearing **strictly more than** `floor(n / 3)` times in **ascending sorted order**.',
     inputFormat: 'Integer array `nums`.',
     outputFormat: 'Return sorted array of qualifying integers.',
     examples: [
@@ -1104,7 +1104,7 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       ],
       returnType: 'int',
     },
-    description: '`n` operatives stand in a tactical ring labeled `1..n`. Starting from operative `1`, count `k` clockwise steps and dismiss the `k`-th operative until only one survivor remains.\n\nReturn the winning `1`-indexed operative label. Achieve optimal `O(n)` time and `O(1)` iterative space via the Josephus shift recurrence.',
+    description: '`n` operatives stand in a tactical ring labeled `1..n`. Starting from operative `1`, count `k` clockwise steps and dismiss the `k`-th operative until only one survivor remains.\n\nReturn the winning `1`-indexed operative label.',
     inputFormat: 'Two integers `n` and `k`.',
     outputFormat: 'Return surviving 1-indexed label.',
     examples: [
@@ -1848,7 +1848,7 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[][]',
     },
     description:
-      'Insert a priority mission window `newInterval` into an already non-overlapping, start-sorted flight schedule `intervals`, merging any intersecting corridors in a single `O(n)` scan.',
+      'Insert a priority mission window `newInterval` into an already non-overlapping, start-sorted flight schedule `intervals`, merging any intersecting corridors so the schedule stays sorted and non-overlapping.',
     inputFormat: 'Sorted 2D array `intervals` and 2-element array `newInterval`.',
     outputFormat: 'Return updated sorted non-overlapping schedule.',
     examples: [
@@ -1920,7 +1920,7 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Two telemetry packets `(i, j)` with `i < j` form an out-of-order inversion whenever `nums[i] > nums[j]`.\n\nCount total inversions across `nums` in `O(n log n)` via Divide-and-Conquer Merge Sort.',
+      'Two telemetry packets `(i, j)` with `i < j` form an out-of-order inversion whenever `nums[i] > nums[j]`.\n\nReturn the total number of inversions across `nums`.',
     inputFormat: 'Integer array `nums`.',
     outputFormat: 'Return exact inversion pair count.',
     examples: [

@@ -268,13 +268,13 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
   // SECTOR 1 — CIPHER PRIME: NUMBER THEORY (Mandatory Gatekeeper)
   {
     id: 'camp-nt-1',
-    title: 'Sector 1.1: Parity Radar (Modulo 2)',
+    title: 'Channel Parity Gate',
     slug: 'nt-parity-radar-mod-2',
     difficulty: 'Easy',
     problemRating: 860,
     complexityConstraint: '<= O(1)',
     category: 'Number Theory',
-    tags: ['Number Theory', 'Modulo', 'Math'],
+    tags: ['Number Theory', 'Math'],
     timeLimitMs: 1500,
     memoryLimitMb: 128,
     problemType: 'function',
@@ -284,16 +284,16 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'string',
     },
     description:
-      'Intelligence packets arrive tagged with an encrypted channel ID `n`. Friendly channels transmit on even IDs (`n % 2 == 0`), while hostile decoys transmit on odd IDs.\n\nDetermine whether `n` is `"EVEN"` or `"ODD"` using modulo arithmetic (watch out for negative integers!).',
+      'Intelligence packets arrive tagged with an integer channel ID `n`. Friendly channels transmit on even IDs, while hostile decoys transmit on odd IDs.\n\nReturn `"EVEN"` if `n` is even, or `"ODD"` if `n` is odd (including negative integers).',
     inputFormat: 'Single integer `n`.',
     outputFormat: 'Return `"EVEN"` or `"ODD"`.',
     examples: [
-      { input: '42', output: 'EVEN', explanation: '42 % 2 == 0.' },
-      { input: '17', output: 'ODD', explanation: '17 % 2 == 1.' },
+      { input: '42', output: 'EVEN', explanation: '42 is an even integer.' },
+      { input: '17', output: 'ODD', explanation: '17 is an odd integer.' },
       { input: '-7', output: 'ODD', explanation: '-7 is odd regardless of sign.' },
     ],
     constraints: ['-10^9 <= n <= 10^9'],
-    hints: ['Remember in JavaScript/C++/Java, (-7) % 2 can be -1! Check (n % 2 === 0) rather than (n % 2 === 1).'],
+    hints: ['Check whether n is evenly divisible by 2; watch negative sign behavior across languages.'],
     sampleTestCases: [
       { id: 'tc-nt-1-s1', input: '42', expectedOutput: 'EVEN' },
       { id: 'tc-nt-1-s2', input: '17', expectedOutput: 'ODD' },
@@ -306,13 +306,13 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
   },
   {
     id: 'camp-nt-2',
-    title: 'Sector 1.2: Last Digit Interceptor',
+    title: 'Terminal Digit Extractor',
     slug: 'nt-last-digit-interceptor',
     difficulty: 'Easy',
     problemRating: 900,
     complexityConstraint: '<= O(1)',
     category: 'Number Theory',
-    tags: ['Number Theory', 'Digits', 'Modulo'],
+    tags: ['Number Theory', 'Digits'],
     timeLimitMs: 1500,
     memoryLimitMb: 128,
     problemType: 'function',
@@ -322,15 +322,15 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Every convoy manifest is stamped with an integer routing code `n`. The sector routing key hides in the **ones place** (the last decimal digit) of `|n|`.\n\nExtract and return the last non-negative digit of `n`.',
+      'Every convoy manifest is stamped with an integer routing code `n`. The sector routing key hides in the **ones place** (the final decimal digit) of `|n|`.\n\nExtract and return that non-negative final digit.',
     inputFormat: 'Single integer `n`.',
     outputFormat: 'Return an integer in `[0, 9]`.',
     examples: [
-      { input: '4839', output: '9', explanation: 'The last digit of 4839 is 9.' },
-      { input: '-1204', output: '4', explanation: 'Abs(-1204) % 10 = 4.' },
+      { input: '4839', output: '9', explanation: 'The final decimal digit of 4839 is 9.' },
+      { input: '-1204', output: '4', explanation: 'Ignoring the minus sign, the final digit is 4.' },
     ],
     constraints: ['-10^9 <= n <= 10^9'],
-    hints: ['Take Math.abs(n) % 10 (or abs(n) % 10 in Python).'],
+    hints: ['Convert to absolute value before isolating the units digit.'],
     sampleTestCases: [
       { id: 'tc-nt-2-s1', input: '4839', expectedOutput: '9' },
       { id: 'tc-nt-2-s2', input: '-1204', expectedOutput: '4' },
@@ -343,7 +343,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
   },
   {
     id: 'camp-nt-3',
-    title: 'Sector 1.3: Checksum Core (Sum of Digits)',
+    title: 'Warhead Integrity Checksum',
     slug: 'nt-checksum-core-sum-of-digits',
     difficulty: 'Easy',
     problemRating: 960,
@@ -359,7 +359,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Before detonating or disarming an encrypted warhead relay, verify its telemetry integrity checksum: the sum of every decimal digit of `|n|`.\n\nCompute and return the sum of digits by repeatedly extracting `% 10` and dividing by `10`.',
+      'Before disarming an encrypted warhead relay, verify its telemetry integrity checksum: the sum of every decimal digit of `|n|`.\n\nCompute and return the total sum of all digits of `|n|`.',
     inputFormat: 'Single integer `n`.',
     outputFormat: 'Return integer sum of digits of `|n|`.',
     examples: [
@@ -367,7 +367,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       { input: '-777', output: '21', explanation: '7 + 7 + 7 = 21.' },
     ],
     constraints: ['-10^9 <= n <= 10^9'],
-    hints: ['Loop while x > 0: total += x % 10; x = Math.floor(x / 10). Don’t forget x = Math.abs(n).'],
+    hints: ['Strip digits one place at a time from Math.abs(n) until zero remains.'],
     sampleTestCases: [
       { id: 'tc-nt-3-s1', input: '9045', expectedOutput: '18' },
       { id: 'tc-nt-3-s2', input: '-777', expectedOutput: '21' },
@@ -379,13 +379,13 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
   },
   {
     id: 'camp-nt-4',
-    title: 'Sector 1.4: Prime Frequency Scanner',
+    title: 'Obsidian Perimeter Seal',
     slug: 'nt-prime-frequency-scanner',
     difficulty: 'Medium',
     problemRating: 1080,
     complexityConstraint: '< O(n)',
     category: 'Number Theory',
-    tags: ['Number Theory', 'Primes', 'Sqrt Optimization'],
+    tags: ['Number Theory', 'Primes'],
     timeLimitMs: 1500,
     memoryLimitMb: 128,
     problemType: 'function',
@@ -395,16 +395,16 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'boolean',
     },
     description:
-      'Unjammable stealth frequencies exist only on **prime numbers** (`n >= 2` divisible solely by `1` and itself).\n\nReturn `true` if `n` is prime, and `false` otherwise. Your scanner should run in sub-linear `O(sqrt(n))` time.',
+      'Unjammable stealth frequencies exist only on **prime numbers** (`n >= 2` divisible solely by `1` and itself).\n\nReturn `true` if `n` is prime, and `false` otherwise.',
     inputFormat: 'Single integer `n`.',
     outputFormat: 'Return boolean `true` or `false`.',
     examples: [
-      { input: '29', output: 'true', explanation: '29 has no divisors between 2 and sqrt(29).' },
+      { input: '29', output: 'true', explanation: '29 is divisible only by 1 and 29.' },
       { input: '1', output: 'false', explanation: '1 is not prime.' },
       { input: '51', output: 'false', explanation: '51 = 3 * 17.' },
     ],
     constraints: ['-10^5 <= n <= 10^9'],
-    hints: ['Handle n < 2 -> false. Test divisors d from 2 while d * d <= n.'],
+    hints: ['Any composite number n has at least one factor not exceeding sqrt(n).'],
     sampleTestCases: [
       { id: 'tc-nt-4-s1', input: '29', expectedOutput: 'true' },
       { id: 'tc-nt-4-s2', input: '51', expectedOutput: 'false' },
@@ -418,13 +418,13 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
   },
   {
     id: 'camp-nt-5',
-    title: 'Sector 1 Boss: Frequency Sync (Euclidean GCD)',
+    title: 'Twin-Clock Carrier Sync',
     slug: 'nt-boss-frequency-sync-gcd',
     difficulty: 'Medium',
     problemRating: 1180,
     complexityConstraint: '<= O(log n)',
     category: 'Number Theory',
-    tags: ['Number Theory', 'GCD', 'Euclidean Algorithm'],
+    tags: ['Number Theory', 'GCD'],
     timeLimitMs: 1500,
     memoryLimitMb: 128,
     problemType: 'function',
@@ -437,7 +437,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Command Boss **Cipher Warden** locks the gate between Sector 1 and the Linear Front with two oscillating carrier periods `a` and `b`.\n\nHarmonize both channels by computing their **Greatest Common Divisor** `gcd(|a|, |b|)` using Euclid’s algorithm in `O(log(min(a, b)))` time.',
+      'Two oscillating carrier periods `a` and `b` are drifting out of sync across the border wall.\n\nHarmonize both channels by returning their **Greatest Common Divisor** `gcd(|a|, |b|)`.',
     inputFormat: 'Two integers `a` and `b`.',
     outputFormat: 'Return non-negative integer `gcd(|a|, |b|)`.',
     examples: [
@@ -445,7 +445,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       { input: '0\n25', output: '25' },
     ],
     constraints: ['-10^9 <= a, b <= 10^9'],
-    hints: ['Euclidean algorithm: while (b !== 0) { const t = a % b; a = b; b = t; } return Math.abs(a).'],
+    hints: ['Euclidean algorithm reduces (a, b) -> (b, a % b) rapidly until b reaches 0.'],
     sampleTestCases: [
       { id: 'tc-nt-5-s1', input: '48\n18', expectedOutput: '6' },
       { id: 'tc-nt-5-s2', input: '0\n25', expectedOutput: '25' },
@@ -457,7 +457,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
   },
   {
     id: 'camp-nt-6',
-    title: 'Side Quest: Rogue Prime Beacon (Match-Any)',
+    title: 'Phantom Prime Decoy',
     slug: 'nt-side-rogue-prime-beacon',
     difficulty: 'Easy',
     problemRating: 1020,
@@ -476,7 +476,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Spin up an emergency decoy beacon by broadcasting **ANY valid prime number** inside the safe band `[low, high]` inclusive.\n\n**Special Judge (`Match-Any` enabled):** As long as your returned integer is a prime between `low` and `high`, your transmission passes!',
+      'Spin up an emergency decoy beacon by broadcasting **ANY valid prime number** inside the safe band `[low, high]` inclusive.\n\n**Flexible Output:** Any prime integer `p` satisfying `low <= p <= high` is accepted.',
     inputFormat: 'Two integers `low` and `high` (guaranteed at least one prime exists in `[low, high]`).',
     outputFormat: 'Return any prime integer `p` such that `low <= p <= high`.',
     examples: [
@@ -487,7 +487,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       },
     ],
     constraints: ['1 <= low <= high <= 100'],
-    hints: ['Iterate from low to high and return the first integer passing isPrime(x).'],
+    hints: ['Scan from low to high and return the first prime integer found.'],
     sampleTestCases: [
       {
         id: 'tc-nt-6-s1',
@@ -520,16 +520,15 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
     ],
   },
 
-  // SECTOR 2 SIDE QUEST — RADAR LOCK (BINARY SEARCH)
   {
     id: 'camp-bs-1',
-    title: 'Sector 2 Side Quest: Radar Lock (Binary Search)',
+    title: 'Missile Bank Target Lock',
     slug: 'linear-front-radar-lock-binary-search',
     difficulty: 'Easy',
     problemRating: 1150,
     complexityConstraint: '<= O(log n)',
     category: 'Binary Search',
-    tags: ['Binary Search', 'Array', 'Divide and Conquer'],
+    tags: ['Binary Search', 'Array'],
     timeLimitMs: 1500,
     memoryLimitMb: 128,
     problemType: 'function',
@@ -542,7 +541,7 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Sorted radar telemetry frequencies `nums` (ascending order) span the entire Linear Front.\n\nLocate `target` in `O(log n)` time and return its `0`-based index, or `-1` if `target` is absent.',
+      'Sorted missile bank frequencies `nums` (strictly ascending) span the IronCore perimeter.\n\nLocate `target` and return its `0`-based index, or `-1` if `target` is absent.',
     inputFormat: 'Sorted integer array `nums` and integer `target`.',
     outputFormat: 'Return index of `target`, or `-1`.',
     examples: [
@@ -1619,7 +1618,7 @@ function composeMissionProblemBrief(
     : storyHook.trim();
 
   const headerContext = cleanScene || sectorName;
-  return `> **OPERATION IRONHORIZON // ${codename}**\n> *${headerContext}*\n>\n> ${formattedDispatch}\n\n**Mission Objective:** ${clean}`;
+  return `> **OPERATION IRONHORIZON : ${codename}**\n> *${headerContext}*\n>\n> ${formattedDispatch}\n\n**Mission Objective:** ${clean}`;
 }
 
 export function syncWarfareIronHorizonV15(): void {
@@ -1647,6 +1646,64 @@ export function syncWarfareIronHorizonV15(): void {
       mission.storyHook
     );
     updateProb.run(briefed, mission.problemId);
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationId,
+    new Date().toISOString()
+  );
+}
+
+export function syncWarfareIronHorizonV16(): void {
+  const db = getDb();
+  const migrationId = 'v16_ironhorizon_clean_titles_no_spoilers';
+  const applied = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationId);
+  if (applied) return;
+
+  runWarfareCatalogSync('v16_ironhorizon_catalog_clean', true);
+
+  // Sync updated spoiler-free CAMPAIGN_PROBLEMS descriptions, titles, examples, and hints
+  const updateCampProb = db.prepare(
+    'UPDATE problems SET title = ?, description = ?, examples_json = ?, hints_json = ?, tags_json = ? WHERE id = ?'
+  );
+  for (const cp of CAMPAIGN_PROBLEMS) {
+    updateCampProb.run(
+      cp.title,
+      cp.description,
+      JSON.stringify(cp.examples),
+      JSON.stringify(cp.hints),
+      JSON.stringify(cp.tags),
+      cp.id
+    );
+  }
+
+  const sectorById = new Map(WARFARE_SECTORS.map((s) => [s.id, s]));
+  const readProb = db.prepare('SELECT description FROM problems WHERE id = ?');
+  const updateDesc = db.prepare('UPDATE problems SET description = ? WHERE id = ?');
+  const updateTitleAndDesc = db.prepare('UPDATE problems SET title = ?, description = ? WHERE id = ?');
+
+  for (const mission of WARFARE_MISSIONS) {
+    const row = readProb.get(mission.problemId) as { description: string } | undefined;
+    if (!row) continue;
+    const sector = sectorById.get(mission.sectorId);
+    const sceneLine = sector ? sector.storyBrief.split('\n')[0] || '' : '';
+    const briefed = composeMissionProblemBrief(
+      row.description,
+      sector?.agentName || mission.sectorId,
+      sceneLine,
+      mission.plannedTitle,
+      mission.storyHook
+    );
+    // Keep Warfare-native problems cleanly titled with unique military names; preserve core prob-* titles for the main Problems tab
+    if (
+      mission.problemId.startsWith('wf-') ||
+      mission.problemId.startsWith('ars-') ||
+      mission.problemId.startsWith('camp-')
+    ) {
+      updateTitleAndDesc.run(mission.plannedTitle, briefed, mission.problemId);
+    } else {
+      updateDesc.run(briefed, mission.problemId);
+    }
   }
 
   db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(

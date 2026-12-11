@@ -23,7 +23,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Given an ascending frequency log `nums` and a target signal `target`, pinpoint both the starting and ending 0-based indices `[first, last]` of `target` in `O(log n)` time. Return `[-1, -1]` if absent.',
+      'Given an ascending frequency log `nums` and a target signal `target`, return both the starting and ending 0-based indices `[first, last]` of `target`, or `[-1, -1]` if absent.',
     inputFormat: 'Sorted integer array `nums` and integer `target`.',
     outputFormat: 'Return 2-element index range `[first, last]`.',
     examples: [
@@ -59,7 +59,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'A peak ridge element is strictly greater than both immediate neighbors (`nums[-1] = nums[n] = -infinity`).\n\nLocate the 0-based index of the elevation peak in `nums` in strict `O(log n)` time.',
+      'A peak ridge element is strictly greater than both immediate neighbors (`nums[-1] = nums[n] = -infinity`).\n\nReturn the 0-based index of any elevation peak in `nums`.',
     inputFormat: 'Integer array `nums` with adjacent elements distinct.',
     outputFormat: 'Return peak index.',
     examples: [
@@ -252,7 +252,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'For every integer `i` in `0..n`, compute the number of `1` bits in `i` and return array `ans` of length `n + 1` in linear `O(n)` time.',
+      'For every integer `i` in `0..n`, compute the number of `1` bits in the binary representation of `i` and return the resulting array `ans` of length `n + 1`.',
     inputFormat: 'Non-negative integer `n`.',
     outputFormat: 'Return popcount array `[pop(0), ..., pop(n)]`.',
     examples: [
@@ -288,7 +288,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Friendly beacons broadcast in triplets (`3x`), while one Obsidian Eclipse rogue transmits strictly **once**.\n\nFind the single unpaired integer in `O(n)` time and `O(1)` auxiliary memory.',
+      'Friendly beacons broadcast in triplets (`3x`), while one Obsidian Eclipse rogue transmits strictly **once**.\n\nFind and return that single unpaired integer.',
     inputFormat: 'Integer array `nums`.',
     outputFormat: 'Return lone beacon integer.',
     examples: [
@@ -326,7 +326,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Every friendly beacon repeats exactly twice EXCEPT two distinct rogue beacons `a < b` appearing once.\n\nReturn `[a, b]` sorted in ascending order using `O(n)` time and `O(1)` auxiliary space.',
+      'Every friendly beacon repeats exactly twice EXCEPT two distinct rogue beacons `a < b` appearing once.\n\nReturn `[a, b]` sorted in ascending order.',
     inputFormat: 'Integer array `nums`.',
     outputFormat: 'Return `[minRogue, maxRogue]` sorted ascending.',
     examples: [{ input: '[1,2,1,3,2,5]', output: '[3,5]' }],
@@ -364,7 +364,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Raider units carry positive ordnance weights `nums` (`0 <= i < n`). Using choose-explore-unchoose backtracking, count how many index subsets sum strictly to `target`.',
+      'Raider units carry positive ordnance weights `nums` (`0 <= i < n`). Return how many index subsets sum strictly to `target`.',
     inputFormat: 'Positive integer array `nums` and target sum `target`.',
     outputFormat: 'Return exact subset count.',
     examples: [
@@ -663,7 +663,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given a valid unique-value BST `root` and two existing node keys `p` and `q`, descend in `O(height)` time to return the value of their Lowest Common Ancestor.',
+      'Given a valid unique-value Binary Search Tree `root` and two existing node keys `p` and `q`, return the value of their Lowest Common Ancestor.',
     inputFormat: 'BST `root`, followed by integers `p` and `q`.',
     outputFormat: 'Return integer value of LCA node.',
     examples: [
@@ -701,7 +701,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Repeatedly pit the two heaviest active warheads `y >= x` against each other inside a priority queue: if equal both detonate; otherwise residual mass `y - x` stays active. Return the final remaining weight or `0`.',
+      'Repeatedly pit the two heaviest active warheads `y >= x` against each other: if equal both detonate; otherwise residual mass `y - x` stays active. Return the final remaining weight or `0`.',
     inputFormat: 'Positive integer array `stones`.',
     outputFormat: 'Return last remaining mass or `0`.',
     examples: [{ input: '[2,7,4,1,8,1]', output: '1' }],
@@ -1117,7 +1117,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Command issues an encrypted pulse from outpost `k` across directed links `times[i] = [u, v, w]` linking outposts `1..n`.\n\nReturn how long it takes all `n` outposts to receive the signal via Dijkstra shortest paths, or `-1` if any remains unreachable.',
+      'Command issues an encrypted pulse from outpost `k` across directed links `times[i] = [u, v, w]` linking outposts `1..n` with positive travel delay `w`.\n\nReturn the minimum time required for all `n` outposts to receive the signal, or `-1` if any outpost remains unreachable.',
     inputFormat: 'Directed weighted edge array `times`, outpost count `n`, source `k`.',
     outputFormat: 'Return max arrival time or `-1`.',
     examples: [
@@ -1230,7 +1230,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Operatives ascend an `n`-rung radar tower by stepping `1` or `2` rungs at a time.\n\nCompute how many distinct climb sequences reach rung `n` cleanly in `O(1)` auxiliary memory.',
+      'Operatives ascend an `n`-rung radar tower by stepping `1` or `2` rungs at a time.\n\nReturn how many distinct climb sequences reach rung `n`.',
     inputFormat: 'Positive integer `n`.',
     outputFormat: 'Return total climb sequence count.',
     examples: [
@@ -1266,7 +1266,7 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given an intercepted frequency array `nums`, return the length of the **longest strictly increasing subsequence** (`O(n^2)` DP or optimal `O(n log n)` patience tails via Binary Search).',
+      'Given an intercepted frequency array `nums`, return the length of the **longest strictly increasing subsequence**.',
     inputFormat: 'Integer array `nums`.',
     outputFormat: 'Return longest strictly increasing subsequence length.',
     examples: [

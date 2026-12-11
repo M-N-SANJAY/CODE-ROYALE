@@ -302,8 +302,8 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
     const isBoss = m.mission_type === 'boss' || !!m.is_boss_hidden;
     const displayTitle =
       isBoss && !isPrivileged
-        ? 'Classified Boss Operation'
-        : m.problem_title || m.planned_title || m.codename;
+        ? 'Classified Final Operation'
+        : m.planned_title || m.problem_title || m.codename;
     for (const reqId of reqSectors) {
       const list = crossUnlocksByAgent.get(reqId) || [];
       list.push({
@@ -418,7 +418,7 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
         id: m.id,
         sectorId: m.sector_id,
         problemId: m.problem_id,
-        problemTitle: m.problem_title || m.planned_title || m.codename,
+        problemTitle: m.planned_title || m.problem_title || m.codename,
         problemDifficulty: (m.problem_difficulty as 'Easy' | 'Medium' | 'Hard') || 'Medium',
         problemRating: rating,
         battleTier: tier,

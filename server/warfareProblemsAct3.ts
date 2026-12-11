@@ -205,7 +205,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Start at ANY Citadel server `0..n-1` (`n <= 12`). You may revisit nodes and edges freely.\n\nUsing Bitmask BFS state `(node, visitedMask)`, return the **minimum edge count** needed to touch every server at least once.',
+      'Start at ANY Citadel server `0..n-1` (`n <= 12`). You may revisit nodes and edges freely.\n\nReturn the **minimum number of edges** needed to visit every server at least once.',
     inputFormat: 'Undirected graph adjacency list `graph`.',
     outputFormat: 'Return minimum edges traversed.',
     examples: [
@@ -475,7 +475,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given non-negative integer frequencies `nums`, return the **maximum** bitwise XOR `nums[i] ^ nums[j]` over all `0 <= i <= j < n` in linear `O(32n)` bit-trie time.',
+      'Given non-negative integer frequencies `nums`, return the **maximum** bitwise XOR `nums[i] ^ nums[j]` over all `0 <= i <= j < n`.',
     inputFormat: 'Non-negative integer array `nums`.',
     outputFormat: 'Return maximum XOR value.',
     examples: [
@@ -549,7 +549,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given an `n x n` symmetric link matrix `isConnected` (`1` = direct fiber link), use Disjoint Set Union to count how many isolated fortress provinces remain.',
+      'Given an `n x n` symmetric link matrix `isConnected` (`1` = direct fiber link between bunkers `i` and `j`), return how many isolated fortress provinces exist.',
     inputFormat: 'Symmetric `n x n` matrix `isConnected`.',
     outputFormat: 'Return count of connected provinces.',
     examples: [{ input: '[[1,1,0],[1,1,0],[0,0,1]]', output: '2' }],
@@ -582,7 +582,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'A `1..n` bunker tree received one extra sabotage edge creating a cycle.\n\nProcess `edges` in input order via Union-Find and return the edge closing the cycle.',
+      'A connected `1..n` bunker tree received one extra sabotage edge creating a cycle.\n\nReturn the edge in `edges` that closes the cycle (if multiple candidates exist, return the one appearing last in `edges`).',
     inputFormat: 'Edge list `edges` (`1`-indexed endpoints `[u, v]`).',
     outputFormat: 'Return redundant edge `[u, v]`.',
     examples: [
@@ -656,7 +656,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Locate the first 0-based index of cipher pattern `needle` inside intercepted stream `haystack` using KMP failure transitions (or return `-1` if absent).',
+      'Return the first 0-based index of cipher pattern `needle` inside intercepted stream `haystack`, or `-1` if `needle` is not part of `haystack`.',
     inputFormat: 'Transmission `haystack` followed by pattern `needle`.',
     outputFormat: 'Return first starting index or `-1`.',
     examples: [
@@ -728,7 +728,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'string',
     },
     description:
-      'Repair damaged frame `s` by prepending the **fewest characters possible in front of `s`** to produce a valid palindrome.\n\nCompute this in linear `O(n)` time via KMP borders.',
+      'Repair damaged frame `s` by prepending the **fewest characters possible in front of `s`** to produce a valid palindrome, and return the resulting string.',
     inputFormat: 'Lowercase string `s`.',
     outputFormat: 'Return shortest repaired palindrome string.',
     examples: [
@@ -841,7 +841,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Citadel Shutdown Finale — Obsidian Eclipse opens overlapping relay breach windows `events[i] = [startDay, endDay]`. Each day you can neutralize **at most one** active relay window.\n\nCoordinate Sweep Line timelines with a Min-Heap of expiring deadlines to neutralize the **maximum** possible number of relays.',
+      'Obsidian Eclipse opens overlapping relay breach windows `events[i] = [startDay, endDay]`. Each day you can neutralize **at most one** active relay window (`startDay <= day <= endDay`).\n\nReturn the **maximum** number of relays you can neutralize.',
     inputFormat: '2D integer array `events` of inclusive `[startDay, endDay]` windows.',
     outputFormat: 'Return maximum neutralized relay windows.',
     examples: [
@@ -1076,7 +1076,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Compute Fibonacci cadence `F(n) mod 1000000007` (`F(0) = 0, F(1) = 1`) for massive horizons up to `n = 10^9` via `2 x 2` binary matrix exponentiation.',
+      'Compute Fibonacci cadence `F(n) mod 1000000007` (`F(0) = 0, F(1) = 1`, `F(k) = F(k-1) + F(k-2)`) for large horizons up to `n = 10^9`.',
     inputFormat: 'Non-negative integer `n`.',
     outputFormat: 'Return `F(n) % 1000000007`.',
     examples: [
@@ -1205,7 +1205,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given `n` nodes (`0..n-1`) and directed links `edges[i] = [u, v]`, count the number of **Strongly Connected Components** via Tarjan’s low-link algorithm (or Kosaraju).',
+      'Given `n` nodes (`0..n-1`) and directed links `edges[i] = [u, v]`, return the number of **Strongly Connected Components** (maximal sets of mutually reachable nodes).',
     inputFormat: 'Node count `n` and directed edge list `edges`.',
     outputFormat: 'Return total Strongly Connected Components count.',
     examples: [{ input: '5\n[[0,2],[2,1],[1,0],[0,3],[3,4]]', output: '3' }],
@@ -1275,7 +1275,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given string `s`, compute the exact count of **non-empty distinct substrings** in linear time via Suffix Automaton (`sum(len[st] - len[link[st]])`).',
+      'Given string `s`, return the exact count of **non-empty distinct substrings** of `s`.',
     inputFormat: 'Lowercase string `s`.',
     outputFormat: 'Return distinct non-empty substring count.',
     examples: [
