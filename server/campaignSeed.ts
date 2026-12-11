@@ -1506,3 +1506,7 @@ export function syncWarfareCatalogV8(): void {
 export function syncWarfareIronHorizonV9(): void {
   runWarfareCatalogSync('v9_operation_ironhorizon_interview_split', true);
 }
+
+export function syncWarfareIronHorizonV10(): void {
+  runWarfareCatalogSync('v10_ironhorizon_lowercase_mission_types', true);
+}
