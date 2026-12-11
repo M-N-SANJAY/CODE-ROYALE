@@ -1,4 +1,5 @@
-export type CampaignMissionType = 'MAIN' | 'SIDE' | 'GATED' | 'BOSS';
+export type CampaignMissionType = 'main' | 'side_quest' | 'boss';
+type AuthoringMissionType = 'MAIN' | 'SIDE' | 'GATED' | 'BOSS';
 
 export interface WarfareMissionDef {
   id: string;
@@ -19,7 +20,7 @@ export interface WarfareMissionDef {
 function m(
   sectorId: string,
   idx: number,
-  missionType: CampaignMissionType,
+  rawType: AuthoringMissionType,
   codename: string,
   plannedTitle: string,
   storyHook: string,
@@ -34,6 +35,8 @@ function m(
 ): WarfareMissionDef {
   const diff = opts.estimatedDifficulty ?? 'Medium';
   const plannedRating = diff === 'Easy' ? 1150 : diff === 'Hard' ? 1780 : 1450;
+  const missionType: CampaignMissionType =
+    rawType === 'BOSS' ? 'boss' : rawType === 'MAIN' ? 'main' : 'side_quest';
   return {
     id: `wfm-${sectorId.toLowerCase()}-${String(idx).padStart(2, '0')}`,
     sectorId,
@@ -44,14 +47,14 @@ function m(
     storyHook,
     problemId: opts.problemId ?? null,
     requiredSectors: opts.requiredSectors ?? [],
-    isBossHidden: opts.isBossHidden ?? missionType === 'BOSS',
+    isBossHidden: opts.isBossHidden ?? rawType === 'BOSS',
     xpReward:
       opts.xpReward ??
-      (missionType === 'BOSS'
+      (rawType === 'BOSS'
         ? 360
-        : missionType === 'GATED'
+        : rawType === 'GATED'
         ? 230
-        : missionType === 'SIDE'
+        : rawType === 'SIDE'
         ? 145
         : sectorId === 'ARSENAL'
         ? 60
