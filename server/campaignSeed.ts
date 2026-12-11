@@ -998,6 +998,7 @@ export function seedWarfareCampaign(): void {
       now
     );
 
+    db.prepare('DELETE FROM test_cases WHERE problem_id = ?').run(p.id);
     let orderIdx = 0;
     for (const tc of p.sampleTestCases) {
       insertTc.run(tc.id, p.id, tc.input, tc.expectedOutput, tc.explanation || null, 0, tc.matchAnyLine ? 1 : 0, orderIdx++);
@@ -1113,6 +1114,7 @@ export function seedExpandedWarfareCampaign(): void {
       now
     );
 
+    db.prepare('DELETE FROM test_cases WHERE problem_id = ?').run(p.id);
     let orderIdx = 0;
     for (const tc of p.sampleTestCases) {
       insertTc.run(tc.id, p.id, tc.input, tc.expectedOutput, tc.explanation || null, 0, tc.matchAnyLine ? 1 : 0, orderIdx++);
@@ -1324,6 +1326,7 @@ function runWarfareCatalogSync(migrationKey: string, cleanStaleSectors = false):
       id, problem_id, input, expected_output, explanation, is_hidden, match_any_line, order_index
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
+      problem_id = excluded.problem_id,
       input = excluded.input,
       expected_output = excluded.expected_output,
       explanation = excluded.explanation,
@@ -1363,6 +1366,7 @@ function runWarfareCatalogSync(migrationKey: string, cleanStaleSectors = false):
       now
     );
 
+    db.prepare('DELETE FROM test_cases WHERE problem_id = ?').run(p.id);
     let orderIdx = 0;
     for (const tc of p.sampleTestCases) {
       upsertTc.run(tc.id, p.id, tc.input, tc.expectedOutput, tc.explanation || null, 0, tc.matchAnyLine ? 1 : 0, orderIdx++);
@@ -1513,4 +1517,12 @@ export function syncWarfareIronHorizonV10(): void {
 
 export function syncWarfareIronHorizonV11(): void {
   runWarfareCatalogSync('v11_ironhorizon_100pct_playable_catalog', true);
+}
+
+export function syncWarfareIronHorizonV12(): void {
+  runWarfareCatalogSync('v12_ironhorizon_unique_testcase_ids', true);
+}
+
+export function syncWarfareIronHorizonV13(): void {
+  runWarfareCatalogSync('v13_ironhorizon_clean_testcase_sync', true);
 }

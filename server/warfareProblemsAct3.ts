@@ -317,24 +317,24 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
     hints: ['Store paired `(value, runningMinSoFar)` or maintain a parallel min-history stack.'],
     sampleTestCases: [
       {
-        id: 'tc-wf-ms-s1',
+        id: 'tc-wf-minst-s1',
         input: '["push","push","push","getMin","pop","top","getMin"]\n[-2,0,-3,0,0,0,0]',
         expectedOutput: '[-3,0,-2]',
       },
       {
-        id: 'tc-wf-ms-s2',
+        id: 'tc-wf-minst-s2',
         input: '["push","push","getMin","push","getMin","pop","getMin"]\n[5,2,0,1,0,0,0]',
         expectedOutput: '[2,1,2]',
       },
     ],
     hiddenTestCases: [
       {
-        id: 'tc-wf-ms-h1',
+        id: 'tc-wf-minst-h1',
         input: '["push","top","getMin"]\n[42,0,0]',
         expectedOutput: '[42,42]',
       },
       {
-        id: 'tc-wf-ms-h2',
+        id: 'tc-wf-minst-h2',
         input: '["push","push","pop","top","getMin"]\n[-1,-5,0,0,0]',
         expectedOutput: '[-1,-1]',
       },
