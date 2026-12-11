@@ -1526,3 +1526,67 @@ export function syncWarfareIronHorizonV12(): void {
 export function syncWarfareIronHorizonV13(): void {
   runWarfareCatalogSync('v13_ironhorizon_clean_testcase_sync', true);
 }
+
+function composeScriptedDescription(
+  baseDesc: string,
+  sectorName: string,
+  sceneLine: string,
+  codename: string,
+  storyHook: string
+): string {
+  let clean = baseDesc.trim();
+  if (clean.startsWith('> **')) {
+    const lines = clean.split('\n');
+    let idx = 0;
+    while (idx < lines.length && lines[idx].trim().startsWith('>')) {
+      idx++;
+    }
+    while (idx < lines.length && lines[idx].trim() === '') {
+      idx++;
+    }
+    clean = lines.slice(idx).join('\n').trim();
+  }
+  clean = clean.replace(/^\*\*Objective:\*\*\s*/i, '').trim();
+
+  const cleanScene = sceneLine.replace(/^\[|\]$/g, '').trim();
+  const speakerMatch = storyHook.trim().match(/^([A-Z0-9\s[\]-]{2,28}):\s*(.+)$/);
+  const formattedHook = speakerMatch
+    ? `**${speakerMatch[1]}:** ${speakerMatch[2]}`
+    : storyHook.trim();
+
+  const headerContext = cleanScene || sectorName;
+  return `> **${codename}** · *${headerContext}*\n>\n> ${formattedHook}\n\n**Objective:** ${clean}`;
+}
+
+export function syncWarfareIronHorizonV14(): void {
+  const db = getDb();
+  const migrationId = 'v14_ironhorizon_theatrical_scripts';
+  const applied = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationId);
+  if (applied) return;
+
+  runWarfareCatalogSync('v14_ironhorizon_theatrical_scripts_catalog', true);
+
+  const sectorById = new Map(WARFARE_SECTORS.map((s) => [s.id, s]));
+  const readProb = db.prepare('SELECT description FROM problems WHERE id = ?');
+  const updateProb = db.prepare('UPDATE problems SET description = ? WHERE id = ?');
+
+  for (const mission of WARFARE_MISSIONS) {
+    const row = readProb.get(mission.problemId) as { description: string } | undefined;
+    if (!row) continue;
+    const sector = sectorById.get(mission.sectorId);
+    const sceneLine = sector ? (sector.storyBrief.split('\n')[0] || '') : '';
+    const scripted = composeScriptedDescription(
+      row.description,
+      sector?.agentName || mission.sectorId,
+      sceneLine,
+      mission.codename,
+      mission.storyHook
+    );
+    updateProb.run(scripted, mission.problemId);
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationId,
+    new Date().toISOString()
+  );
+}

@@ -8,6 +8,7 @@ import {
   syncWarfareIronHorizonV11,
   syncWarfareIronHorizonV12,
   syncWarfareIronHorizonV13,
+  syncWarfareIronHorizonV14,
   syncWarfareIronHorizonV9,
   syncWarfareMapLayout,
 } from './campaignSeed.ts';
@@ -985,4 +986,5 @@ export function seedDatabaseIfEmpty(): void {
   syncWarfareIronHorizonV11();
   syncWarfareIronHorizonV12();
   syncWarfareIronHorizonV13();
+  syncWarfareIronHorizonV14();
 }
