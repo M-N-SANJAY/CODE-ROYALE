@@ -861,6 +861,203 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
   },
 
   // ==================== V01 - V04: OPTIONAL BLACK-VAULT ARCHIVE ====================
+  // ==================== V01: PHANTOM LIFTING, RMQ & BRIDGES (BLACK-VAULT) ====================
+  {
+    id: 'wf-sparse-table-rmq',
+    title: 'Static Range Minimum Telemetry (Sparse Table)',
+    slug: 'wf-vault-sparse-table-rmq',
+    difficulty: 'Hard',
+    problemRating: 1840,
+    complexityConstraint: '<= O((n + q) log n)',
+    category: 'Black-Vault Lifting & Bridges',
+    tags: ['Sparse Table', 'Range Query'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'rangeMinQueries',
+      params: [
+        { name: 'nums', type: 'int[]' },
+        { name: 'queries', type: 'int[][]' },
+      ],
+      returnType: 'int[]',
+    },
+    description:
+      'Given a static telemetry array `nums` (`0`-indexed) and a batch of queries `queries[i] = [l, r]` (`0 <= l <= r < nums.length`), return an integer array where the `i`-th entry is the **minimum value** in `nums[l..r]` inclusive.',
+    inputFormat: 'Integer array `nums` and 2D array `queries` of `[l, r]` pairs.',
+    outputFormat: 'Return array of inclusive range minimums for each query.',
+    examples: [
+      {
+        input: '[3,1,4,1,5,9,2,6]\n[[0,2],[1,4],[4,7],[0,7]]',
+        output: '[1,1,2,1]',
+      },
+      {
+        input: '[8,-2,5,0,-7,3]\n[[0,0],[0,3],[2,5],[4,4]]',
+        output: '[8,-2,-7,-7]',
+      },
+    ],
+    constraints: ['1 <= nums.length, queries.length <= 5 * 10^4', '0 <= l <= r < nums.length'],
+    hints: [
+      'Precompute st[k][i] = min over length 2^k starting at i; answer [l, r] in O(1) using two overlapping power-of-two blocks.',
+    ],
+    sampleTestCases: [
+      {
+        id: 'tc-wf-strmq-s1',
+        input: '[3,1,4,1,5,9,2,6]\n[[0,2],[1,4],[4,7],[0,7]]',
+        expectedOutput: '[1,1,2,1]',
+      },
+      {
+        id: 'tc-wf-strmq-s2',
+        input: '[8,-2,5,0,-7,3]\n[[0,0],[0,3],[2,5],[4,4]]',
+        expectedOutput: '[8,-2,-7,-7]',
+      },
+    ],
+    hiddenTestCases: [
+      {
+        id: 'tc-wf-strmq-h1',
+        input: '[42]\n[[0,0],[0,0]]',
+        expectedOutput: '[42,42]',
+      },
+      {
+        id: 'tc-wf-strmq-h2',
+        input: '[9,7,5,3,1,2,4,6,8]\n[[0,3],[4,8],[2,6],[5,7]]',
+        expectedOutput: '[3,1,1,2]',
+      },
+    ],
+  },
+  {
+    id: 'wf-kth-tree-ancestor',
+    title: 'Kth Command Ancestor (Binary Lifting)',
+    slug: 'wf-vault-kth-tree-ancestor',
+    difficulty: 'Hard',
+    problemRating: 1920,
+    complexityConstraint: '<= O((n + q) log n)',
+    category: 'Black-Vault Lifting & Bridges',
+    tags: ['Binary Lifting', 'Tree'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'kthAncestors',
+      params: [
+        { name: 'parent', type: 'int[]' },
+        { name: 'queries', type: 'int[][]' },
+      ],
+      returnType: 'int[]',
+    },
+    description:
+      'A rooted command hierarchy has `n` nodes labeled `0..n-1` described by `parent`, where `parent[0] = -1` (root) and `parent[i]` is the direct parent of node `i`. For each query `[node, k]`, return the **`k`-th ancestor** of `node`, or `-1` if fewer than `k` ancestors exist above it.',
+    inputFormat: 'Parent array `parent` of length `n`, and query list `queries` of `[node, k]` pairs.',
+    outputFormat: 'Return integer array containing the `k`-th ancestor (or `-1`) for every query.',
+    examples: [
+      {
+        input: '[-1,0,0,1,1,2,2]\n[[3,1],[5,2],[6,3]]',
+        output: '[1,0,-1]',
+        explanation: '1st ancestor of 3 is 1; 2nd ancestor of 5 is 0; 6 has only 2 ancestors so 3rd is -1.',
+      },
+      {
+        input: '[-1,0,1,2,3,4]\n[[5,1],[5,3],[5,5],[5,6]]',
+        output: '[4,2,0,-1]',
+      },
+    ],
+    constraints: ['1 <= parent.length, queries.length <= 5 * 10^4', '0 <= node < n', '1 <= k <= n'],
+    hints: [
+      'Build up[j][v] = 2^j-th ancestor of v using up[j][v] = up[j-1][up[j-1][v]], then jump along set bits of k in O(log n).',
+    ],
+    sampleTestCases: [
+      {
+        id: 'tc-wf-kta-s1',
+        input: '[-1,0,0,1,1,2,2]\n[[3,1],[5,2],[6,3]]',
+        expectedOutput: '[1,0,-1]',
+      },
+      {
+        id: 'tc-wf-kta-s2',
+        input: '[-1,0,1,2,3,4]\n[[5,1],[5,3],[5,5],[5,6]]',
+        expectedOutput: '[4,2,0,-1]',
+      },
+    ],
+    hiddenTestCases: [
+      {
+        id: 'tc-wf-kta-h1',
+        input: '[-1,0,1,1,2,3,4,5]\n[[6,2],[7,3],[4,1],[0,1]]',
+        expectedOutput: '[2,1,2,-1]',
+      },
+      {
+        id: 'tc-wf-kta-h2',
+        input: '[-1,0,0,1,3,4,5,6,7]\n[[8,4],[8,7],[8,8],[2,1]]',
+        expectedOutput: '[4,0,-1,0]',
+      },
+    ],
+  },
+  {
+    id: 'wf-tarjan-bridges',
+    title: 'Critical Conduit Bridges (Tarjan Low-Link)',
+    slug: 'wf-vault-tarjan-critical-bridges',
+    difficulty: 'Hard',
+    problemRating: 1960,
+    complexityConstraint: '<= O(V + E)',
+    category: 'Black-Vault Lifting & Bridges',
+    tags: ['Tarjan Bridges', 'Graph', 'DFS'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'countCriticalBridges',
+      params: [
+        { name: 'n', type: 'int' },
+        { name: 'edges', type: 'int[][]' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      'An undirected relay network contains `n` bunkers (`0..n-1`) joined by bidirectional links `edges[i] = [u, v]` (no duplicate edges or self-loops). A link is a **critical bridge** if severing it increases the number of disconnected components.\n\nReturn the **total count of critical bridges** across the network.',
+    inputFormat: 'Integer `n` and undirected edge list `edges`.',
+    outputFormat: 'Return total count of critical bridge edges.',
+    examples: [
+      {
+        input: '4\n[[0,1],[1,2],[2,0],[1,3]]',
+        output: '1',
+        explanation: 'Edge [1,3] is the sole critical bridge; 0-1-2 forms a resilient cycle.',
+      },
+      {
+        input: '5\n[[0,1],[1,2],[2,3],[3,4]]',
+        output: '4',
+      },
+    ],
+    constraints: ['1 <= n <= 5 * 10^4', '0 <= edges.length <= 10^5'],
+    hints: [
+      'Track discovery time disc[u] and lowest reachable ancestor low[u] in DFS; tree edge (u, v) is a bridge iff low[v] > disc[u].',
+    ],
+    sampleTestCases: [
+      {
+        id: 'tc-wf-tb-s1',
+        input: '4\n[[0,1],[1,2],[2,0],[1,3]]',
+        expectedOutput: '1',
+      },
+      {
+        id: 'tc-wf-tb-s2',
+        input: '5\n[[0,1],[1,2],[2,3],[3,4]]',
+        expectedOutput: '4',
+      },
+    ],
+    hiddenTestCases: [
+      {
+        id: 'tc-wf-tb-h1',
+        input: '4\n[[0,1],[1,2],[2,3],[3,0]]',
+        expectedOutput: '0',
+      },
+      {
+        id: 'tc-wf-tb-h2',
+        input: '6\n[[0,1],[1,2],[2,0],[2,3],[3,4],[4,5],[5,3]]',
+        expectedOutput: '1',
+      },
+      {
+        id: 'tc-wf-tb-h3',
+        input: '5\n[[0,1],[1,2],[3,4]]',
+        expectedOutput: '3',
+      },
+    ],
+  },
   {
     id: 'wf-matrix-fib-mod',
     title: 'Black-Vault Matrix Recurrence Beacon',
