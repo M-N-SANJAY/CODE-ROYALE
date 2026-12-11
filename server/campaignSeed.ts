@@ -1510,3 +1510,7 @@ export function syncWarfareIronHorizonV9(): void {
 export function syncWarfareIronHorizonV10(): void {
   runWarfareCatalogSync('v10_ironhorizon_lowercase_mission_types', true);
 }
+
+export function syncWarfareIronHorizonV11(): void {
+  runWarfareCatalogSync('v11_ironhorizon_100pct_playable_catalog', true);
+}

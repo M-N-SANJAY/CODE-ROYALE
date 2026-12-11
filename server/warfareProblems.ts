@@ -1,4 +1,6 @@
 import { Difficulty, FunctionSignature, ProblemType } from './types.ts';
+import { WARFARE_ACT2_PROBLEMS } from './warfareProblemsAct2.ts';
+import { WARFARE_ACT3_PROBLEMS } from './warfareProblemsAct3.ts';
 
 export interface WarfareProblemSeed {
   id: string;
@@ -34,7 +36,7 @@ export interface WarfareProblemSeed {
   }>;
 }
 
-export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
+const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
   // VANGUARD MATH & PRIMES (N01) & BLACK-VAULT SIEVES (V01)
   {
     id: 'wf-palindrome-num',
@@ -1936,4 +1938,10 @@ export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
       { id: 'tc-wf-ci-h2', input: '[1]', expectedOutput: '0' },
     ],
   },
+];
+
+export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
+  ...WARFARE_BASE_PROBLEMS,
+  ...WARFARE_ACT2_PROBLEMS,
+  ...WARFARE_ACT3_PROBLEMS,
 ];
