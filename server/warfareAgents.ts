@@ -127,7 +127,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Cold-Start Tactical Drills',
     codename: 'OPERATION IRONHORIZON // LIVE-FIRE RANGE',
     storyBrief:
-      'Command Dispatch — Obsidian Eclipse adapts fast to predictable campaign rehearsals. Between conquering sectors of Operation IronHorizon, report to the Armorer Live-Fire Range to solve cold, unlabelled drills. Live-Fire XP is intentionally restrained so mastery comes from genuine adaptability under pressure.',
+      '[LIVE-FIRE RANGE // HANGAR DELTA, ANYTIME]\nKNOX: "Campaign scripts spoil you, Ghost-7. Step into the Range cold—no chapter hints, no hand-holding, just raw constraints and tight XP."\nVANCE: "Clear the drills between acts. If Eclipse changes playbook mid-fight, cold instincts keep you alive."',
     topics: ['Arrays', 'Dynamic Programming', 'Greedy', 'Hashing', 'Sliding Window'],
     prerequisites: [],
     isSkippable: false,
@@ -165,7 +165,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'I/O & Control Fundamentals',
     codename: 'PROLOGUE // SIGNAL BOOTCAMP',
     storyBrief:
-      'Prologue — Midnight falls over Sector Zero as rogue AI syndicate Obsidian Eclipse blacks out eastern relay towers. Before frontline breach deployment, verify core signal routing, loop bounds, and digit extraction inside Bootcamp—or fast-forward straight to Vanguard Sector N01 if you are already battle-hardened.',
+      '[PROLOGUE // SECTOR ZERO RELAY, 00:04]\nARIA: "Obsidian Eclipse just killed the eastern grid. Field Radio Alpha is dark—we need a clean handshake before deployment."\nVANCE: "Run the baseline drills to warm your triggers, or hit Fast-Forward straight to the border if you\'re already battle-hardened."',
     topics: ['Standard I/O', 'Loops', 'Conditionals', 'Digit Ops', 'Strings'],
     prerequisites: [],
     isSkippable: true,
@@ -202,7 +202,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Big-O, GCD & Primality',
     codename: 'CHAPTER 01 // RADAR PRIME BREACH',
     storyBrief:
-      'Chapter 01 — Obsidian Eclipse seals the border perimeter behind rotating prime-key locks. Your vanguard squad must reverse digits under overflow limits, extract Greatest Common Divisors via Euclid, and sweep divisor bounds in O(sqrt(n)) without waking heavy sleepers.',
+      '[ACT I, CH 01 // BORDER PERIMETER GATE, 00:19]\nARIA: "Every outer gate is locked behind rotating prime seals and digit parity checks. Brute force trips the perimeter alarms."\nECLIPSE [INTERCEPT]: "Welcome to the wire, Ghost-7. Let\'s see if your math outruns my clock."',
     topics: ['Complexity Analysis', 'Modular Arithmetic', 'Euclidean GCD', 'Factors & Primes'],
     prerequisites: ['N00'],
     mapX: 345,
@@ -237,7 +237,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Kadane, Running State & Matrices',
     codename: 'CHAPTER 02 // SENSOR BUFFER SWEEP',
     storyBrief:
-      'Chapter 02 — Inside the breached outer bunker, continuous sensor feeds flood memory in raw contiguous buffers. Isolate peak signal bursts with running Kadane sweeps, compute directional exclusions without division, and rotate jammed cipher matrices in place.',
+      '[ACT I, CH 02 // OUTER BUNKER SENSOR BAY, 00:42]\nKNOX: "We\'re inside the first bunker, and raw telemetry buffers are flooding the screens—thousands of spikes per second."\nVANCE: "Don\'t rescan what already passed. Lock onto peak bursts and silent relays in one clean sweep."',
     topics: ['Dynamic Arrays', 'Kadane Algorithm', 'Prefix/Suffix Products', 'Matrix Traversal'],
     prerequisites: ['N01'],
     mapX: 545,
@@ -272,7 +272,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Hash Maps & Prefix Sums',
     codename: 'CHAPTER 03 // TELEMETRY DELTA LEDGER',
     storyBrief:
-      'Chapter 03 — Obsidian Eclipse fragments coordinates across scattered telemetry packets. Deploy hash tables and cumulative prefix ledgers to match target complements instantaneously and spot hidden contiguous bursts matching exact energy signatures.',
+      '[ACT I, CH 03 // SIGNAL INTERCEPT DESK, 01:05]\nARIA: "Eclipse shredded the launch coordinates into scattered packets—even negative interference readings mixed right in."\nVANCE: "Keep a live ledger of every reading you pass. When the missing complement pings, strike on contact."',
     topics: ['Hash Maps', 'Hash Sets', 'Prefix Sums', 'Complement Lookup'],
     prerequisites: ['N01'],
     mapX: 545,
@@ -306,7 +306,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Converging & 3-Way Pointers',
     codename: 'CHAPTER 04 // DUAL-EDGE CONTAINMENT',
     storyBrief:
-      'Chapter 04 — Advancing inward from twin perimeter flanks, your strike pair must seal hydraulic containment walls, partition tri-state alert flags in one sweep, and collapse quadratic triple scans into ordered dual-cursor marches.',
+      '[ACT I, CH 04 // HYDRAULIC FLOODGATE CORRIDOR, 01:28]\nKNOX: "Bulkheads are closing from both ends of the tunnel, Ghost-7—and the trench drains are backed up to the ceiling."\nVANCE: "Work both flanks inward at once. Drop the weaker barrier, hold the high wall, and move."',
     topics: ['Opposite-End Pointers', 'Fast & Slow Cursors', '3-Way Partitioning', 'Sorted Pairs'],
     prerequisites: ['N02'],
     mapX: 755,
@@ -340,7 +340,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Variable & Fixed Windows',
     codename: 'CHAPTER 05 // ROLLING RADAR APERTURE',
     storyBrief:
-      'Chapter 05 — Radar receivers scan continuous encrypted transmissions in real time. Expand and contract a rolling frequency aperture to isolate longest non-repeating bursts and verify exact containment windows—with monotonic queue backup ready for max telemetry.',
+      '[ACT I, CH 05 // RADAR LISTENING POST, 01:51]\nARIA: "Their encrypted carrier never pauses—it\'s one endless transmission stream. We need the cleanest burst hidden inside it."\nVANCE: "Keep a live aperture rolling over the feed. Expand till it cracks, tighten till it holds."',
     topics: ['Variable Sliding Window', 'Frequency Maps', 'Monotonic Deque', 'Subarray Invariants'],
     prerequisites: ['N03'],
     mapX: 755,
@@ -374,7 +374,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'LIFO, Traps & Monotonic Queues',
     codename: 'CHAPTER 06 // COMMAND DECK LIFO',
     storyBrief:
-      'Chapter 06 — Sector floodgates and relay parsers rely on strict LIFO discipline. Validate nested blast-door brackets, evaluate postfix ballistic telemetry, compute water trapped between bunker ridges, and maintain monotonic stacks for next-greater thermal spikes.',
+      '[ACT I, CH 06 // COMMAND DECK AIRLOCKS, 02:14]\nKNOX: "Nested blast doors ahead—one mismatched seal vents the whole deck, and reactor heat spikes are climbing fast."\nVANCE: "Last seal opened, first seal closed. Watch the horizon for the next thermal surge and clear the monolith."',
     topics: ['Stacks', 'Monotonic Stack', 'Monotonic Deque', 'Expression Parsing'],
     prerequisites: ['N02', 'N03'],
     arsenalRequiredCount: 1,
@@ -409,7 +409,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Reversal, Cycles & K-Merge',
     codename: 'CHAPTER 07 // RELAY CHAIN COURIERS',
     storyBrief:
-      'Chapter 07 — Optical relay hubs hang on fragile single-hop node links rather than contiguous RAM. Reverse severed courier chains in place, merge ordered dispatch lines cleanly—and enlist Gunner Heaps (N17) when k independent courier routes converge simultaneously.',
+      '[ACT I, CH 07 // OPTICAL RELAY CONDUIT, 02:39]\nARIA: "Eclipse severed the main trunk. All that\'s left are fragile single-hop courier nodes dangling in the dark."\nVANCE: "Rewire the chain in place without dropping a single link. When K streams collide, call Gunner for backup."',
     topics: ['Singly/Doubly Linked Lists', 'Dummy Head Pattern', 'In-Place Reversal', 'Cycle Detection'],
     prerequisites: ['N04'],
     mapX: 965,
@@ -443,7 +443,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Intervals, Comparators & Select',
     codename: 'CHAPTER 08 // AIRSPACE SLOT ORDERING',
     storyBrief:
-      'Chapter 08 — Incoming drone telemetry and reconnaissance airspace windows arrive scrambled. Establish canonical ordering before engaging enemy swarms: merge overlapping flight corridors cleanly and combine Marshal discipline with Heaps for Top-K order statistics.',
+      '[ACT I, CH 08 // AIRSPACE CONTROL TOWER, 03:02]\nKNOX: "Recon flight windows are overlapping all over radar—half our drones are about to clip wings mid-air."\nVANCE: "Bring order to the sky first. Merge colliding corridors, slot emergency sorties, and prune what blocks the lane."',
     topics: ['Interval Merging', 'Custom Comparators', 'Partitioning / QuickSelect', 'Order Statistics'],
     prerequisites: ['N04', 'N06'],
     mapX: 1175,
@@ -476,7 +476,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Halving, Recurrences & Stack',
     codename: 'CHAPTER 09 // BIFURCATED FIRE-CONTROL',
     storyBrief:
-      'Chapter 09 — Completing Act I requires mastering hierarchical self-similarity. Split astronomical exponent chains in half via Binary Exponentiation and establish clean recursion-tree base cases—preparing your squad to invade Act II: IronCore.',
+      '[ACT I FINALE // IRONCORE OUTER THRESHOLD, 03:27]\nVANCE: "One last firewall separates the border from IronCore itself—powered by exponential cipher cascades."\nGHOST-7: "Too big to march step by step. Split the problem in half, cut the noise, and crack Act I wide open."',
     topics: ['Recursion Trees', 'Binary Exponentiation', 'Divide & Conquer', 'Call-Stack Framing'],
     prerequisites: ['N01', 'N08'],
     mapX: 1175,
@@ -511,7 +511,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Sorted Index & Rotated Halves',
     codename: 'CHAPTER 10 // HALVING LOCK-ON',
     storyBrief:
-      'Chapter 10 — Welcome to Act II: IronCore Assault. Deep inside Obsidian Eclipse’s core bunker, sorted missile batteries have been cyclically shifted by sabotage. Lock onto rotated indices, exact insertion boundaries, and peak elevation points in crisp O(log n) precision shots.',
+      '[ACT II, CH 10 // IRONCORE MISSILE RING, 04:01]\nARIA: "We\'re inside IronCore. Eclipse sabotaged the sorted battery rings—shifted every dial off zero to blind our targeting."\nVANCE: "Half the ring is still ordered on every shot. Cut the search space in two and lock on before they spin again."',
     topics: ['Classic Binary Search', 'Lower/Upper Bounds', 'Rotated Arrays', 'Peak Finding'],
     prerequisites: ['N08'],
     mapX: 1385,
@@ -544,7 +544,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Binary Search on Answer',
     codename: 'CHAPTER 11 // MONOTONIC RANGE CALIBRATION',
     storyBrief:
-      'Chapter 11 — Enemy defenses no longer store sorted arrays—now you search over continuous solution spaces directly. Binary search minimum convoy ship capacities, optimal cutting speeds, and matrix kth-elements by proving monotonic feasibility predicates.',
+      '[ACT II, CH 11 // ARMORED CONVOY DEPOT, 04:26]\nKNOX: "No sorted arrays this time, Ghost-7. Command wants the smallest hull and tightest pace that survives a D-day siege."\nVANCE: "Then test the answer itself. If a load holds, squeeze lower; if it snaps, dial higher."',
     topics: ['Parametric Search', 'Monotonic Feasibility', 'Minimax / Maximin', 'Implicit Grids'],
     prerequisites: ['N10'],
     arsenalRequiredCount: 2,
@@ -577,7 +577,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'XOR Pairs, Parity & Bits',
     codename: 'CHAPTER 12 // XOR SIGNAL MASKS',
     storyBrief:
-      'Chapter 12 — Obsidian Eclipse scrambles beacon pings at the silicon bit layer. Split cleanly from heavy mask DP: first command hardware-level XOR cancellation, popcount bit clearing (n & (n - 1)), and lowest-set-bit isolation.',
+      '[ACT II, CH 12 // SILICON TRANSPONDER VAULT, 04:50]\nARIA: "A rogue transponder is hiding inside paired friendly beacons—buried down at the raw bit register level."\nVANCE: "Strip away the pairs at hardware speed. No extra memory, no wasted cycles—leave the intruder exposed."',
     topics: ['XOR Cancellation', 'Bit Count (Brian Kernighan)', 'Power of Two', 'Parity Registers'],
     prerequisites: ['N01'],
     mapX: 1385,
@@ -609,7 +609,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Range AND, Josephus & Masks',
     codename: 'CHAPTER 13 // SUBSET REGISTER SWEEP',
     storyBrief:
-      'Chapter 13 — Level up from single-register tricks to bitmask systems: collapse bitwise AND across massive `[left, right]` intervals by locating common binary prefixes, crack binary-cycle survival eliminations, and manipulate integer masks encoding small team states.',
+      '[ACT II, CH 13 // SUB-LEVEL CRYPTO LAB, 05:14]\nARIA: "Eclipse escalated—two billion consecutive beacon IDs are jamming the mask bus, and two rogue units just split ranks."\nECLIPSE [INTERCEPT]: "Linear scans won\'t finish before dawn, Ghost-7. Let\'s see you read the binary bones."',
     topics: ['Common Prefix Range AND', 'Josephus Bit Rotation', 'Bitmask Enumeration', 'Signed Shift Guards'],
     prerequisites: ['N12'],
     mapX: 1595,
@@ -642,7 +642,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Subsets, Permutations & Pruning',
     codename: 'CHAPTER 14 // MINEFIELD PATH PRUNING',
     storyBrief:
-      'Chapter 14 — Breach the IronCore laser maze by branching over valid tactical decisions, rolling back state on dead ends, and pruning infeasible constraint paths before wasting reconnaissance cycles.',
+      '[ACT II, CH 14 // LASER MINEFIELD DECK, 05:39]\nKNOX: "Every tile ahead branches into ten traps. One bad turret placement lights up the whole crossfire grid."\nVANCE: "Step forward, test the line, and roll clean back the instant a branch fails. Leave zero footprints behind."',
     topics: ['Choose-Explore-Unchoose', 'Combinatorial Search', 'Constraint Pruning', 'State Rollback'],
     prerequisites: ['N09'],
     mapX: 1595,
@@ -675,7 +675,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'DFS, BFS & Subtree Depth',
     codename: 'CHAPTER 15 // COMMAND TREE RELAY',
     storyBrief:
-      'Chapter 15 — IronCore distributes power and orders through a branching command hierarchy. Pilot Recon drones through recursive DFS depths, iterative stack in-order sweeps, and level-order BFS waves to expose root weaknesses.',
+      '[ACT II, CH 15 // AERIAL COMMAND HIERARCHY, 06:03]\nARIA: "IronCore splits its power down a towering binary relay tree. We need its deepest span and hottest surge line."\nVANCE: "Launch Recon drones top to bottom—gather every branch report cleanly before calling the strike."',
     topics: ['Preorder / Inorder / Postorder', 'Level-Order BFS', 'Max Depth & Diameter', 'LCA Logic'],
     prerequisites: ['N06', 'N09'],
     mapX: 1595,
@@ -706,7 +706,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'BST Bounds, Kth & LCA',
     codename: 'CHAPTER 16 // ORDERED VAULT LOOKUP',
     storyBrief:
-      'Chapter 16 — Inside the IronCore Vault, encrypted registries form strict Binary Search Trees where left < node < right. Enforce global `(min, max)` invariants rather than naive local parent checks, extract kth ordered entries, and repair corrupted nodes.',
+      '[ACT II, CH 16 // ORDERED SECURITY VAULT, 06:28]\nARIA: "This vault looks like an ordered registry, but Eclipse planted decoy keys deep in the subtrees to fool naive checks."\nVANCE: "Trust no local neighbor—enforce global bounds from the root down, then pull our clearance key."',
     topics: ['BST Invariants', 'Range Validation', 'Kth Smallest Inorder', 'BST LCA'],
     prerequisites: ['N15'],
     mapX: 1805,
@@ -738,7 +738,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Priority Queues & K-Merge',
     codename: 'CHAPTER 17 // PRIORITY THREAT QUEUE',
     storyBrief:
-      'Chapter 17 — Enemy artillery barrage requires instant triage: always neutralize the highest-priority or kth-largest threat in O(log k) without re-sorting the entire theater. Deploy Min-Heaps to coordinate Top-K extractions and k-way sorted stream merges.',
+      '[ACT II, CH 17 // ARTILLERY INTERCEPT BATTERY, 06:52]\nKNOX: "Incoming barrage from every compass bearing! We don\'t have time to sort every shell—only the deadliest K matter right now."\nVANCE: "Keep the priority queue hot, Gunner. Neutralize peak threats first and respect the cooldown clock."',
     topics: ['Min/Max Binary Heaps', 'Top-K Pattern', 'K-Way Merge', 'Two-Heap Median'],
     prerequisites: ['N08', 'N15'],
     mapX: 1805,
@@ -770,7 +770,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Reachability, Fuel & Scheduling',
     codename: 'CHAPTER 18 // SCARCE SUPPLY RATIONING',
     storyBrief:
-      'Chapter 18 — Forward supply lines stretch thin across the IronCore desert. Decide without backtracking whether armored convoys can leap damaged bridges, pick an optimal starting fuel depot around a circular blockade, and ration scarce slots safely.',
+      '[ACT II, CH 18 // IRONCORE DESERT CAUSEWAY, 07:19]\nKNOX: "Bridges are blown, fuel depots are half-dry, and rations are thin. One greedy mistake strands the convoy in the dunes."\nVANCE: "Push the reach frontier as far as it goes—and when fuel runs short, remember the richest depot you passed."',
     topics: ['Greedy Invariants', 'Reachability Frontier', 'Circular Fuel Balance', 'Exchange Arguments'],
     prerequisites: ['N08', 'N17'],
     arsenalRequiredCount: 3,
@@ -804,7 +804,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'DFS/BFS Grids & Components',
     codename: 'CHAPTER 19 // UNDERGROUND BUNKER GRID',
     storyBrief:
-      'Chapter 19 — Beneath the fortress sprawls a labyrinth of flooded tunnels and unmapped chambers. Split cleanly from weighted routing: here Cartographer conquers flood-fill BFS/DFS exploration, multi-source contamination timing, bipartite validation, and cycle checks.',
+      '[ACT II, CH 19 // FLOODED SUBTERRANEAN LABYRINTH, 07:45]\nARIA: "Below the fortress sits a drowned bunker grid—and Eclipse just released a corrosive signal spreading from multiple hubs at once."\nVANCE: "Map every pocket, clock the contamination wavefront, and carve the shortest exit through the minefield."',
     topics: ['Adjacency Lists', 'Grid DFS / BFS', 'Multi-Source BFS', 'Bipartite & Cycles'],
     prerequisites: ['N06', 'N15'],
     mapX: 2015,
@@ -836,7 +836,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Topo Sort, Dijkstra & Bellman',
     codename: 'CHAPTER 20 // SHORTEST EXTRACTION ROUTE',
     storyBrief:
-      'Chapter 20 — Weighted mine corridors and strictly ordered assembly schedules block extraction. Deploy Kahn’s Topological Sort to untangle dependency DAGs and unleash Gunner-powered Dijkstra priority relaxation to chart minimum-cost escape routes.',
+      '[ACT II, CH 20 // WEIGHTED EXTRACTION TUNNELS, 08:11]\nKNOX: "Ordnance assembly orders are tangled in dependencies, and every escape tunnel carries a different latency or elevation toll."\nVANCE: "Break the deadlock first, then relax the weighted lanes—every millisecond counts on extraction."',
     topics: ['Topological Sort (Kahn)', 'Dijkstra Shortest Path', 'Bellman-Ford', 'DAG Scheduling'],
     prerequisites: ['N17', 'N19'],
     mapX: 2015,
@@ -868,7 +868,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Linear States & Recurrences',
     codename: 'CHAPTER 21 // FIRST WAR-GAME CACHE',
     storyBrief:
-      'Chapter 21 — Dynamic Programming is intentionally split across four focused divisions instead of one overwhelming dump. Begin with clean 1D state transitions: non-adjacent outpost raids, step combinations, and Longest Increasing Subsequence.',
+      '[ACT II, CH 21 // WAR-GAME TACTICAL ROOM, 08:38]\nARIA: "Raw recursion just hit a brick wall—the same sector sub-problems keep repeating millions of times over."\nVANCE: "Then stop solving yesterday twice. Cache every rung along the line and ride the rising signal straight up."',
     topics: ['1D Tabulation', 'State Space Compression', 'Non-Adjacent Choice', 'LIS Optimization'],
     prerequisites: ['N09', 'N14'],
     arsenalRequiredCount: 4,
@@ -902,7 +902,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Coin Change & 0/1 Subset Sum',
     codename: 'CHAPTER 22 // MUNITIONS PAYLOAD SPLIT',
     storyBrief:
-      'Chapter 22 — Now add capacity budgets: assemble minimum munitions coins to reach exact strike payloads (Unbounded Knapsack) and test equal-weight cargo splits (0/1 Subset Sum) where loop traversal direction decides whether items may repeat.',
+      '[ACT II FINALE // MUNITIONS ARMORY, 09:04]\nKNOX: "Greedy charges won\'t match the Citadel breach weight—we need exact payloads and balanced polarity splits."\nGHOST-7: "Lock the capacity table and watch the sweep direction. Clear this armory and IronCore is ours."',
     topics: ['Unbounded Knapsack', '0/1 Knapsack', 'Subset Partition', 'Loop Direction Control'],
     prerequisites: ['N21'],
     mapX: 2225,
@@ -935,7 +935,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: '2D Paths, LCS & Edit Distance',
     codename: 'CHAPTER 23 // TERRAIN & TRANSCRIPT MATRIX',
     storyBrief:
-      'Chapter 23 — Welcome to Act III: Eclipse Endgame. Strike squads advance across 2D crater grids counting non-blocked approaches, comparing intercepted cipher transcripts via LCS & Edit Distance, and evaluating two-sequence matching matrices.',
+      '[ACT III, CH 23 // OBSIDIAN CITADEL CRATER RING, 10:12]\nARIA: "Welcome to Endgame. Two-dimensional kill zones surround the Citadel, and Eclipse\'s firmware transcripts are drifting apart."\nVANCE: "Chart the safest grid crossing and patch the cipher delta cell by cell—no shortcut survives here."',
     topics: ['2D Grid DP', 'Longest Common Subsequence', 'Edit Distance', 'Stock State Machines'],
     prerequisites: ['N21', 'N22'],
     mapX: 2435,
@@ -966,7 +966,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Interval, Tree & Bitmask DP',
     codename: 'CHAPTER 24 // BITMASK SQUADRON SYNC',
     storyBrief:
-      'Chapter 24 — The fourth and peak DP division unites Enigma Bitmasks (N13), Recon Trees (N15), and Siege transitions (N23). Coordinate sub-20 operative subsets via bitmask DP, return dual take/skip tuples up tree hierarchies, and solve interval splits.',
+      '[ACT III, CH 24 // CITADEL COMMAND NEXUS, 10:44]\nECLIPSE [INTERCEPT]: "Impressive, Ghost-7. Now coordinate every relay subtree, mine sequence, and squadron mask simultaneously."\nVANCE: "Compress the whole squad into bits and sweep bottom-up. Show this machine what endgame tactics look like."',
     topics: ['Tree DP (Take/Skip)', 'Bitmask DP (N <= 20)', 'Interval DP', 'State Compression'],
     prerequisites: ['N13', 'N15', 'N23'],
     mapX: 2435,
@@ -998,7 +998,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'LRU Cache, O(1) Stores & Queues',
     codename: 'CHAPTER 25 // CORE BUNKER HARDWARE',
     storyBrief:
-      'Chapter 25 — Command servers deep inside Obsidian Citadel demand rock-solid O(1) composite data structures: unite Scout Hash Maps, Courier Doubly Linked Lists, and Gunner Priority timing to architect bulletproof caches under live contention.',
+      '[ACT III, CH 25 // CORE HARDWARE RACKS, 11:15]\nARIA: "Eclipse is hammering our command servers with millions of live queries. Anything slower than constant time melts the rack."\nVANCE: "Fuse hash speed with linked precision. Hold every eviction contract under fire—zero latency spikes."',
     topics: ['LRU / LFU Design', 'O(1) Hash + Array', 'Time-Keyed Search', 'Composite APIs'],
     prerequisites: ['N03', 'N07', 'N17'],
     mapX: 2645,
@@ -1030,7 +1030,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Prefix Trees & XOR Tries',
     codename: 'CHAPTER 26 // PREFIX CALLSIGN TREE',
     storyBrief:
-      'Chapter 26 — Millions of intercepted enemy callsigns flood comms. Store shared prefixes compactly inside character Trie nodes for instant prefix autocomplete, wildcard DFS scanning, and Bitwise Trie max-XOR key hunting.',
+      '[ACT III, CH 26 // ENCRYPTED CALLSIGN TOWER, 11:46]\nARIA: "Millions of enemy callsigns and 32-bit frequency keys are saturating comms—shared prefixes everywhere."\nVANCE: "Build the prefix tree right down to the individual bits. Strip the callsigns and isolate the loudest XOR pair."',
     topics: ['Prefix Tries', 'Wildcard Trie DFS', 'Bitwise XOR Trie', 'Word Pruning'],
     prerequisites: ['N13', 'N25'],
     arsenalRequiredCount: 5,
@@ -1064,7 +1064,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'DSU Connectivity & Spanning',
     codename: 'CHAPTER 27 // DYNAMIC LINK GRID',
     storyBrief:
-      'Chapter 27 — Power relays splice dynamically as sabotage teams repair and sever corridors. Track live component connectivity in near-O(1) amortized alpha(N) via Path Compression + Union-by-Rank, and wire minimum-cost Spanning Grids via Kruskal.',
+      '[ACT III, CH 27 // CITADEL FIBER JUNCTION, 12:18]\nKNOX: "Sabotage teams are splicing and cutting fiber trunks live—somewhere in that mesh is a cyclic loop masking Eclipse\'s backup."\nVANCE: "Merge live alliances in near-constant time, snip the redundant wire, and span every tower on minimal cable."',
     topics: ['Disjoint Set Union', 'Path Compression', 'Union by Rank/Size', 'Kruskal MST'],
     prerequisites: ['N19', 'N20'],
     mapX: 2845,
@@ -1096,7 +1096,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'KMP Prefix & Rolling Hash',
     codename: 'CHAPTER 28 // ROLLING HASH INTERCEPT',
     storyBrief:
-      'Chapter 28 — Decipher Obsidian Eclipse’s polymorphic cipher bursts. Replace naive O(nm) string rescanning with deterministic KMP failure functions (LPS tables) and collision-resistant double polynomial Rolling Hashes.',
+      '[ACT III, CH 28 // POLYMORPHIC CIPHER CORE, 12:49]\nARIA: "Eclipse\'s self-mutating worm repeats hidden prefixes to stall naive scanners—classic trap."\nVANCE: "Never backtrack over text we already read. Ride the prefix border table and double-check every rolling window."',
     topics: ['KMP Prefix Function', 'Rabin-Karp Rolling Hash', 'Longest Happy Prefix', 'Anti-Collision Mod'],
     prerequisites: ['N05', 'N26'],
     mapX: 2845,
@@ -1128,7 +1128,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Sweep Line, Meet-Mid & IronHorizon',
     codename: 'CHAPTER 29 // OPERATION IRONHORIZON FINALE',
     storyBrief:
-      'Chapter 29 — Final Breach of the Obsidian Citadel. Coordinate Sweep Line active-event scheduling (+1 / -1), Meet-in-the-Middle split sums, and unified Act I–III tactical command to neutralize Obsidian Eclipse once and for all.',
+      '[ACT III FINALE // OBSIDIAN CITADEL SUMMIT, 13:30]\nECLIPSE [INTERCEPT]: "All twenty-eight sectors breached... Impossible. Unleash every timeline, every split payload, every radar wave!"\nGHOST-7: "Sweep the skyline, split the storm down the middle, and pull the plug. Operation IronHorizon ends tonight."',
     topics: ['Sweep Line Events', 'Active Heap Tracking', 'Meet in the Middle', 'Reservoir & Random'],
     prerequisites: ['N11', 'N24', 'N27'],
     arsenalRequiredCount: 6,
@@ -1164,7 +1164,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Sieves, Fermat & Combinatorics',
     codename: 'BLACK-VAULT 01 // PRIME MATRIX SIEVES',
     storyBrief:
-      'Optional Black-Vault Archive — Post-campaign deep archive for competitive programming mastery. Deploy Sieve of Eratosthenes prime sweeps, Euler’s totient, Fermat modular inverses, and Matrix Exponentiation beyond standard interviews.',
+      '[BLACK-VAULT 01 // SEALED ARCHIVE WING, POST-OP]\nARIA: "The Citadel is dark, Ghost-7—but we uncovered four sealed Black-Vault drives reserved for tournament-grade cryptographers."\nVANCE: "Optional clearance only. Prime sieves, Fermat inverses, and matrix jumps await if you want to push past interview mastery."',
     topics: ['Sieve of Eratosthenes', 'Modular Inverse', 'Extended GCD', 'Matrix Exponentiation'],
     prerequisites: ['N01', 'N09'],
     isMandatory: false,
@@ -1197,7 +1197,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'BIT, Segment Trees & HLD',
     codename: 'BLACK-VAULT 02 // SEGMENT RANGE ARCHIVE',
     storyBrief:
-      'Optional Black-Vault Archive — Heavy dynamic range-query machinery: Fenwick Binary Indexed Trees, Lazy Segment Trees, Sparse Tables, and Euler Tour tree-flattening for extreme tournament bounds.',
+      '[BLACK-VAULT 02 // DYNAMIC TELEMETRY ARCHIVE, POST-OP]\nKNOX: "Static arrays are child\'s play down here. These drives mutate live segments and query ranges in logarithmic blinks."\nARIA: "Fenwick trees, Lazy Segment Trees, and flattened subtrees—pure high-speed precision."',
     topics: ['Fenwick BIT', 'Segment Trees', 'Lazy Propagation', 'Euler Tour & Lifting'],
     prerequisites: ['N15', 'N29'],
     isMandatory: false,
@@ -1229,7 +1229,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'SCC, Max-Flow & Matching',
     codename: 'BLACK-VAULT 03 // CONDUIT FLOW ARCHIVE',
     storyBrief:
-      'Optional Black-Vault Archive — Deep graph theory beyond SDE interviews: Kosaraju/Tarjan Strongly Connected Components, Dinic Max-Flow Min-Cut modeling, Bipartite Matching, and computational Convex Hulls.',
+      '[BLACK-VAULT 03 // CONDUIT FLOW ARCHIVE, POST-OP]\nARIA: "Deep network theory from Eclipse\'s earliest blueprints—strongly connected cores, capacity cuts, and convex perimeters."\nVANCE: "Crack the bottlenecks and watch the whole directed mesh collapse into clarity."',
     topics: ['Tarjan SCC & Bridges', 'Dinic Max-Flow', 'Bipartite Matching', 'Convex Hull'],
     prerequisites: ['N20', 'N27'],
     isMandatory: false,
@@ -1262,7 +1262,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Persistent Trees, Offline & DP Opt',
     codename: 'BLACK-VAULT 04 // ORACLE ARCHIVE APEX',
     storyBrief:
-      'Optional Black-Vault Apex — Sealed theoretical summit of competitive engineering: Segment Trees over Time (Rollback DSU), Divide-and-Conquer DP Optimization, Parallel Binary Search, and Suffix Automata.',
+      '[BLACK-VAULT APEX // THE ORACLE CORE, POST-OP]\nECLIPSE [ARCHIVED ECHO]: "If you reached Vault Four, Ghost-7, you aren\'t just an operative anymore—you\'re an architect of time itself."\nVANCE: "Rollback timelines, Suffix Automata, and DP acceleration. Seal the final vault and leave nothing unconquered."',
     topics: ['Rollback DSU', 'Persistent SegTrees', 'DP Opt (CHT/D&C)', 'Suffix Automaton'],
     prerequisites: ['V01', 'V02', 'V03'],
     isMandatory: false,
