@@ -35,7 +35,7 @@ export interface WarfareProblemSeed {
 }
 
 export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
-  // N01 AGENT PRIME
+  // VANGUARD MATH & PRIMES (N01) & BLACK-VAULT SIEVES (V01)
   {
     id: 'wf-palindrome-num',
     title: 'Symmetric Passcode (Palindrome Number)',
@@ -202,7 +202,7 @@ export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
     ],
   },
 
-  // N02 AGENT MATRIX
+  // VANGUARD ARRAYS & SCOUT HASHING (N02 - N03)
   {
     id: 'wf-max-subarray',
     title: 'Peak Burst Window (Maximum Subarray)',
@@ -335,7 +335,7 @@ export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
     ],
   },
 
-  // N03 AGENT TP
+  // STRIKER TWO POINTERS & TRACKER SLIDING WINDOW (N04 - N05)
   {
     id: 'wf-valid-palindrome',
     title: 'Intercept Cleanse (Valid Palindrome)',
@@ -461,7 +461,7 @@ export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
     ],
   },
 
-  // N04 AGENT STACK
+  // SENTINEL STACKS & MONOTONIC (N06)
   {
     id: 'wf-daily-temps',
     title: 'Thermal Spike Horizon (Daily Temperatures)',
@@ -520,7 +520,7 @@ export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
     ],
   },
 
-  // N05 AGENT CHAIN
+  // COURIER LINKED LISTS (N07)
   {
     id: 'wf-merge-two-lists',
     title: 'Convoy Splice (Merge Two Sorted Lists)',
@@ -568,7 +568,7 @@ export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
     memoryLimitMb: 256,
     problemType: 'function',
     functionSignature: { functionName: 'mergeKLists', params: [{ name: 'lists', type: 'int[][]' }], returnType: 'int[]' },
-    description: 'You are given `k` sorted sequence arrays `lists`. Merge all sequences into a single globally sorted array and return it. *(Joint Operation: unlocks only after recruiting Agent Heap in Sector N13!)*',
+    description: 'You are given `k` sorted sequence arrays `lists`. Merge all sequences into a single globally sorted array and return it. *(Joint Operation: unlocks only after Gunner Heaps & Top-K clearance in N17!)*',
     inputFormat: '2D array of sorted integer sequences `lists`.',
     outputFormat: 'Return merged sorted array.',
     examples: [{ input: '[[1,4,5],[1,3,4],[2,6]]', output: '[1,1,2,3,4,4,5,6]' }],
@@ -583,7 +583,7 @@ export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
     ],
   },
 
-  // N06 & N07 & TIER 2 PLAYABLE OPERATIONS
+  // MARSHAL SORTING, SNIPER BINARY SEARCH & ACT II STARTERS
   {
     id: 'wf-kth-largest',
     title: 'Rank Order Extraction (Kth Largest Element)',
@@ -1372,6 +1372,568 @@ export const WARFARE_PLAYABLE_PROBLEMS: WarfareProblemSeed[] = [
     hiddenTestCases: [
       { id: 'tc-wf-hr-h1', input: '[5]', expectedOutput: '5' },
       { id: 'tc-wf-hr-h2', input: '[10,1,1,10]', expectedOutput: '20' },
+    ],
+  },
+  // ==================== BOOTCAMP BRIDGES & ACT I COMPLETE SET ====================
+  {
+    id: 'wf-boot-max-signal',
+    title: 'Peak Telemetry Spike Scanner',
+    slug: 'wf-boot-peak-telemetry-spike',
+    difficulty: 'Easy',
+    problemRating: 820,
+    complexityConstraint: '<= O(n)',
+    category: 'Bootcamp Basics',
+    tags: ['Array', 'Loops'],
+    timeLimitMs: 1200,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'findPeakSignal',
+      params: [{ name: 'readings', type: 'int[]' }],
+      returnType: 'int',
+    },
+    description:
+      'Relay Alpha receives a non-empty array of sector telemetry readings `readings` (possibly negative in jammed valleys).\n\nScan the array in a single loop and return the **maximum** reading recorded without sorting the array.',
+    inputFormat: 'Non-empty integer array `readings`.',
+    outputFormat: 'Return maximum integer reading.',
+    examples: [
+      { input: '[12,45,7,89,23]', output: '89' },
+      { input: '[-5,-2,-19]', output: '-2', explanation: 'Initialize best with readings[0], never 0!' },
+    ],
+    constraints: ['1 <= readings.length <= 10^4', '-10^5 <= readings[i] <= 10^5'],
+    hints: ['Seed best = readings[0] before scanning from index 1 onward.'],
+    sampleTestCases: [
+      { id: 'tc-wf-bms-s1', input: '[12,45,7,89,23]', expectedOutput: '89' },
+      { id: 'tc-wf-bms-s2', input: '[-5,-2,-19]', expectedOutput: '-2' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-bms-h1', input: '[42]', expectedOutput: '42' },
+      { id: 'tc-wf-bms-h2', input: '[100,99,100,101,5]', expectedOutput: '101' },
+    ],
+  },
+  {
+    id: 'wf-boot-char-freq',
+    title: 'Beacon Distress Character Count',
+    slug: 'wf-boot-beacon-char-count',
+    difficulty: 'Easy',
+    problemRating: 840,
+    complexityConstraint: '<= O(n)',
+    category: 'Bootcamp Basics',
+    tags: ['String', 'Loops'],
+    timeLimitMs: 1200,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'countBeaconChar',
+      params: [
+        { name: 'transmission', type: 'string' },
+        { name: 'target', type: 'string' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      'Encrypted border bursts arrive as uppercase strings `transmission`. Count how many times the single character flag `target` appears inside `transmission`.',
+    inputFormat: 'String `transmission` followed by single-character string `target`.',
+    outputFormat: 'Return exact occurrence count.',
+    examples: [
+      { input: 'ALPHA_ALPHA\nA', output: '4' },
+      { input: 'ECLIPSE\nX', output: '0' },
+    ],
+    constraints: ['1 <= transmission.length <= 10^4', 'target.length == 1'],
+    hints: ['Compare each character of transmission directly with target[0].'],
+    sampleTestCases: [
+      { id: 'tc-wf-bcf-s1', input: 'ALPHA_ALPHA\nA', expectedOutput: '4' },
+      { id: 'tc-wf-bcf-s2', input: 'ECLIPSE\nX', expectedOutput: '0' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-bcf-h1', input: 'ZZZZ\nZ', expectedOutput: '4' },
+      { id: 'tc-wf-bcf-h2', input: 'SIGNAL_09\n9', expectedOutput: '1' },
+    ],
+  },
+  {
+    id: 'wf-spiral-matrix',
+    title: 'Orbital Spiral Matrix Scan',
+    slug: 'wf-spiral-matrix-scan',
+    difficulty: 'Medium',
+    problemRating: 1380,
+    complexityConstraint: '<= O(m * n)',
+    category: 'Arrays & Matrices',
+    tags: ['Matrix', 'Simulation'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'spiralOrder',
+      params: [{ name: 'matrix', type: 'int[][]' }],
+      returnType: 'int[]',
+    },
+    description:
+      'Siphon all telemetry cells from an `m x n` command vault `matrix` in clockwise spiral order starting at top-left `(0, 0)` without missing or duplicating boundary corridors.',
+    inputFormat: '2D integer array `matrix`.',
+    outputFormat: 'Return 1D integer array in clockwise spiral order.',
+    examples: [
+      { input: '[[1,2,3],[4,5,6],[7,8,9]]', output: '[1,2,3,6,9,8,7,4,5]' },
+      { input: '[[1,2,3,4],[5,6,7,8],[9,10,11,12]]', output: '[1,2,3,4,8,12,11,10,9,5,6,7]' },
+    ],
+    constraints: ['1 <= m, n <= 100'],
+    hints: ['Track top, bottom, left, right boundaries and shrink each immediately after traversing its wall.'],
+    sampleTestCases: [
+      { id: 'tc-wf-sm-s1', input: '[[1,2,3],[4,5,6],[7,8,9]]', expectedOutput: '[1,2,3,6,9,8,7,4,5]' },
+      { id: 'tc-wf-sm-s2', input: '[[1,2,3,4],[5,6,7,8],[9,10,11,12]]', expectedOutput: '[1,2,3,4,8,12,11,10,9,5,6,7]' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-sm-h1', input: '[[7]]', expectedOutput: '[7]' },
+      { id: 'tc-wf-sm-h2', input: '[[1,2],[3,4]]', expectedOutput: '[1,2,4,3]' },
+    ],
+  },
+  {
+    id: 'wf-valid-anagram',
+    title: 'Scrambled Callsign Permutation Check',
+    slug: 'wf-scrambled-callsign-anagram',
+    difficulty: 'Easy',
+    problemRating: 920,
+    complexityConstraint: '<= O(n)',
+    category: 'Hashing & Strings',
+    tags: ['Hash Table', 'String'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'isAnagram',
+      params: [
+        { name: 's', type: 'string' },
+        { name: 't', type: 'string' },
+      ],
+      returnType: 'boolean',
+    },
+    description:
+      'Enemy squads scramble identical callsigns by permuting characters. Given two lowercase strings `s` and `t`, return `true` if `t` is an exact character anagram of `s`.',
+    inputFormat: 'Two lowercase strings `s` and `t`.',
+    outputFormat: 'Return `true` or `false`.',
+    examples: [
+      { input: 'ironhorizon\nhorizoniron', output: 'true' },
+      { input: 'radar\nradio', output: 'false' },
+    ],
+    constraints: ['1 <= s.length, t.length <= 5 * 10^4'],
+    hints: ['Count letter frequencies with a fixed 26-slot array in O(n) time and O(1) space.'],
+    sampleTestCases: [
+      { id: 'tc-wf-va-s1', input: 'ironhorizon\nhorizoniron', expectedOutput: 'true' },
+      { id: 'tc-wf-va-s2', input: 'radar\nradio', expectedOutput: 'false' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-va-h1', input: 'a\na', expectedOutput: 'true' },
+      { id: 'tc-wf-va-h2', input: 'ab\na', expectedOutput: 'false' },
+    ],
+  },
+  {
+    id: 'wf-first-unique-char',
+    title: 'First Unrepeated Intercept Signal',
+    slug: 'wf-first-unique-intercept',
+    difficulty: 'Easy',
+    problemRating: 960,
+    complexityConstraint: '<= O(n)',
+    category: 'Hashing & Strings',
+    tags: ['Hash Table', 'String'],
+    timeLimitMs: 1500,
+    memoryLimitMb: 128,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'firstUniqChar',
+      params: [{ name: 's', type: 'string' }],
+      returnType: 'int',
+    },
+    description:
+      'Find the first non-repeating character inside lowercase telemetry stream `s` and return its 0-based index, or `-1` if every symbol repeats.',
+    inputFormat: 'Lowercase string `s`.',
+    outputFormat: 'Return index of first unique character or `-1`.',
+    examples: [
+      { input: 'obsidianbeacon', output: '2' },
+      { input: 'aabbcc', output: '-1' },
+    ],
+    constraints: ['1 <= s.length <= 10^5'],
+    hints: ['Perform one frequency pass, then scan left-to-right for freq[c] === 1.'],
+    sampleTestCases: [
+      { id: 'tc-wf-fuc-s1', input: 'obsidianbeacon', expectedOutput: '2' },
+      { id: 'tc-wf-fuc-s2', input: 'aabbcc', expectedOutput: '-1' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-fuc-h1', input: 'iron', expectedOutput: '0' },
+      { id: 'tc-wf-fuc-h2', input: 'radar', expectedOutput: '2' },
+    ],
+  },
+  {
+    id: 'wf-contiguous-binary-subarray',
+    title: 'Balanced Binary Signal Segment',
+    slug: 'wf-balanced-binary-segment',
+    difficulty: 'Medium',
+    problemRating: 1460,
+    complexityConstraint: '<= O(n)',
+    category: 'Hashing & Prefix Sums',
+    tags: ['Prefix Sum', 'Hash Table'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'findMaxLength',
+      params: [{ name: 'nums', type: 'int[]' }],
+      returnType: 'int',
+    },
+    description:
+      'Given a binary pulse stream `nums` containing only `0` and `1`, return the maximum length of a contiguous subarray containing an **equal count** of `0`s and `1`s.',
+    inputFormat: 'Binary integer array `nums`.',
+    outputFormat: 'Return longest balanced subarray length.',
+    examples: [
+      { input: '[0,1]', output: '2' },
+      { input: '[0,1,0,0,1,1,0]', output: '6' },
+    ],
+    constraints: ['1 <= nums.length <= 10^5'],
+    hints: ['Treat 0 as -1 and store only the FIRST index each running prefix balance appears in a hash map (seed balance 0 -> -1).'],
+    sampleTestCases: [
+      { id: 'tc-wf-cbs-s1', input: '[0,1]', expectedOutput: '2' },
+      { id: 'tc-wf-cbs-s2', input: '[0,1,0,0,1,1,0]', expectedOutput: '6' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-cbs-h1', input: '[0,0,0,0]', expectedOutput: '0' },
+      { id: 'tc-wf-cbs-h2', input: '[0,1,1,0,1,1,1,0]', expectedOutput: '4' },
+    ],
+  },
+  {
+    id: 'wf-three-sum-closest',
+    title: 'Tri-Relay Interference Convergence',
+    slug: 'wf-tri-relay-closest',
+    difficulty: 'Medium',
+    problemRating: 1360,
+    complexityConstraint: '<= O(n^2)',
+    category: 'Two Pointers',
+    tags: ['Two Pointers', 'Sorting'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'threeSumClosest',
+      params: [
+        { name: 'nums', type: 'int[]' },
+        { name: 'target', type: 'int' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      'Pick three distinct transmitters in `nums` whose frequency sum sits as close as possible to `target`. Return that exact three-element sum (guaranteed unique closest answer per test case).',
+    inputFormat: 'Integer array `nums` and integer `target`.',
+    outputFormat: 'Return sum of the closest triplet.',
+    examples: [{ input: '[-1,2,1,-4]\n1', output: '2' }],
+    constraints: ['3 <= nums.length <= 500'],
+    hints: ['Sort nums, fix i, and pinch left/right pointers inward comparing currSum vs target.'],
+    sampleTestCases: [
+      { id: 'tc-wf-3sc-s1', input: '[-1,2,1,-4]\n1', expectedOutput: '2' },
+      { id: 'tc-wf-3sc-s2', input: '[0,0,0]\n1', expectedOutput: '0' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-3sc-h1', input: '[1,1,1,0]\n-100', expectedOutput: '2' },
+      { id: 'tc-wf-3sc-h2', input: '[4,0,5,-5,3,3,0,-4,-5]\n-2', expectedOutput: '-2' },
+    ],
+  },
+  {
+    id: 'wf-char-replacement',
+    title: 'Budgeted Carrier Override Window',
+    slug: 'wf-budgeted-carrier-override',
+    difficulty: 'Medium',
+    problemRating: 1440,
+    complexityConstraint: '<= O(n)',
+    category: 'Sliding Window',
+    tags: ['Sliding Window', 'String'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'characterReplacement',
+      params: [
+        { name: 's', type: 'string' },
+        { name: 'k', type: 'int' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      'You receive an uppercase channel sequence `s` and may overwrite up to `k` noisy characters with any uppercase letter.\n\nReturn the length of the longest contiguous homogeneous channel slice achievable.',
+    inputFormat: 'Uppercase string `s` and integer override budget `k`.',
+    outputFormat: 'Return maximum achievable repeating-letter substring length.',
+    examples: [
+      { input: 'ABAB\n2', output: '4' },
+      { input: 'AABABBA\n1', output: '4' },
+    ],
+    constraints: ['1 <= s.length <= 10^5', '0 <= k <= s.length'],
+    hints: ['A window of size W requires (W - maxFreqInWindow) <= k replacements.'],
+    sampleTestCases: [
+      { id: 'tc-wf-cr-s1', input: 'ABAB\n2', expectedOutput: '4' },
+      { id: 'tc-wf-cr-s2', input: 'AABABBA\n1', expectedOutput: '4' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-cr-h1', input: 'AAAA\n0', expectedOutput: '4' },
+      { id: 'tc-wf-cr-h2', input: 'ABCDE\n1', expectedOutput: '2' },
+    ],
+  },
+  {
+    id: 'wf-min-window-sub',
+    title: 'Minimum Coverage Intercept Window',
+    slug: 'wf-minimum-coverage-intercept',
+    difficulty: 'Hard',
+    problemRating: 1860,
+    complexityConstraint: '<= O(n)',
+    category: 'Sliding Window',
+    tags: ['Sliding Window', 'Hash Table'],
+    timeLimitMs: 2000,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'minWindow',
+      params: [
+        { name: 's', type: 'string' },
+        { name: 't', type: 'string' },
+      ],
+      returnType: 'string',
+    },
+    description:
+      'Isolate the shortest contiguous slice inside intercepted transmission `s` containing every character (including multiplicities) required by key `t`. Return the shortest valid slice (unique per test case).',
+    inputFormat: 'Transmission string `s` and required key string `t`.',
+    outputFormat: 'Return minimum valid substring.',
+    examples: [
+      { input: 'ADOBECODEBANC\nABC', output: 'BANC' },
+      { input: 'IRONHORIZON\nRZ', output: 'RIZ' },
+    ],
+    constraints: ['1 <= s.length, t.length <= 10^5'],
+    hints: ['Expand right until formed === required distinct chars, then shrink left greedily updating shortest slice.'],
+    sampleTestCases: [
+      { id: 'tc-wf-mws-s1', input: 'ADOBECODEBANC\nABC', expectedOutput: 'BANC' },
+      { id: 'tc-wf-mws-s2', input: 'IRONHORIZON\nRZ', expectedOutput: 'RIZ' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-mws-h1', input: 'XABYXC\nXY', expectedOutput: 'YX' },
+      { id: 'tc-wf-mws-h2', input: 'SIGNALRELAY\nLY', expectedOutput: 'LAY' },
+    ],
+  },
+  {
+    id: 'wf-largest-histogram',
+    title: 'Citadel Shield Barrier Histogram',
+    slug: 'wf-citadel-largest-histogram',
+    difficulty: 'Hard',
+    problemRating: 1840,
+    complexityConstraint: '<= O(n)',
+    category: 'Monotonic Stack',
+    tags: ['Stack', 'Monotonic Stack'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'largestRectangleArea',
+      params: [{ name: 'heights', type: 'int[]' }],
+      returnType: 'int',
+    },
+    description:
+      'Energy barriers stand side-by-side of width `1` and heights `heights[i]`. Compute the area of the largest solid rectangular blast region fitting inside the skyline silhouette.',
+    inputFormat: 'Non-negative integer array `heights`.',
+    outputFormat: 'Return maximum rectangular area.',
+    examples: [
+      { input: '[2,1,5,6,2,3]', output: '10' },
+      { input: '[2,4]', output: '4' },
+    ],
+    constraints: ['1 <= heights.length <= 10^5'],
+    hints: ['Maintain an increasing stack of bar indices; popping index top determines its right boundary i and left boundary stackTop.'],
+    sampleTestCases: [
+      { id: 'tc-wf-lh-s1', input: '[2,1,5,6,2,3]', expectedOutput: '10' },
+      { id: 'tc-wf-lh-s2', input: '[2,4]', expectedOutput: '4' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-lh-h1', input: '[0,9]', expectedOutput: '9' },
+      { id: 'tc-wf-lh-h2', input: '[4,2,0,3,2,5]', expectedOutput: '6' },
+    ],
+  },
+  {
+    id: 'wf-remove-nth-end',
+    title: 'Excise Trailing Courier Relay',
+    slug: 'wf-remove-nth-courier-end',
+    difficulty: 'Medium',
+    problemRating: 1280,
+    complexityConstraint: '<= O(n)',
+    category: 'Linked Lists',
+    tags: ['Linked List', 'Two Pointers'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'linked_list',
+    functionSignature: {
+      functionName: 'removeNthFromEnd',
+      params: [
+        { name: 'head', type: 'ListNode' },
+        { name: 'n', type: 'int' },
+      ],
+      returnType: 'ListNode',
+    },
+    description:
+      'Given the `head` of an encrypted courier linked list, excise the `n`-th node from the **tail end** in a single pass and return the updated list head.',
+    inputFormat: 'Linked list `head` followed by 1-based offset `n` from tail.',
+    outputFormat: 'Return resulting linked list head.',
+    examples: [
+      { input: '[1,2,3,4,5]\n2', output: '[1,2,3,5]' },
+      { input: '[1]\n1', output: '[]' },
+    ],
+    constraints: ['1 <= nodes <= 30', '1 <= n <= nodes'],
+    hints: ['Advance a lead cursor n steps past a dummy sentinel, then move both cursors together.'],
+    sampleTestCases: [
+      { id: 'tc-wf-rne-s1', input: '[1,2,3,4,5]\n2', expectedOutput: '[1,2,3,5]' },
+      { id: 'tc-wf-rne-s2', input: '[1]\n1', expectedOutput: '[]' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-rne-h1', input: '[1,2]\n1', expectedOutput: '[1]' },
+      { id: 'tc-wf-rne-h2', input: '[1,2]\n2', expectedOutput: '[2]' },
+    ],
+  },
+  {
+    id: 'wf-reverse-k-group',
+    title: 'Atomic K-Squad Relay Inversion',
+    slug: 'wf-atomic-k-group-reverse',
+    difficulty: 'Hard',
+    problemRating: 1920,
+    complexityConstraint: '<= O(n)',
+    category: 'Linked Lists',
+    tags: ['Linked List', 'Recursion'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'linked_list',
+    functionSignature: {
+      functionName: 'reverseKGroup',
+      params: [
+        { name: 'head', type: 'ListNode' },
+        { name: 'k', type: 'int' },
+      ],
+      returnType: 'ListNode',
+    },
+    description:
+      'Reverse nodes of the courier linked list `head` in contiguous groups of size `k` atomically. If trailing nodes at the end number strictly fewer than `k`, leave them in original order.',
+    inputFormat: 'Linked list `head` and group size `k`.',
+    outputFormat: 'Return modified linked list head.',
+    examples: [
+      { input: '[1,2,3,4,5]\n2', output: '[2,1,4,3,5]' },
+      { input: '[1,2,3,4,5]\n3', output: '[3,2,1,4,5]' },
+    ],
+    constraints: ['1 <= k <= nodes <= 5000'],
+    hints: ['Verify k nodes remain ahead before reversing the slice [groupHead..kth] and reconnecting prevTail.'],
+    sampleTestCases: [
+      { id: 'tc-wf-rkg-s1', input: '[1,2,3,4,5]\n2', expectedOutput: '[2,1,4,3,5]' },
+      { id: 'tc-wf-rkg-s2', input: '[1,2,3,4,5]\n3', expectedOutput: '[3,2,1,4,5]' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-rkg-h1', input: '[1,2]\n1', expectedOutput: '[1,2]' },
+      { id: 'tc-wf-rkg-h2', input: '[1,2,3,4]\n4', expectedOutput: '[4,3,2,1]' },
+    ],
+  },
+  {
+    id: 'wf-insert-interval',
+    title: 'Priority Sortie Corridor Insertion',
+    slug: 'wf-priority-sortie-insert-interval',
+    difficulty: 'Medium',
+    problemRating: 1360,
+    complexityConstraint: '<= O(n)',
+    category: 'Sorting & Intervals',
+    tags: ['Intervals', 'Sorting'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'insertInterval',
+      params: [
+        { name: 'intervals', type: 'int[][]' },
+        { name: 'newInterval', type: 'int[]' },
+      ],
+      returnType: 'int[][]',
+    },
+    description:
+      'Insert a priority mission window `newInterval` into an already non-overlapping, start-sorted flight schedule `intervals`, merging any intersecting corridors in a single `O(n)` scan.',
+    inputFormat: 'Sorted 2D array `intervals` and 2-element array `newInterval`.',
+    outputFormat: 'Return updated sorted non-overlapping schedule.',
+    examples: [
+      { input: '[[1,3],[6,9]]\n[2,5]', output: '[[1,5],[6,9]]' },
+      { input: '[[1,2],[3,5],[6,7],[8,10],[12,16]]\n[4,8]', output: '[[1,2],[3,10],[12,16]]' },
+    ],
+    constraints: ['0 <= intervals.length <= 10^4'],
+    hints: ['Emit intervals ending strictly before newInterval starts, merge overlaps into [minStart, maxEnd], then append trailing windows.'],
+    sampleTestCases: [
+      { id: 'tc-wf-ii-s1', input: '[[1,3],[6,9]]\n[2,5]', expectedOutput: '[[1,5],[6,9]]' },
+      { id: 'tc-wf-ii-s2', input: '[[1,2],[3,5],[6,7],[8,10],[12,16]]\n[4,8]', expectedOutput: '[[1,2],[3,10],[12,16]]' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-ii-h1', input: '[]\n[5,7]', expectedOutput: '[[5,7]]' },
+      { id: 'tc-wf-ii-h2', input: '[[1,5]]\n[6,8]', expectedOutput: '[[1,5],[6,8]]' },
+    ],
+  },
+  {
+    id: 'wf-non-overlap-intervals',
+    title: 'Minimum Cancelled Airspace Windows',
+    slug: 'wf-min-cancelled-intervals',
+    difficulty: 'Medium',
+    problemRating: 1460,
+    complexityConstraint: '<= O(n log n)',
+    category: 'Sorting & Greedy',
+    tags: ['Intervals', 'Greedy', 'Sorting'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'eraseOverlapIntervals',
+      params: [{ name: 'intervals', type: 'int[][]' }],
+      returnType: 'int',
+    },
+    description:
+      'Given flight corridor windows `intervals[i] = [start, end]`, return the **minimum** number of windows you must cancel so remaining corridors never overlap (touching endpoints `[1,2]` and `[2,3]` do NOT overlap).',
+    inputFormat: '2D integer array `intervals`.',
+    outputFormat: 'Return minimum removals count.',
+    examples: [
+      { input: '[[1,2],[2,3],[3,4],[1,3]]', output: '1' },
+      { input: '[[1,2],[1,2],[1,2]]', output: '2' },
+    ],
+    constraints: ['1 <= intervals.length <= 10^5'],
+    hints: ['Sort by ascending end time so greedily retaining the earliest-finishing sortie maximizes room for future windows.'],
+    sampleTestCases: [
+      { id: 'tc-wf-noi-s1', input: '[[1,2],[2,3],[3,4],[1,3]]', expectedOutput: '1' },
+      { id: 'tc-wf-noi-s2', input: '[[1,2],[1,2],[1,2]]', expectedOutput: '2' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-noi-h1', input: '[[1,2],[2,3]]', expectedOutput: '0' },
+      { id: 'tc-wf-noi-h2', input: '[[1,100],[11,22],[1,11],[2,12]]', expectedOutput: '2' },
+    ],
+  },
+  {
+    id: 'wf-count-inversions',
+    title: 'Cross-Line Jamming Inversion Audit',
+    slug: 'wf-cross-line-inversion-audit',
+    difficulty: 'Hard',
+    problemRating: 1760,
+    complexityConstraint: '<= O(n log n)',
+    category: 'Divide & Conquer',
+    tags: ['Divide & Conquer', 'Sorting'],
+    timeLimitMs: 2000,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'countInversions',
+      params: [{ name: 'nums', type: 'int[]' }],
+      returnType: 'int',
+    },
+    description:
+      'Two telemetry packets `(i, j)` with `i < j` form an out-of-order inversion whenever `nums[i] > nums[j]`.\n\nCount total inversions across `nums` in `O(n log n)` via Divide-and-Conquer Merge Sort.',
+    inputFormat: 'Integer array `nums`.',
+    outputFormat: 'Return exact inversion pair count.',
+    examples: [
+      { input: '[2,4,1,3,5]', output: '3', explanation: 'Inversions: (2,1), (4,1), (4,3).' },
+      { input: '[1,2,3,4]', output: '0' },
+    ],
+    constraints: ['1 <= nums.length <= 5 * 10^4'],
+    hints: ['When merging sorted left and right halves and right[j] < left[i], add (leftEnd - i + 1) inversions immediately.'],
+    sampleTestCases: [
+      { id: 'tc-wf-ci-s1', input: '[2,4,1,3,5]', expectedOutput: '3' },
+      { id: 'tc-wf-ci-s2', input: '[1,2,3,4]', expectedOutput: '0' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-ci-h1', input: '[5,4,3,2,1]', expectedOutput: '10' },
+      { id: 'tc-wf-ci-h2', input: '[1]', expectedOutput: '0' },
     ],
   },
 ];
