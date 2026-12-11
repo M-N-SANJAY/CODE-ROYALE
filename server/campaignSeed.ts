@@ -1590,3 +1590,67 @@ export function syncWarfareIronHorizonV14(): void {
     new Date().toISOString()
   );
 }
+
+function composeMissionProblemBrief(
+  baseDesc: string,
+  sectorName: string,
+  sceneLine: string,
+  codename: string,
+  storyHook: string
+): string {
+  let clean = baseDesc.trim();
+  if (clean.startsWith('> **')) {
+    const lines = clean.split('\n');
+    let idx = 0;
+    while (idx < lines.length && lines[idx].trim().startsWith('>')) {
+      idx++;
+    }
+    while (idx < lines.length && lines[idx].trim() === '') {
+      idx++;
+    }
+    clean = lines.slice(idx).join('\n').trim();
+  }
+  clean = clean.replace(/^\*\*(?:Mission\s+)?Objective:\*\*\s*/i, '').trim();
+
+  const cleanScene = sceneLine.replace(/^\[|\]$/g, '').trim();
+  const speakerMatch = storyHook.trim().match(/^([A-Z0-9.\s[\]-]{2,32}):\s*(.+)$/);
+  const formattedDispatch = speakerMatch
+    ? `**${speakerMatch[1].trim()}:** ${speakerMatch[2].trim()}`
+    : storyHook.trim();
+
+  const headerContext = cleanScene || sectorName;
+  return `> **OPERATION IRONHORIZON // ${codename}**\n> *${headerContext}*\n>\n> ${formattedDispatch}\n\n**Mission Objective:** ${clean}`;
+}
+
+export function syncWarfareIronHorizonV15(): void {
+  const db = getDb();
+  const migrationId = 'v15_ironhorizon_campaign_sitrep_and_black_vault';
+  const applied = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationId);
+  if (applied) return;
+
+  runWarfareCatalogSync('v15_ironhorizon_catalog_and_vault_v01', true);
+
+  const sectorById = new Map(WARFARE_SECTORS.map((s) => [s.id, s]));
+  const readProb = db.prepare('SELECT description FROM problems WHERE id = ?');
+  const updateProb = db.prepare('UPDATE problems SET description = ? WHERE id = ?');
+
+  for (const mission of WARFARE_MISSIONS) {
+    const row = readProb.get(mission.problemId) as { description: string } | undefined;
+    if (!row) continue;
+    const sector = sectorById.get(mission.sectorId);
+    const sceneLine = sector ? sector.storyBrief.split('\n')[0] || '' : '';
+    const briefed = composeMissionProblemBrief(
+      row.description,
+      sector?.agentName || mission.sectorId,
+      sceneLine,
+      mission.codename,
+      mission.storyHook
+    );
+    updateProb.run(briefed, mission.problemId);
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationId,
+    new Date().toISOString()
+  );
+}

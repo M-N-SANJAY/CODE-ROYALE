@@ -262,11 +262,14 @@ export const TacticalNodeEmblem: React.FC<TacticalNodeEmblemProps> = ({
             <circle cx={0} cy={0} r={2} fill={accent} stroke="none" />
           </g>
         );
-      case 'V01': // Phantom Sieves
+      case 'V01': // Phantom Lifting & Bridges
         return (
-          <g fill="none" strokeWidth={1.7} strokeLinejoin="round">
-            <polygon points="0,-10 8.5,0 0,10 -8.5,0" stroke={accent} fill={stroke} fillOpacity={0.22} />
-            <circle cx={0} cy={0} r={2.5} fill={accent} stroke="none" />
+          <g fill="none" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M-9 5 Q0 -6 9 5" stroke={accent} />
+            <path d="M-9 5 H9" stroke={stroke} />
+            <circle cx={-7} cy={5} r={2} fill={stroke} stroke="none" />
+            <circle cx={7} cy={5} r={2} fill={stroke} stroke="none" />
+            <path d="M0 -8 V-2 M-2.5 -5.5 L0 -8 L2.5 -5.5" stroke={accent} />
           </g>
         );
       case 'V02': // Spectre Range Trees
