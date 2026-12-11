@@ -1284,9 +1284,8 @@ export function syncWarfareMapLayout(): void {
   );
 }
 
-export function syncWarfareCatalogV8(): void {
+function runWarfareCatalogSync(migrationKey: string, cleanStaleSectors = false): void {
   const db = getDb();
-  const migrationKey = 'v8_warfare_consecutive_layout_and_catalog';
   const already = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationKey);
   if (already) return;
 
@@ -1491,5 +1490,19 @@ export function syncWarfareCatalogV8(): void {
     }
   }
 
+  if (cleanStaleSectors && WARFARE_SECTORS.length > 0) {
+    const validIds = WARFARE_SECTORS.map((s) => s.id);
+    const placeholders = validIds.map(() => '?').join(',');
+    db.prepare(`DELETE FROM campaign_sectors WHERE id NOT IN (${placeholders})`).run(...validIds);
+  }
+
   db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(migrationKey, now);
+}
+
+export function syncWarfareCatalogV8(): void {
+  runWarfareCatalogSync('v8_warfare_consecutive_layout_and_catalog', false);
+}
+
+export function syncWarfareIronHorizonV9(): void {
+  runWarfareCatalogSync('v9_operation_ironhorizon_interview_split', true);
 }

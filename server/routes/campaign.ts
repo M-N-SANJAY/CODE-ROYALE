@@ -335,7 +335,7 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
     const status = sectorStatusMap.get(s.id) || 'locked';
     const meta = sectorLockMeta.get(s.id)!;
 
-    if (!s.is_standalone) {
+    if (!s.is_standalone && s.track !== 'BLACK_VAULT') {
       totalCampaignSectors++;
       if (status === 'conquered') conqueredSectors++;
     }

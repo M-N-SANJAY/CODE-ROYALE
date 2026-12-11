@@ -1,15 +1,17 @@
+export type CampaignMissionType = 'MAIN' | 'SIDE' | 'GATED' | 'BOSS';
+
 export interface WarfareMissionDef {
   id: string;
   sectorId: string;
-  problemId: string | null;
   orderIndex: number;
-  missionType: 'main' | 'side_quest' | 'boss';
+  missionType: CampaignMissionType;
   codename: string;
+  plannedTitle: string;
   storyHook: string;
-  xpReward: number;
+  problemId: string | null;
   requiredSectors: string[];
   isBossHidden: boolean;
-  plannedTitle: string;
+  xpReward: number;
   plannedTags: string[];
   plannedRating: number;
 }
@@ -17,307 +19,509 @@ export interface WarfareMissionDef {
 function m(
   sectorId: string,
   idx: number,
-  missionType: 'main' | 'side_quest' | 'boss',
+  missionType: CampaignMissionType,
   codename: string,
   plannedTitle: string,
   storyHook: string,
   opts: {
     problemId?: string | null;
-    xpReward?: number;
     requiredSectors?: string[];
     isBossHidden?: boolean;
-    tags?: string[];
-    rating?: number;
+    xpReward?: number;
+    estimatedDifficulty?: string;
+    recommendedTags?: string[];
   } = {}
 ): WarfareMissionDef {
-  const isBoss = missionType === 'boss' || !!opts.isBossHidden;
+  const diff = opts.estimatedDifficulty ?? 'Medium';
+  const plannedRating = diff === 'Easy' ? 1150 : diff === 'Hard' ? 1780 : 1450;
   return {
-    id: `wfm-${sectorId.toLowerCase()}-${idx}`,
+    id: `wfm-${sectorId.toLowerCase()}-${String(idx).padStart(2, '0')}`,
     sectorId,
-    problemId: opts.problemId ?? null,
     orderIndex: idx,
     missionType,
     codename,
-    storyHook,
-    xpReward:
-      sectorId === 'ARSENAL'
-        ? Math.min(55, Math.max(20, opts.xpReward ?? 35))
-        : opts.xpReward ?? (isBoss ? 250 : missionType === 'side_quest' ? 140 : 120),
-    requiredSectors: opts.requiredSectors ?? [],
-    isBossHidden: isBoss,
     plannedTitle,
-    plannedTags: opts.tags ?? [],
-    plannedRating: opts.rating ?? (isBoss ? 1600 : 1200),
+    storyHook,
+    problemId: opts.problemId ?? null,
+    requiredSectors: opts.requiredSectors ?? [],
+    isBossHidden: opts.isBossHidden ?? missionType === 'BOSS',
+    xpReward:
+      opts.xpReward ??
+      (missionType === 'BOSS'
+        ? 360
+        : missionType === 'GATED'
+        ? 230
+        : missionType === 'SIDE'
+        ? 145
+        : sectorId === 'ARSENAL'
+        ? 60
+        : 115),
+    plannedTags: opts.recommendedTags ?? [],
+    plannedRating,
   };
 }
 
 export const WARFARE_MISSIONS: WarfareMissionDef[] = [
-  // STANDALONE ARSENAL (Low-XP Competitive Range across all Battle Tiers)
-  m('ARSENAL', 0, 'main', 'Equilibrium Balance', 'Equilibrium Balance Point', 'Mixed cold-read drill.', { problemId: 'ars-1', xpReward: 25, tags: ['Array'], rating: 950 }),
-  m('ARSENAL', 1, 'main', 'Peak Ridge', 'Signal Peak Ridge', 'No hints supplied—deduce optimal bound.', { problemId: 'ars-2', xpReward: 30, tags: ['Array'], rating: 1180 }),
-  m('ARSENAL', 2, 'main', 'Consecutive Streak', 'Consecutive Sequence Chain', 'Unordered telemetry live-fire.', { problemId: 'ars-3', xpReward: 40, tags: ['Hash Table'], rating: 1480 }),
-  m('ARSENAL', 3, 'main', 'Jammed Corridor', 'Minimum Jammed Corridor Jumps', 'Precision range optimization.', { problemId: 'ars-4', xpReward: 45, tags: ['Greedy'], rating: 1780 }),
-  m('ARSENAL', 4, 'main', 'Payload Split', 'Equal Payload Split Check', 'High-tier live-fire combat check.', { problemId: 'ars-5', xpReward: 55, tags: ['DP'], rating: 2060 }),
-  m('ARSENAL', 5, 'main', 'Circular Surge', 'Circular Subarray Surge', 'Wrap-around ring peak without algorithm hints.', { problemId: 'ars-6', xpReward: 42, tags: ['Kadane', 'Ring'], rating: 1620 }),
+  // ==================== ARSENAL: LIVE-FIRE RANGE ====================
+  m('ARSENAL', 1, 'MAIN', 'LIVE-FIRE 01 // COMPLEMENT PING', 'Arsenal Live-Fire 01: Subarray Boundary Pair', 'Cold unlabelled drill from Armorer telemetry: isolate index complements before relay timeouts expire.', {
+    problemId: 'ars-1', xpReward: 55, estimatedDifficulty: 'Easy', recommendedTags: ['Live-Fire'],
+  }),
+  m('ARSENAL', 2, 'MAIN', 'LIVE-FIRE 02 // THERMAL REBOUND', 'Arsenal Live-Fire 02: Best Tactical Strike Window', 'Track rolling floor valuations across chaotic market telemetry to maximize single-window recovery.', {
+    problemId: 'ars-2', xpReward: 55, estimatedDifficulty: 'Easy', recommendedTags: ['Live-Fire'],
+  }),
+  m('ARSENAL', 3, 'MAIN', 'LIVE-FIRE 03 // CONSECUTIVE CHAIN', 'Arsenal Live-Fire 03: Consecutive Beacon Cluster', 'Unpack scattered relay timestamps in linear time to spot longest continuous beacon sequences.', {
+    problemId: 'ars-3', xpReward: 65, estimatedDifficulty: 'Medium', recommendedTags: ['Live-Fire'],
+  }),
+  m('ARSENAL', 4, 'MAIN', 'LIVE-FIRE 04 // JAMMED CORRIDOR', 'Arsenal Live-Fire 04: Minimum Jammed Corridor Jumps', 'Clear minimum corridor leaps across artillery-pitted bridges under greedy horizon guarantees.', {
+    problemId: 'ars-4', xpReward: 70, estimatedDifficulty: 'Hard', recommendedTags: ['Live-Fire'],
+  }),
+  m('ARSENAL', 5, 'MAIN', 'LIVE-FIRE 05 // PAYLOAD SPLIT', 'Arsenal Live-Fire 05: Equal Payload Split Check', 'Balance twin extraction drop-pods to identical weights using bounded capacity DP checks.', {
+    problemId: 'ars-5', xpReward: 75, estimatedDifficulty: 'Hard', recommendedTags: ['Live-Fire'],
+  }),
+  m('ARSENAL', 6, 'MAIN', 'LIVE-FIRE 06 // CIRCULAR SURGE', 'Black-Site Live-Fire 06: Circular Subarray Surge', 'Read circular telemetry wrap-around anomalies cleanly before unlocking Endgame sectors.', {
+    problemId: 'ars-6', xpReward: 65, estimatedDifficulty: 'Medium', recommendedTags: ['Live-Fire'],
+  }),
 
-  // N00: CADET SIGNAL (BOOTCAMP)
-  m('N00', 0, 'main', 'Uplink Handshake', 'First Signal (Hello World)', 'Transmit exact calibration beacon phrase.', { problemId: 'camp-boot-1', xpReward: 60, tags: ['I/O'], rating: 800 }),
-  m('N00', 1, 'main', 'Crate Tally', 'Supply Drop Calculator', 'Combine incoming air-drop counts.', { problemId: 'camp-boot-2', xpReward: 70, tags: ['Arithmetic'], rating: 820 }),
-  m('N00', 2, 'main', 'Watchtower Triage', 'Threat Level Classifier', 'Route sensor threat thresholds cleanly.', { problemId: 'camp-boot-3', xpReward: 75, tags: ['Branches'], rating: 850 }),
-  m('N00', 3, 'side_quest', 'Mirror Scramble', 'Radio Mirror Cipher', 'Reverse intercepted callsigns.', { problemId: 'camp-boot-5', xpReward: 85, tags: ['Strings'], rating: 900 }),
-  m('N00', 4, 'boss', 'Pulse Cadence', 'Beacon Countdown Sum', 'Clear bootcamp harmonic summation.', { problemId: 'camp-boot-4', xpReward: 110, isBossHidden: true, tags: ['Loops'], rating: 880 }),
+  // ==================== N00: RECRUIT BOOTCAMP ====================
+  m('N00', 1, 'MAIN', 'PROLOGUE 01 // BASELINE HANDSHAKE', 'Signal Initialization Check', 'Prologue — Bring Field Radio Alpha online by emitting exact encrypted clearance formatting.', {
+    problemId: 'camp-boot-1', xpReward: 85, estimatedDifficulty: 'Easy', recommendedTags: ['Standard I/O'],
+  }),
+  m('N00', 2, 'MAIN', 'PROLOGUE 02 // DUAL PACKET SUM', 'Relay Supply Tally', 'Sum split supply drops arriving simultaneously at Relay Alpha before dispatch.', {
+    problemId: 'camp-boot-2', xpReward: 85, estimatedDifficulty: 'Easy', recommendedTags: ['Arithmetic'],
+  }),
+  m('N00', 3, 'MAIN', 'PROLOGUE 03 // BOUNDARY TRIAGE', 'Priority Threat Maximum', 'Select the dominant incoming ballistic reading among overlapping sensor channels.', {
+    problemId: 'camp-boot-3', xpReward: 95, estimatedDifficulty: 'Easy', recommendedTags: ['Conditionals'],
+  }),
+  m('N00', 4, 'MAIN', 'PROLOGUE 04 // CADENCE STEP', 'Patrol Counter Calibration', 'Verify clean sequential iteration across guard patrol checkpoints.', {
+    problemId: 'camp-boot-4', xpReward: 95, estimatedDifficulty: 'Easy', recommendedTags: ['Loops'],
+  }),
+  m('N00', 5, 'BOSS', 'PROLOGUE BOSS // PROTOCOL CHECKSUM', 'Field Radio Framing Final', 'Decrypt the opening border cipher packet using clean character iteration before advancing into Act I.', {
+    problemId: 'camp-boot-5', isBossHidden: true, xpReward: 160, estimatedDifficulty: 'Easy', recommendedTags: ['Strings'],
+  }),
 
-  // N01: VANGUARD EUCLID — Prime Arithmetic & Complexity Recon
-  m('N01', 0, 'main', 'Modulo Sentinel', 'Parity Radar (Modulo 2)', 'Classify channel ID parity cleanly.', { problemId: 'camp-nt-1', xpReward: 90, tags: ['Modulo'], rating: 860 }),
-  m('N01', 1, 'main', 'Units Extraction', 'Last Digit Interceptor', 'Recover routing digit from numeric stamp.', { problemId: 'camp-nt-2', xpReward: 95, tags: ['Digits'], rating: 900 }),
-  m('N01', 2, 'main', 'Telemetry Digest', 'Checksum Core (Sum of Digits)', 'Fold all decimal digits of payload ID.', { problemId: 'camp-nt-3', xpReward: 100, tags: ['Digits'], rating: 960 }),
-  m('N01', 3, 'main', 'Symmetric Passcode', 'Symmetric Passcode (Palindrome Number)', 'Check numeric forward-backward symmetry.', { problemId: 'wf-palindrome-num', xpReward: 105, tags: ['Math'], rating: 920 }),
-  m('N01', 4, 'main', 'Pulse Sequence', 'Pulse Sequence (Fibonacci Number)', 'Compute cadence step value reliably.', { problemId: 'wf-fibonacci', xpReward: 105, tags: ['Math'], rating: 940 }),
-  m('N01', 5, 'main', 'Extrema Sync', 'Beacon Extrema Sync (GCD of Array)', 'Find common divisor of min and max signals.', { problemId: 'wf-array-gcd', xpReward: 115, tags: ['Number Theory'], rating: 980 }),
-  m('N01', 6, 'main', 'Divisor Vault', 'Divisor Vault: The Kth Factor of N', 'Locate the ordered Kth positive divisor in O(sqrt N).', { problemId: 'wf-kth-factor', xpReward: 135, tags: ['Number Theory'], rating: 1180 }),
-  m('N01', 7, 'main', 'Harmonic Resonance', 'Harmonic Purity: 2-3-5 Prime Resonance', 'Verify whether factor bases lie strictly in {2, 3, 5}.', { problemId: 'wf-ugly-number', xpReward: 115, tags: ['Number Theory'], rating: 960 }),
-  m('N01', 8, 'main', 'Legendre Shadow', 'Legendre’s Shadow: Factorial Trailing Zeros', 'Count trailing factorial zeros via O(log5 N) prime powers.', { problemId: 'wf-trailing-zeros', xpReward: 135, tags: ['Number Theory'], rating: 1260 }),
-  m('N01', 9, 'main', 'Stealth Primes', 'Prime Frequency Scanner', 'Validate stealth prime channel IDs.', { problemId: 'camp-nt-4', xpReward: 140, tags: ['Primes'], rating: 1080 }),
-  m('N01', 10, 'side_quest', 'Rogue Beacon', 'Rogue Prime Beacon (Match-Any)', 'Emit any valid prime in safe frequency range.', { problemId: 'camp-nt-6', xpReward: 130, tags: ['Constructive'], rating: 1020 }),
-  m('N01', 11, 'side_quest', 'Prime Census Gate', 'Sector Sweep (Count Primes < N)', 'Count primes under massive scale. Requires Commander Sieve (N26).', { problemId: 'wf-count-primes', xpReward: 180, requiredSectors: ['N26'], tags: ['Sieve'], rating: 1420 }),
-  m('N01', 12, 'boss', 'Euclid Resonance Warden', 'Frequency Sync (Euclidean GCD)', 'Harmonize twin jammed oscillators cleanly.', { problemId: 'camp-nt-5', xpReward: 220, isBossHidden: true, tags: ['Number Theory'], rating: 1180 }),
+  // ==================== N01: VANGUARD MATH & PRIMES (CH 01) ====================
+  m('N01', 1, 'MAIN', 'CH01-OP01 // PARITY GATE', 'Sector Frequency Parity Check', 'Act I Breach — Route border radar signals to odd or even channels via modulo isolation.', {
+    problemId: 'camp-nt-1', xpReward: 95, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
+  }),
+  m('N01', 2, 'MAIN', 'CH01-OP02 // TAIL EXTRACTION', 'Tail Beacon Isolation', 'Isolate the terminal telemetry digit of incoming Obsidian Eclipse beacons.', {
+    problemId: 'camp-nt-2', xpReward: 95, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
+  }),
+  m('N01', 3, 'MAIN', 'CH01-OP03 // PAYLOAD CHECKSUM', 'Digit Parity Sum', 'Accumulate base-10 cipher digits to validate packet transmission integrity.', {
+    problemId: 'camp-nt-3', xpReward: 100, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
+  }),
+  m('N01', 4, 'MAIN', 'CH01-OP04 // REVERSE TRACE', 'Signal Invert & Reconstruct', 'Flip scrambled beacon payloads backward without allocating raw text buffers.', {
+    problemId: 'camp-nt-4', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
+  }),
+  m('N01', 5, 'MAIN', 'CH01-OP05 // SYMMETRY LOCK', 'Mirror Cipher Validation', 'Verify numeric symmetry across forward and backward readings in O(1) auxiliary memory.', {
+    problemId: 'wf-palindrome-num', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
+  }),
+  m('N01', 6, 'MAIN', 'CH01-OP06 // HARMONIC SYNC', 'Min-Max Frequency Synchronizer', 'Synchronize array extremity beacons down to their exact Euclidean Greatest Common Divisor.', {
+    problemId: 'wf-array-gcd', xpReward: 115, estimatedDifficulty: 'Easy', recommendedTags: ['Number Theory'],
+  }),
+  m('N01', 7, 'SIDE', 'CH01-RECON A // DIVISOR ENUM', 'Full Divisor Perimeter Audit', 'Map every symmetric divisor threshold up to sqrt(n) guarding outer radar gates.', {
+    problemId: 'camp-nt-5', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Number Theory'],
+  }),
+  m('N01', 8, 'SIDE', 'CH01-RECON B // KTH KEY FACTOR', 'The kth Factor Frequency', 'Non-typical root-bound audit: pinpoint the kth ascending factor cleanly in O(sqrt(n)) without naive scans.', {
+    problemId: 'wf-kth-factor', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Number Theory'],
+  }),
+  m('N01', 9, 'SIDE', 'CH01-RECON C // LEGENDRE ZEROS', 'Legendre Factorial Trailing Zeros', 'Compute trailing zeros inside huge factorial keys without touching multiplications.', {
+    problemId: 'wf-trailing-zeros', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Math'],
+  }),
+  m('N01', 10, 'SIDE', 'CH01-RECON D // CLEAN FACTORS', 'Prime-Bound Signature Check', 'Verify whether intercepted key signatures contain only sanctioned prime bases {2, 3, 5}.', {
+    problemId: 'wf-ugly-number', xpReward: 130, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
+  }),
+  m('N01', 11, 'BOSS', 'CH01-BOSS // PRIME KEY VERIFIER', 'Obsidian Prime Perimeter Seal', 'Shatter the border prime lock with deterministic sqrt(n) verification to blow open Act I.', {
+    problemId: 'camp-nt-6', isBossHidden: true, xpReward: 260, estimatedDifficulty: 'Medium', recommendedTags: ['Number Theory'],
+  }),
 
-  // N02: AGENT TESSERACT — Memory Grids, Prefix Sums & Hash Vaults
-  m('N02', 0, 'main', 'Target Pair Lock', 'Two Sum', 'Locate two supply cells reaching target signature.', { problemId: 'prob-1', xpReward: 120, tags: ['Array', 'Hash Table'], rating: 950 }),
-  m('N02', 1, 'main', 'Command Consensus', 'Majority Element', 'Identify element dominating array transmissions.', { problemId: 'wf-majority-elem', xpReward: 120, tags: ['Array'], rating: 960 }),
-  m('N02', 2, 'main', 'Tri-Faction Voting', 'Tri-Faction Consensus (Elements > N/3)', 'Track up to two super-plurality signals in O(1) extra space.', { problemId: 'wf-majority-n3', xpReward: 155, tags: ['Array', 'Voting'], rating: 1460 }),
-  m('N02', 3, 'main', 'Peak Burst Window', 'Maximum Subarray', 'Extract highest contiguous signal burst.', { problemId: 'wf-max-subarray', xpReward: 140, tags: ['Array'], rating: 1180 }),
-  m('N02', 4, 'main', 'Supply Exclusion', 'Product of Array Except Self', 'Compute exclusion products without division.', { problemId: 'wf-prod-except-self', xpReward: 150, tags: ['Prefix'], rating: 1320 }),
-  m('N02', 5, 'main', 'Anagram Squads', 'Group Anagrams', 'Cluster scrambled callsign telemetry.', { xpReward: 145, tags: ['Hash Table'], rating: 1280 }),
-  m('N02', 6, 'main', 'Perimeter Spiral', 'Spiral Matrix', 'Read 2D grid telemetry clockwise inward.', { xpReward: 145, tags: ['Matrix'], rating: 1300 }),
-  m('N02', 7, 'side_quest', 'Bounded Rectangle Gate', 'Max Sum of Rectangle No Larger Than K', 'Joint Op requiring Sniper Halcyon (N08) & Warden Obsidian (N12).', { requiredSectors: ['N08', 'N12'], xpReward: 220, tags: ['Matrix', 'Ordered Set'], rating: 1920 }),
-  m('N02', 8, 'boss', 'Signal Target Count', 'Subarray Sum Equals K', 'Count exact-sum windows amidst negative noise.', { problemId: 'wf-subarray-sum-k', xpReward: 230, isBossHidden: true, tags: ['Prefix Sum', 'Hash Table'], rating: 1420 }),
+  // ==================== N02: VANGUARD ARRAYS & CADENCE (CH 02) ====================
+  m('N02', 1, 'MAIN', 'CH02-OP01 // PEAK BURST SWEEP', 'Maximum Contiguous Surge (Kadane)', 'Isolate peak continuous radiation bursts across raw sensor buffers in a single O(n) pass.', {
+    problemId: 'wf-max-subarray', xpReward: 120, estimatedDifficulty: 'Medium', recommendedTags: ['Arrays'],
+  }),
+  m('N02', 2, 'MAIN', 'CH02-OP02 // SILENT EXCLUSION', 'Product of Relay Array Except Self', 'Compute total channel resonance excluding self without triggering division traps on zeros.', {
+    problemId: 'wf-prod-except-self', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Arrays', 'Prefix'],
+  }),
+  m('N02', 3, 'MAIN', 'CH02-OP03 // COMMAND CONSENSUS', 'Dominant Signal Vote (Boyer-Moore)', 'Identify the dominant beacon transmitting across > n/2 channels in strictly O(1) memory.', {
+    problemId: 'wf-majority-elem', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Arrays'],
+  }),
+  m('N02', 4, 'SIDE', 'CH02-RECON A // DUAL FACTION VOTE', 'Tri-Channel Majority Signal', 'Upgrade O(1) candidate cancellation to isolate every faction exceeding floor(n/3) channels.', {
+    problemId: 'wf-majority-n3', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Arrays'],
+  }),
+  m('N02', 5, 'BOSS', 'CH02-BOSS // BUNKER SPIRAL SWEEP', 'Orbital Spiral Matrix Scan', 'Navigate rotating outer/inner boundary cursors to siphon the command vault spiral matrix intact.', {
+    problemId: null, isBossHidden: true, xpReward: 320, estimatedDifficulty: 'Medium', recommendedTags: ['Matrices', 'Simulation'],
+  }),
 
-  // N03: AGENT CROSSFIRE — Two Pointers & Sliding Horizons
-  m('N03', 0, 'main', 'Intercept Cleanse', 'Valid Palindrome', 'Verify cleaned mirrored signal sequence.', { problemId: 'wf-valid-palindrome', xpReward: 115, tags: ['String'], rating: 950 }),
-  m('N03', 1, 'main', 'Tri-Code Separation', 'Sort Colors (3-Way Partition)', 'Segregate three alert flags cleanly.', { problemId: 'wf-sort-colors', xpReward: 145, tags: ['Sorting'], rating: 1220 }),
-  m('N03', 2, 'main', 'Three-Way Vector', '3Sum Triplet Neutralizer', 'Find all unique zero-sum coordinate triples.', { xpReward: 160, tags: ['Array'], rating: 1420 }),
-  m('N03', 3, 'main', 'Reservoir Capacity', 'Container With Most Water', 'Maximize enclosed cross-barricade volume.', { problemId: 'wf-container-water', xpReward: 155, tags: ['Array'], rating: 1350 }),
-  m('N03', 4, 'main', 'Unique Burst Scan', 'Longest Substring Without Repeating Characters', 'Track non-repeating beacon frame.', { xpReward: 150, tags: ['String'], rating: 1360 }),
-  m('N03', 5, 'main', 'Frequency Patch', 'Longest Repeating Character Replacement', 'Maintain maximum uniform corridor with K overrides.', { xpReward: 170, tags: ['String'], rating: 1500 }),
-  m('N03', 6, 'side_quest', 'Horizon Telemetry', 'Sliding Window Maximum', 'Requires Agent Bastion (N04) monotonic structure.', { problemId: 'wf-sliding-window-max', requiredSectors: ['N04'], xpReward: 210, tags: ['Monotonic'], rating: 1740 }),
-  m('N03', 7, 'side_quest', 'Window Median', 'Sliding Window Median', 'Joint Op requiring Chief Apex-Heap (N13) dual priority control.', { requiredSectors: ['N13'], xpReward: 230, tags: ['Heap'], rating: 1960 }),
-  m('N03', 8, 'boss', 'Stormwall Catchment', 'Trapping Rain Water', 'Secure maximum flooded volume across barricade ridges.', { problemId: 'prob-6', xpReward: 280, isBossHidden: true, tags: ['Two Pointers'], rating: 1850 }),
+  // ==================== N03: SCOUT HASHING & PREFIX (CH 03) ====================
+  m('N03', 1, 'MAIN', 'CH03-OP01 // PAIR COMPLEMENT', 'Target Coordinate Pair Match', 'Cross-reference incoming coordinate timestamps instantaneously using O(1) complement hash maps.', {
+    problemId: 'prob-1', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Hash Table'],
+  }),
+  m('N03', 2, 'MAIN', 'CH03-OP02 // DELTA PREFIX LEDGER', 'Subarray Delta Equals K', 'Pinpoint hidden power-surge slices matching target load K even across negative interference dips.', {
+    problemId: 'wf-subarray-sum-k', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Prefix Sum', 'Hash Table'],
+  }),
+  m('N03', 3, 'SIDE', 'CH03-RECON A // CALLSIGN BUCKETS', 'Scrambled Callsign Grouping', 'Normalize and cluster scrambled enemy radio tags by canonical signature hashes.', {
+    problemId: null, xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Hashing'],
+  }),
+  m('N03', 4, 'BOSS', 'CH03-BOSS // CANONICAL RUN', 'Continuous Relay Sequence Check', 'Isolate sequence origins cleanly inside scattered hash buckets without paying O(n log n) sort overhead.', {
+    problemId: null, isBossHidden: true, xpReward: 310, estimatedDifficulty: 'Medium', recommendedTags: ['Hash Set'],
+  }),
 
-  // N04: AGENT BASTION — Stacks, Queues & Monotonic Ridges
-  m('N04', 0, 'main', 'Detonator Syntax', 'Valid Parentheses', 'Validate nested arming bracket symmetry.', { problemId: 'prob-2', xpReward: 115, tags: ['Stack'], rating: 980 }),
-  m('N04', 1, 'main', 'Floor Sentinel', 'Min Stack', 'Design constant-time stack retrieval with minimum readout.', { xpReward: 135, tags: ['Design', 'Stack'], rating: 1240 }),
-  m('N04', 2, 'main', 'Postfix Ordnance', 'Evaluate Reverse Polish Notation', 'Resolve postfix telemetry stream calculations.', { problemId: 'wf-eval-rpn', xpReward: 150, tags: ['Stack'], rating: 1340 }),
-  m('N04', 3, 'main', 'Thermal Spike', 'Daily Temperatures', 'Determine wait horizon for next warmer spike.', { problemId: 'wf-daily-temps', xpReward: 155, tags: ['Monotonic Stack'], rating: 1380 }),
-  m('N04', 4, 'main', 'Orbital Intercept', 'Orbital Debris Intercept (Directional Collisions)', 'Simulate opposing kinetic pod impacts via stack collision.', { problemId: 'wf-asteroid-collision', xpReward: 165, tags: ['Stack', 'Simulation'], rating: 1440 }),
-  m('N04', 5, 'main', 'Expression Breacher', 'Basic Calculator', 'Evaluate nested signed arithmetic strings.', { xpReward: 190, tags: ['Stack', 'Parsing'], rating: 1760 }),
-  m('N04', 6, 'side_quest', 'Matrix Silhouette', 'Maximal Rectangle', 'Joint Op requiring Strategist Gridlock (N18) histogram matrix DP.', { requiredSectors: ['N18'], xpReward: 240, tags: ['Matrix', 'Stack'], rating: 1980 }),
-  m('N04', 7, 'boss', 'Skyline Barrier', 'Largest Rectangle in Histogram', 'Compute maximal rectangular stronghold across bar heights.', { xpReward: 290, isBossHidden: true, tags: ['Monotonic Stack'], rating: 1920 }),
+  // ==================== N04: STRIKER TWO POINTERS (CH 04) ====================
+  m('N04', 1, 'MAIN', 'CH04-OP01 // DUAL FLANK SCAN', 'Sanitized Signal Palindrome', 'Skip corrupted punctuation inward from both transmission ends in strictly O(1) extra space.', {
+    problemId: 'wf-valid-palindrome', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Two Pointers'],
+  }),
+  m('N04', 2, 'MAIN', 'CH04-OP02 // HYDRAULIC BARRIERS', 'Floodgate Containment Capacity', 'Converge flank walls inward to maximize hydraulic containment between bunker bulkheads.', {
+    problemId: 'wf-container-water', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Two Pointers', 'Greedy'],
+  }),
+  m('N04', 3, 'MAIN', 'CH04-OP03 // THREE-WAY TRIAGE', 'Three-Tier Alert Partition', 'Partition low, medium, and high threat packets in a single zero-allocation tri-cursor sweep.', {
+    problemId: 'wf-sort-colors', xpReward: 125, estimatedDifficulty: 'Medium', recommendedTags: ['Two Pointers'],
+  }),
+  m('N04', 4, 'SIDE', 'CH04-RECON A // ZERO-SUM TRIAD', 'Tri-Relay Zero Cancelation', 'Anchor one pointer and sweep converged pairs to eliminate enemy triple-interference harmonics.', {
+    problemId: null, xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Two Pointers', 'Sorting'],
+  }),
+  m('N04', 5, 'BOSS', 'CH04-BOSS // FLOODED TRENCHES', 'Bunker Rain Basin Containment', 'Deploy converging perimeter height bounds to calculate total rain volume trapped inside trench battlements.', {
+    problemId: 'prob-6', isBossHidden: true, xpReward: 380, estimatedDifficulty: 'Hard', recommendedTags: ['Two Pointers'],
+  }),
 
-  // N05: AGENT LINKBLADE — Linked Lists & Pointer Convoys
-  m('N05', 0, 'main', 'Convoy U-Turn', 'Reverse Linked List', 'Reverse supply convoy chain in-place.', { problemId: 'prob-7', xpReward: 120, tags: ['Linked List'], rating: 960 }),
-  m('N05', 1, 'main', 'Convoy Splice', 'Merge Two Sorted Lists', 'Weave two ordered convoys cleanly.', { problemId: 'wf-merge-two-lists', xpReward: 130, tags: ['Linked List'], rating: 1020 }),
-  m('N05', 2, 'main', 'Loop Recon I', 'Linked List Cycle', 'Detect circular convoy loops safely.', { xpReward: 125, tags: ['Linked List'], rating: 1050 }),
-  m('N05', 3, 'main', 'Loop Recon II', 'Linked List Cycle II', 'Pinpoint exact junction where cycle begins.', { xpReward: 155, tags: ['Linked List'], rating: 1380 }),
-  m('N05', 4, 'main', 'Tail Extraction', 'Remove Nth Node From End', 'Detach target wagon in one traversal pass.', { xpReward: 140, tags: ['Linked List'], rating: 1240 }),
-  m('N05', 5, 'side_quest', 'Convoy Sort Gate', 'Sort List', 'Requires Agent Quicksort (N06) & Agent Fracture (N07).', { requiredSectors: ['N06', 'N07'], xpReward: 185, tags: ['Linked List', 'D&C'], rating: 1480 }),
-  m('N05', 6, 'side_quest', 'Multi-Convoy Synchronizer', 'Merge k Sorted Lists', 'Requires Chief Apex-Heap (N13) priority merge!', { problemId: 'wf-merge-k-lists', requiredSectors: ['N13'], xpReward: 260, tags: ['Linked List', 'Heap'], rating: 1880 }),
-  m('N05', 7, 'side_quest', 'Ordered Tree Gate', 'Convert Sorted List to BST', 'Requires Warden Obsidian (N12) BST balance.', { requiredSectors: ['N12'], xpReward: 190, tags: ['BST'], rating: 1500 }),
-  m('N05', 8, 'boss', 'Platoon K-Flip', 'Reverse Nodes in k-Group', 'Rewire successive K-unit convoy segments in O(1) extra space.', { xpReward: 280, isBossHidden: true, tags: ['Linked List'], rating: 1860 }),
+  // ==================== N05: TRACKER SLIDING WINDOW (CH 05) ====================
+  m('N05', 1, 'MAIN', 'CH05-OP01 // CLEAN STREAM APERTURE', 'Longest Unique Cipher Burst', 'Expand and contract an active frequency aperture over nonstop cipher broadcasts.', {
+    problemId: 'prob-3', xpReward: 125, estimatedDifficulty: 'Medium', recommendedTags: ['Sliding Window'],
+  }),
+  m('N05', 2, 'SIDE', 'CH05-RECON A // SIGNAL OVERRIDE', 'Budgeted Bit-Flip Window', 'Sustain maximal homogeneous carrier length using at most K frequency overrides.', {
+    problemId: null, xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Sliding Window'],
+  }),
+  m('N05', 3, 'GATED', 'CH05-JOINT // MONOTONIC APERTURE', 'Sliding Window Telemetry Peak', 'Joint Op with Sentinel (N06): combine rolling window tracking with a decreasing deque for O(n) max readings.', {
+    problemId: 'wf-sliding-window-max', requiredSectors: ['N06'], xpReward: 255, estimatedDifficulty: 'Hard', recommendedTags: ['Sliding Window', 'Monotonic Deque'],
+  }),
+  m('N05', 4, 'BOSS', 'CH05-BOSS // TIGHTEST INTERCEPT', 'Minimum Coverage Intercept Window', 'Locate the shortest packet burst containing every required command authentication token.', {
+    problemId: null, isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Sliding Window', 'Hash Map'],
+  }),
 
-  // N06: AGENT QUICKSORT — Sorting & Intervals
-  m('N06', 0, 'main', 'Rank Extraction', 'Kth Largest Element in Array', 'Isolate Kth highest element below N log N worst bounds.', { problemId: 'wf-kth-largest', xpReward: 150, tags: ['Sorting', 'Heap'], rating: 1380 }),
-  m('N06', 1, 'main', 'Custom Callsign Key', 'Largest Number Assembly', 'Arrange numeric tokens to maximize concatenated magnitude.', { xpReward: 150, tags: ['Comparator'], rating: 1420 }),
-  m('N06', 2, 'main', 'Convoy Merge', 'Merge Intervals', 'Consolidate overlapping sector schedules.', { problemId: 'prob-4', xpReward: 155, tags: ['Intervals'], rating: 1380 }),
-  m('N06', 3, 'side_quest', 'Airbase Allocation', 'Meeting Rooms II', 'Requires Chief Apex-Heap (N13) for concurrent bay allocation.', { requiredSectors: ['N13'], xpReward: 185, tags: ['Intervals', 'Heap'], rating: 1520 }),
-  m('N06', 4, 'side_quest', 'Smaller After Gate', 'Count Smaller Numbers After Self', 'Requires Agent Fracture (N07) inversion count.', { requiredSectors: ['N07'], xpReward: 220, tags: ['D&C'], rating: 1860 }),
-  m('N06', 5, 'boss', 'Linear Gap Surge', 'Maximum Gap', 'Find largest consecutive sorted delta in linear time.', { xpReward: 260, isBossHidden: true, tags: ['Bucket Sort'], rating: 1780 }),
+  // ==================== N06: SENTINEL STACKS & MONOTONIC (CH 06) ====================
+  m('N06', 1, 'MAIN', 'CH06-OP01 // AIRLOCK BRACKETS', 'Blast-Door Nested Validation', 'Guarantee strictly matched LIFO airlock seal sequences before opening bunker chambers.', {
+    problemId: 'prob-2', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Stack'],
+  }),
+  m('N06', 2, 'MAIN', 'CH06-OP02 // POSTFIX ARTILLERY', 'Reverse Polish Strike Calculator', 'Decode incoming postfix ballistic equations cleanly on an execution stack.', {
+    problemId: 'wf-eval-rpn', xpReward: 125, estimatedDifficulty: 'Medium', recommendedTags: ['Stack'],
+  }),
+  m('N06', 3, 'MAIN', 'CH06-OP03 // THERMAL HORIZON', 'Days Until Thermal Spike', 'Maintain a decreasing monotonic index stack to predict nearest warmer reactor surges.', {
+    problemId: 'wf-daily-temps', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Monotonic Stack'],
+  }),
+  m('N06', 4, 'SIDE', 'CH06-RECON A // ORBITAL DEBRIS', 'Asteroid Intercept Collision', 'Resolve opposing projectile impacts along orbital trajectories cleanly via signed LIFO stacks.', {
+    problemId: 'wf-asteroid-collision', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Stack'],
+  }),
+  m('N06', 5, 'BOSS', 'CH06-BOSS // SKYLINE BARRAGE', 'Citadel Largest Barrier Rectangle', 'Sweep monotonic boundary bars in single O(n) pass to shatter the Citadel shield monolith.', {
+    problemId: null, isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Monotonic Stack'],
+  }),
 
-  // N07: AGENT FRACTURE — Recursion & Divide and Conquer
-  m('N07', 0, 'main', 'Orbital Multiplier', 'Pow(x, n)', 'Compute integer powers in logarithmic time.', { problemId: 'wf-pow-xn', xpReward: 150, tags: ['Math', 'D&C'], rating: 1360 }),
-  m('N07', 1, 'main', 'Josephus Survival', 'Last Operative Standing (Josephus Ring)', 'Compute exact 1-indexed ring survivor via O(N) shift recurrence.', { problemId: 'wf-josephus-ring', xpReward: 165, tags: ['Recursion', 'Math'], rating: 1380 }),
-  m('N07', 2, 'side_quest', 'Parenthesis Split', 'Different Ways to Add Parentheses', 'Requires Tactician Chronos (N17) interval caching.', { requiredSectors: ['N17'], xpReward: 190, tags: ['D&C', 'DP'], rating: 1540 }),
-  m('N07', 3, 'boss', 'Skewed Inversion Surge', 'Reverse Pairs', 'Tally cross-half pair inequalities during D&C merge.', { xpReward: 280, isBossHidden: true, tags: ['D&C'], rating: 1940 }),
+  // ==================== N07: COURIER LINKED LISTS (CH 07) ====================
+  m('N07', 1, 'MAIN', 'CH07-OP01 // RELAY REVERSAL', 'Invert Optical Relay Chain', 'Reverse fragile single-hop courier pointers cleanly in O(1) space without dropping links.', {
+    problemId: 'prob-7', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Linked List'],
+  }),
+  m('N07', 2, 'MAIN', 'CH07-OP02 // CONVOY SPLICE', 'Merge Dual Ordered Chains', 'Splice two sorted dispatch chains behind a dummy head without memory churn.', {
+    problemId: 'wf-merge-two-lists', xpReward: 115, estimatedDifficulty: 'Easy', recommendedTags: ['Linked List'],
+  }),
+  m('N07', 3, 'SIDE', 'CH07-RECON A // CYCLE LOOP HUNTER', 'Loopback Sabotage Entry Point', 'Detect cyclic courier loops and compute the exact entry relay using fast/slow math.', {
+    problemId: null, xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Linked List', 'Two Pointers'],
+  }),
+  m('N07', 4, 'GATED', 'CH07-JOINT // K-WAY COURIER MERGE', 'Merge K Sorted Relay Streams', 'Joint Op with Gunner Heaps (N17): fuse K concurrent courier chains in O(N log k) via Min-Heap.', {
+    problemId: 'wf-merge-k-lists', requiredSectors: ['N17'], xpReward: 265, estimatedDifficulty: 'Hard', recommendedTags: ['Linked List', 'Heap'],
+  }),
+  m('N07', 5, 'BOSS', 'CH07-BOSS // K-SQUAD FLIP', 'Reverse Squads in K-Groups', 'Rewire sub-chains of size K atomically while preserving intact trailing courier links.', {
+    problemId: null, isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Linked List'],
+  }),
 
-  // N08: SNIPER HALCYON
-  m('N08', 0, 'main', 'Radar Lock', 'Binary Search', 'Pinpoint target coordinate in sorted radar sweep.', { problemId: 'camp-bs-1', xpReward: 120, tags: ['Binary Search'], rating: 1150 }),
-  m('N08', 1, 'main', 'Shifted Sector Probe', 'Search in Rotated Sorted Array', 'Search cyclically shifted array log-time.', { problemId: 'wf-rotated-bs', xpReward: 155, tags: ['Binary Search'], rating: 1450 }),
-  m('N08', 2, 'main', 'Grid Telemetry Rank', 'Grid Telemetry Rank (Kth in Multiplication Table)', 'Search Kth ordered entry in an M x N table without building it.', { problemId: 'wf-kth-mult-table', xpReward: 195, tags: ['Binary Search', 'Math'], rating: 1840 }),
-  m('N08', 3, 'main', 'Logistics Pace', 'Cargo Capacity Parametric BS', 'Search minimum feasible rate across monotone predicate.', { xpReward: 170, tags: ['Parametric BS'], rating: 1520 }),
-  m('N08', 4, 'side_quest', 'Matrix Heap Probe', 'Kth Smallest in Sorted Matrix', 'Joint Op requiring Chief Apex-Heap (N13).', { requiredSectors: ['N13'], xpReward: 190, tags: ['Heap', 'BS'], rating: 1620 }),
-  m('N08', 5, 'side_quest', 'Rising Water Lock', 'Swim in Rising Water', 'Joint Op requiring Recon Strider (N15) grid traversal.', { requiredSectors: ['N15'], xpReward: 220, tags: ['BS', 'BFS'], rating: 1840 }),
-  m('N08', 6, 'boss', 'Dual Stream Partition', 'Median of Two Sorted Arrays', 'Locate joint median cut in log(min(m, n)) time.', { xpReward: 320, isBossHidden: true, tags: ['Binary Search'], rating: 2050 }),
+  // ==================== N08: MARSHAL SORTING & INTERVALS (CH 08) ====================
+  m('N08', 1, 'MAIN', 'CH08-OP01 // CORRIDOR MERGE', 'Airspace Corridor Consolidation', 'Sort fragmented reconnaissance flight windows and collapse every overlapping corridor cleanly.', {
+    problemId: 'wf-merge-intervals', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Sorting', 'Intervals'],
+  }),
+  m('N08', 2, 'SIDE', 'CH08-RECON A // LARGEST CALLSIGN', 'Custom Comparator Callsign Concat', 'Design a transitive string-pair comparator to maximize concatenated beacon strength.', {
+    problemId: null, xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Sorting', 'Comparators'],
+  }),
+  m('N08', 3, 'GATED', 'CH08-JOINT // ORDER STATISTIC TRIAGE', 'Kth Largest Threat Extraction', 'Joint Op with Gunner Heaps (N17): isolate the Kth strongest incoming missile threat without a full O(n log n) sort.', {
+    problemId: 'wf-kth-largest', requiredSectors: ['N17'], xpReward: 230, estimatedDifficulty: 'Medium', recommendedTags: ['Heap', 'Order Stats'],
+  }),
+  m('N08', 4, 'BOSS', 'CH08-BOSS // NON-OVERLAP PRUNE', 'Minimum Dropped Sortie Windows', 'Select the greedy end-time schedule requiring minimal mission cancellations.', {
+    problemId: null, isBossHidden: true, xpReward: 340, estimatedDifficulty: 'Medium', recommendedTags: ['Intervals', 'Greedy'],
+  }),
 
-  // N09: PHANTOM BITWISE
-  m('N09', 0, 'main', 'Lone Transponder', 'Single Number', 'Locate unpaired transponder ID in O(1) space.', { problemId: 'wf-single-number', xpReward: 115, tags: ['Bitmask'], rating: 950 }),
-  m('N09', 1, 'main', 'Zero-Glitch Mask Lock', 'Zero-Glitch Mask Lock (Range Bitwise AND)', 'Collapse huge integer intervals down to common binary prefixes.', { problemId: 'wf-range-bit-and', xpReward: 155, tags: ['Bit Manipulation'], rating: 1420 }),
-  m('N09', 2, 'main', 'Gray Code Signal', 'Gray Code Cyclic Sequence', 'Generate adjacent-single-bit cyclic sequences via i ^ (i >> 1).', { xpReward: 145, tags: ['Bit Manipulation'], rating: 1360 }),
-  m('N09', 3, 'side_quest', 'Bitwise Max XOR', 'Maximum XOR of Two Numbers', 'Requires Operative Lexicon (N20) binary prefix trie.', { requiredSectors: ['N20'], xpReward: 220, tags: ['Bitwise Trie'], rating: 1760 }),
-  m('N09', 4, 'boss', 'Split Singletons', 'Single Number III', 'Recover both unique signals from paired clutter.', { xpReward: 230, isBossHidden: true, tags: ['Bit Manipulation'], rating: 1560 }),
+  // ==================== N09: TACTICIAN RECURSION & D&C (CH 09) ====================
+  m('N09', 1, 'MAIN', 'CH09-OP01 // RECURRENCE PULSE', 'Relay Cascade Sequence', 'Establish recursive and iterative rolling cadence transitions cleanly before tackling deep D&C splits.', {
+    problemId: 'wf-fibonacci', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Recursion'],
+  }),
+  m('N09', 2, 'MAIN', 'CH09-OP02 // BINARY EXPONENT', 'Sub-Millisecond Power Scaling', 'Halve massive positive or negative exponents cleanly via binary squaring in O(log n).', {
+    problemId: 'wf-pow-xn', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Divide & Conquer', 'Math'],
+  }),
+  m('N09', 3, 'MAIN', 'CH09-OP03 // CRYPTO MOD POW', 'Modular Signal Amplification', 'Keep astronomical power amplifications safely bounded modulo enemy relay constants.', {
+    problemId: 'wf-modular-power', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Exponentiation'],
+  }),
+  m('N09', 4, 'BOSS', 'CH09-BOSS // INVERSION COUNT', 'Cross-Line Disruption Audit', 'Bridge Act I into Act II by splitting noisy radar arrays during Merge Sort to count scrambled pairs.', {
+    problemId: null, isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Divide & Conquer'],
+  }),
 
-  // N10: PATHFINDER MIRAGE
-  m('N10', 0, 'main', 'Power Set Dispatch', 'Subsets', 'Generate all valid deployment subsets.', { xpReward: 140, tags: ['Backtracking'], rating: 1240 }),
-  m('N10', 1, 'main', 'Squad Formations', 'Permutations', 'Enumerate unique operator orderings.', { xpReward: 150, tags: ['Backtracking'], rating: 1320 }),
-  m('N10', 2, 'side_quest', 'Grid Lexicon Gate', 'Word Search II', 'Requires Operative Lexicon (N20) board prefix pruning.', { requiredSectors: ['N20'], xpReward: 240, tags: ['Trie', 'Grid'], rating: 1920 }),
-  m('N10', 3, 'boss', 'Eight-Queen Artillery', 'N-Queens', 'Place non-threatening artillery batteries across N x N.', { xpReward: 280, isBossHidden: true, tags: ['Backtracking'], rating: 1840 }),
+  // ==================== N10: SNIPER BINARY SEARCH I (CH 10) ====================
+  m('N10', 1, 'MAIN', 'CH10-OP01 // HALVING LOCK', 'Sorted Array Target Lock-On', 'Act II IronCore — Narrow sorted targeting vectors from O(n) down to crisp O(log n) probes.', {
+    problemId: 'camp-bs-1', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Binary Search'],
+  }),
+  m('N10', 2, 'MAIN', 'CH10-OP02 // ROTATED PIVOT LOCK', 'Rotated Ring Target Lock', 'Identify which half of a cyclically shifted missile ring stays ordered around mid.', {
+    problemId: 'wf-rotated-bs', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search'],
+  }),
+  m('N10', 3, 'SIDE', 'CH10-RECON A // BOUNDARY SPAN', 'First & Last Lock Range', 'Execute twin lower/upper-bound binary shots to bracket duplicate target entries.', {
+    problemId: null, xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search'],
+  }),
+  m('N10', 4, 'BOSS', 'CH10-BOSS // DUAL ARRAY MEDIAN', 'Twin Radar Median Alignment', 'Partition two independent sorted batteries in O(log(min(m, n))) without merging.', {
+    problemId: null, isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['Binary Search'],
+  }),
 
-  // N11: SENTINEL CANOPY
-  m('N11', 0, 'main', 'Command Altitude', 'Maximum Depth of Binary Tree', 'Measure deepest active command relay chain.', { problemId: 'wf-max-depth-tree', xpReward: 115, tags: ['Tree'], rating: 980 }),
-  m('N11', 1, 'main', 'Command Mirror', 'Invert Binary Tree', 'Mirror every branch relay symmetrically.', { problemId: 'prob-8', xpReward: 120, tags: ['Tree'], rating: 1050 }),
-  m('N11', 2, 'main', 'Binary Relay Ancestor', 'Lowest Common Ancestor', 'Identify shared parent relay for two target units.', { xpReward: 170, tags: ['Tree', 'DFS'], rating: 1520 }),
-  m('N11', 3, 'side_quest', 'Vertical Grid Slices', 'Vertical Order Traversal', 'Requires Agent Quicksort (N06) coordinate sort.', { requiredSectors: ['N06'], xpReward: 210, tags: ['Tree'], rating: 1760 }),
-  m('N11', 4, 'boss', 'Core Path Apex', 'Binary Tree Maximum Path Sum', 'Maximize cross-relay signal chain across any subtree.', { xpReward: 300, isBossHidden: true, tags: ['Tree'], rating: 1960 }),
+  // ==================== N11: BALLISTIC BINARY SEARCH II (CH 11) ====================
+  m('N11', 1, 'MAIN', 'CH11-OP01 // IMPLICIT GRID', 'Kth Smallest Coordinate Grid', 'Search answer ranges over m * n multiplication grids via monotonic row counting in O(m log(m*n)).', {
+    problemId: 'wf-kth-mult-table', xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Parametric Search'],
+  }),
+  m('N11', 2, 'SIDE', 'CH11-RECON A // RATE THROTTLE', 'Battery Discharge Pace Lock', 'Binary search minimum sustained rate guaranteeing full grid recharge inside H hours.', {
+    problemId: null, xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search on Answer'],
+  }),
+  m('N11', 3, 'BOSS', 'CH11-BOSS // MINIMAX SPLIT', 'Minimize Peak Sector Load', 'Binary search the tightest ceiling capacity over K contiguous brigade assignments.', {
+    problemId: null, isBossHidden: true, xpReward: 400, estimatedDifficulty: 'Hard', recommendedTags: ['Parametric Search'],
+  }),
 
-  // N12: WARDEN OBSIDIAN
-  m('N12', 0, 'main', 'Invariant Check', 'Validate Binary Search Tree', 'Verify global ordering across every subtree.', { xpReward: 150, tags: ['BST'], rating: 1380 }),
-  m('N12', 1, 'main', 'Ordered Kth Unit', 'Kth Smallest Element in a BST', 'Extract ordered Kth element lazily.', { xpReward: 155, tags: ['BST'], rating: 1420 }),
-  m('N12', 2, 'side_quest', 'Range Sum Tree Gate', 'Count of Range Sum', 'Requires Commander Fenwick (N29).', { requiredSectors: ['N29'], xpReward: 240, tags: ['BIT'], rating: 2040 }),
-  m('N12', 3, 'boss', 'Swapped Relays', 'Recover Binary Search Tree', 'Restore two misplaced BST relays cleanly.', { xpReward: 270, isBossHidden: true, tags: ['BST'], rating: 1760 }),
+  // ==================== N12: CIPHER BITWISE OPS I (CH 12) ====================
+  m('N12', 1, 'MAIN', 'CH12-OP01 // XOR CANCELLATION', 'Isolated Rogue Transponder', 'Cancel all paired friendly transponders instantaneously via commutative bitwise XOR.', {
+    problemId: 'wf-single-number', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Bit Manipulation'],
+  }),
+  m('N12', 2, 'SIDE', 'CH12-RECON A // REGISTER POPCOUNT', 'Active Hardware Flags Audit', 'Deploy Kernighan bit-clearing loops to tally active silicon flags in O(set_bits).', {
+    problemId: null, xpReward: 120, estimatedDifficulty: 'Easy', recommendedTags: ['Bit Manipulation'],
+  }),
+  m('N12', 3, 'BOSS', 'CH12-BOSS // DUAL ROGUE BEACONS', 'Split Twin Unpaired Signals', 'Separate two distinct unpaired beacons in O(1) space using lowest-set-bit partitioning.', {
+    problemId: null, isBossHidden: true, xpReward: 340, estimatedDifficulty: 'Medium', recommendedTags: ['Bitwise XOR'],
+  }),
 
-  // N13: CHIEF APEX-HEAP
-  m('N13', 0, 'main', 'Frequency Priority', 'Top K Frequent Elements', 'Extract K most recurring unit callsigns.', { xpReward: 145, tags: ['Heap'], rating: 1360 }),
-  m('N13', 1, 'main', 'Convoy Priority K', 'Merge k Sorted Lists', 'Orchestrate K sorted streams continuously.', { problemId: 'wf-merge-k-lists', xpReward: 200, tags: ['Heap'], rating: 1880 }),
-  m('N13', 2, 'side_quest', 'Skyline Pulse', 'The Skyline Problem', 'Joint Op requiring Operative Horizon (N24) sweep.', { requiredSectors: ['N24'], xpReward: 260, tags: ['Sweep', 'Heap'], rating: 2050 }),
-  m('N13', 3, 'boss', 'Dual Heap Median', 'Find Median from Data Stream', 'Balance live median across continuous arrivals.', { xpReward: 300, isBossHidden: true, tags: ['Two Heaps'], rating: 1920 }),
+  // ==================== N13: ENIGMA BITMASKS & RANGES II (CH 13) ====================
+  m('N13', 1, 'MAIN', 'CH13-OP01 // COMMON PREFIX', 'Bitwise AND Range Collapse', 'Collapse 2-billion-wide contiguous intervals to their shared binary prefix in <= 32 shifts.', {
+    problemId: 'wf-range-bit-and', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Bitmasks', 'Prefix Bits'],
+  }),
+  m('N13', 2, 'MAIN', 'CH13-OP02 // ELIMINATION RING', 'Binary Survivor Protocol', 'Track cyclic group elimination indexes in O(n) / O(log n) using modular rotation symmetry.', {
+    problemId: 'wf-josephus-ring', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Bitmasks', 'Recurrence'],
+  }),
+  m('N13', 3, 'BOSS', 'CH13-BOSS // MASK SUBSETS', 'Encrypted Mask Permutation Core', 'Decode power-set subset telemetry directly via integer mask enumeration and parity filters.', {
+    problemId: null, isBossHidden: true, xpReward: 350, estimatedDifficulty: 'Medium', recommendedTags: ['Bitmasks'],
+  }),
 
-  // N14: STRIKER BLITZ
-  m('N14', 0, 'main', 'Perimeter Reach', 'Jump Game', 'Determine reachability to extraction terminal.', { problemId: 'wf-jump-game', xpReward: 145, tags: ['Greedy'], rating: 1380 }),
-  m('N14', 1, 'main', 'Circuit Refuel', 'Perimeter Fuel Circuit (Circular Depot Tour)', 'Locate viable clockwise circuit departure outpost.', { problemId: 'wf-gas-station', xpReward: 165, tags: ['Greedy'], rating: 1480 }),
-  m('N14', 2, 'side_quest', 'Camera Watchtower', 'Binary Tree Cameras', 'Requires Sentinel Canopy (N11) & Operative Wraith (N23).', { requiredSectors: ['N11', 'N23'], xpReward: 240, tags: ['Tree', 'Greedy'], rating: 1960 }),
-  m('N14', 3, 'boss', 'Refuel Priority Drops', 'Minimum Number of Refueling Stops', 'Select optimal stops across scarce fuel checkpoints.', { xpReward: 290, isBossHidden: true, tags: ['Greedy', 'Heap'], rating: 1920 }),
+  // ==================== N14: RAIDER BACKTRACKING (CH 14) ====================
+  m('N14', 1, 'MAIN', 'CH14-OP01 // DECISION TREE', 'Tactical Squad Subsets', 'Generate conflict-free squad deployments with clean choose-explore-unchoose recursion.', {
+    problemId: null, xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking'],
+  }),
+  m('N14', 2, 'MAIN', 'CH14-OP02 // COMBINATION YIELD', 'Target Munitions Combinations', 'Explore reusable supply yields while strictly pruning branches above target budget.', {
+    problemId: null, xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking'],
+  }),
+  m('N14', 3, 'SIDE', 'CH14-RECON A // GRID INFILTRATION', 'Encrypted Matrix Word Sweep', 'Trace adjacent bunker tiles while tagging visited path states cleanly on unwind.', {
+    problemId: null, xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking', 'Grid DFS'],
+  }),
+  m('N14', 4, 'BOSS', 'CH14-BOSS // N-TURRET MATRIX', 'Non-Intersecting Laser Turrets', 'Place N defense turrets across an N x N fortress deck with bit/diagonal O(1) conflict pruning.', {
+    problemId: null, isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Backtracking', 'Pruning'],
+  }),
 
-  // N15: RECON STRIDER
-  m('N15', 0, 'main', 'Island Mapping', 'Number of Islands', 'Count isolated landmass clusters across radar.', { xpReward: 145, tags: ['Graph'], rating: 1340 }),
-  m('N15', 1, 'main', 'Multi-Source Decay', 'Rotting Grid Wave', 'Simulate synchronized wave propagation step-by-step.', { xpReward: 160, tags: ['BFS'], rating: 1460 }),
-  m('N15', 2, 'side_quest', 'Dynamic Archipelago', 'Number of Islands II', 'Requires Operative Nexus (N21) dynamic connectivity.', { requiredSectors: ['N21'], xpReward: 230, tags: ['DSU'], rating: 1860 }),
-  m('N15', 3, 'boss', 'Zero-One Corridor', 'Minimum Cost to Make One Valid Path', 'Route arrow grid edges via minimal direction overrides.', { xpReward: 290, isBossHidden: true, tags: ['0-1 BFS'], rating: 1940 }),
+  // ==================== N15: RECON BINARY TREES (CH 15) ====================
+  m('N15', 1, 'MAIN', 'CH15-OP01 // ORDERED TREE SWEEP', 'Command Tree Inorder Sweep', 'Sweep left-root-right command links across Obsidian relay nodes.', {
+    problemId: 'prob-8', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Binary Tree', 'DFS'],
+  }),
+  m('N15', 2, 'MAIN', 'CH15-OP02 // VERTICAL DEPTH', 'Command Tower Max Depth', 'Measure deepest active relay branch using clean bottom-up postorder heights.', {
+    problemId: 'wf-max-depth-tree', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Binary Tree', 'DFS'],
+  }),
+  m('N15', 3, 'SIDE', 'CH15-RECON A // HORIZON DIAMETER', 'Cross-Tree Signal Diameter', 'Compute longest path between any two bunker relays without double-counting subtrees.', {
+    problemId: null, xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Tree'],
+  }),
+  m('N15', 4, 'BOSS', 'CH15-BOSS // COMMAND ANCESTOR', 'Lowest Common Command Relay', 'Isolate the deepest common ancestor mediating two sabotaged squad beacons.', {
+    problemId: null, isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Tree', 'LCA'],
+  }),
 
-  // N16: NAVIGATOR DIJKSTRA
-  m('N16', 0, 'main', 'Order DAG Lock', 'Course Schedule II', 'Emit valid topological launch order or empty if cyclic.', { xpReward: 165, tags: ['Graph', 'Topo'], rating: 1480 }),
-  m('N16', 1, 'main', 'Latency Sweep', 'Network Delay Time', 'Measure worst-case packet delivery across weighted links.', { xpReward: 175, tags: ['Shortest Path'], rating: 1560 }),
-  m('N16', 2, 'side_quest', 'Optimal Path Census', 'Number of Ways to Arrive at Destination', 'Requires Tactician Chronos (N17) shortest-path counting.', { requiredSectors: ['N17'], xpReward: 210, tags: ['Dijkstra', 'DP'], rating: 1780 }),
-  m('N16', 3, 'boss', 'Hop-Capped Route', 'Cheapest Flights Within K Stops', 'Find minimum cost corridor under strict hop limits.', { xpReward: 280, isBossHidden: true, tags: ['Shortest Path'], rating: 1840 }),
+  // ==================== N16: ARBITER SEARCH TREES (CH 16) ====================
+  m('N16', 1, 'MAIN', 'CH16-OP01 // BOUND ENFORCER', 'Verify Strict Vault BST Bounds', 'Enforce strict (min, max) recursive bounds down every ordered vault branch.', {
+    problemId: null, xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['BST'],
+  }),
+  m('N16', 2, 'SIDE', 'CH16-RECON A // ORDERED EXTRACTION', 'Kth Smallest Vault Key', 'Halt an iterative inorder vault scan the exact moment the Kth key surfaces.', {
+    problemId: null, xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['BST', 'Stack'],
+  }),
+  m('N16', 3, 'BOSS', 'CH16-BOSS // CORRUPTED REGISTRY', 'Recover Swapped BST Vault Nodes', 'Restore two sabotaged vault entries swapped out of inorder placement in O(h) space.', {
+    problemId: null, isBossHidden: true, xpReward: 370, estimatedDifficulty: 'Medium', recommendedTags: ['BST'],
+  }),
 
-  // N17: TACTICIAN CHRONOS
-  m('N17', 0, 'main', 'Exact Supply Dispatch', 'Coin Change (Minimum Coins)', 'Supply exact target payload with fewest canisters.', { problemId: 'wf-coin-change', xpReward: 155, tags: ['DP'], rating: 1480 }),
-  m('N17', 1, 'main', 'Warhead Budget', '0/1 Knapsack', 'Maximize destructive yield within strict cargo cap.', { problemId: 'prob-5', xpReward: 185, tags: ['DP'], rating: 1650 }),
-  m('N17', 2, 'side_quest', 'Tree Steal Gate', 'House Robber III', 'Requires Sentinel Canopy (N11) tree state pairing.', { requiredSectors: ['N11'], xpReward: 210, tags: ['Tree', 'DP'], rating: 1720 }),
-  m('N17', 3, 'boss', 'Escalating Streak', 'Longest Increasing Subsequence', 'Extract longest strictly escalating threat sequence.', { xpReward: 260, isBossHidden: true, tags: ['DP', 'Binary Search'], rating: 1680 }),
+  // ==================== N17: GUNNER HEAPS & TOP-K (CH 17) ====================
+  m('N17', 1, 'MAIN', 'CH17-OP01 // FREQUENCY TRIAGE', 'Top-K Rogue Threat Signals', 'Maintain a bounded priority queue isolating the K deadliest telemetry bursts.', {
+    problemId: null, xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Heap', 'Top-K'],
+  }),
+  m('N17', 2, 'SIDE', 'CH17-RECON A // STREAM MEDIAN RADAR', 'Balanced Two-Heap Stream Median', 'Keep Max-Heap lower half and Min-Heap upper half balanced within 1 node under continuous fire.', {
+    problemId: null, xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Two Heaps'],
+  }),
+  m('N17', 3, 'BOSS', 'CH17-BOSS // TASK COOLER DISPATCH', 'Cool-Down Orbital Dispatch', 'Coordinate Gunner priority queues cleanly alongside cooldown slots to finish all missions fast.', {
+    problemId: null, isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['Heap', 'Greedy'],
+  }),
 
-  // N18: STRATEGIST GRIDLOCK
-  m('N18', 0, 'main', 'Grid Sector Traversal', 'Unique Paths', 'Count distinct rightward/downward trajectories.', { problemId: 'wf-unique-paths', xpReward: 140, tags: ['DP', 'Grid'], rating: 1320 }),
-  m('N18', 1, 'main', 'Stream Alignment', 'Edit Distance', 'Compute minimal mutations aligning two intercepted logs.', { xpReward: 190, tags: ['String', 'DP'], rating: 1740 }),
-  m('N18', 2, 'side_quest', 'Balloon Burst Gate', 'Burst Balloons', 'Requires Operative Wraith (N23) interval ordering.', { requiredSectors: ['N23'], xpReward: 250, tags: ['Interval DP'], rating: 2040 }),
-  m('N18', 3, 'boss', 'Dual Courier Sweep', 'Cherry Pickup II', 'Coordinate two coupled robotic scouts simultaneously.', { xpReward: 300, isBossHidden: true, tags: ['3D DP'], rating: 2020 }),
+  // ==================== N18: QUARTERMASTER GREEDY (CH 18) ====================
+  m('N18', 1, 'MAIN', 'CH18-OP01 // BRIDGE REACH', 'Damaged Bridge Jump Reachability', 'Track furthest reachable terrain horizon across ruined crossings in single-pass O(n).', {
+    problemId: 'wf-jump-game', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Greedy'],
+  }),
+  m('N18', 2, 'MAIN', 'CH18-OP02 // CIRCULAR CONVOY', 'Circular Fuel Depot Circuit', 'Pick the sole viable fuel starting point around a ring blockade using net balance resets.', {
+    problemId: 'wf-gas-station', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Greedy'],
+  }),
+  m('N18', 3, 'SIDE', 'CH18-RECON A // RATION PRIORITY', 'Two-Pass Ration Allocation', 'Satisfy bidirectional slope constraints when issuing scarce rations across adjacent platoons.', {
+    problemId: null, xpReward: 165, estimatedDifficulty: 'Hard', recommendedTags: ['Greedy'],
+  }),
+  m('N18', 4, 'BOSS', 'CH18-BOSS // REFUELING STOPS', 'Min Stops Deep Desert Convoy', 'Combine Quartermaster reach with Gunner Max-Heap regret selection to survive deep desert runs.', {
+    problemId: null, isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Greedy', 'Heap'],
+  }),
 
-  // N19: ARCHITECT CITADEL (STOP POINT 1)
-  m('N19', 0, 'main', 'Cache Outpost', 'LRU Cache Engine', 'Build O(1) least-recently-used tactical memory store.', { problemId: 'prob-3', xpReward: 190, tags: ['Design', 'Linked List'], rating: 1580 }),
-  m('N19', 1, 'main', 'Randomized Ledger', 'Insert Delete GetRandom O(1)', 'Support constant-time insertions, removals, and uniform picks.', { xpReward: 170, tags: ['Design', 'HashMap'], rating: 1520 }),
-  m('N19', 2, 'side_quest', 'Autocomplete Gate', 'Search Autocomplete Engine', 'Requires Operative Lexicon (N20) ranker integration.', { requiredSectors: ['N20'], xpReward: 260, tags: ['Trie', 'Heap'], rating: 2060 }),
-  m('N19', 3, 'boss', 'LFU Vault Architecture', 'LFU Cache', 'Evict least-frequently-used lines with O(1) tie-breaking.', { xpReward: 320, isBossHidden: true, tags: ['System Design'], rating: 2080 }),
+  // ==================== N19: CARTOGRAPHER GRAPHS I (CH 19) ====================
+  m('N19', 1, 'MAIN', 'CH19-OP01 // BUNKER CLUSTERS', 'Subterranean Bastion Islands', 'Flood-fill subterranean terrain matrices to tally isolated enemy defensive pockets.', {
+    problemId: null, xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Graphs', 'DFS/BFS'],
+  }),
+  m('N19', 2, 'SIDE', 'CH19-RECON A // SPORE PROPAGATION', 'Multi-Source Signal Contamination', 'Launch simultaneous BFS frontiers tracking exact minutes before contamination reaches all cells.', {
+    problemId: null, xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Multi-Source BFS'],
+  }),
+  m('N19', 3, 'BOSS', 'CH19-BOSS // DUAL FACTION CHECK', 'Bipartite Perimeter Color Check', 'Prove opposing radar cells divide cleanly without same-faction conflicts via BFS 2-coloring.', {
+    problemId: null, isBossHidden: true, xpReward: 350, estimatedDifficulty: 'Medium', recommendedTags: ['Graphs', 'Bipartite'],
+  }),
 
-  // TIER 3: SPEC OPS (N20–N25)
-  m('N20', 0, 'main', 'Prefix Lexicon', 'Implement Prefix Trie', 'Construct fast insertion and prefix lookup nodes.', { xpReward: 165, tags: ['Trie'], rating: 1500 }),
-  m('N20', 1, 'main', 'XOR Max Pair', 'Maximum XOR of Two Numbers', 'Maximize bitwise pair distance across binary prefix tree.', { xpReward: 210, tags: ['Bitwise Trie'], rating: 1760 }),
-  m('N20', 2, 'boss', 'Offline XOR Threshold', 'Maximum XOR With Upper-Bounded Element', 'Answer offline queries honoring ceiling thresholds.', { xpReward: 320, isBossHidden: true, tags: ['Trie', 'Sorting'], rating: 2100 }),
+  // ==================== N20: PATHFINDER GRAPHS II (CH 20) ====================
+  m('N20', 1, 'MAIN', 'CH20-OP01 // BUILD TOPOLOGY', 'Ordnance Assembly Dependency Sort', 'Resolve directed dependency DAGs and detect deadlock cycles via Kahn in-degree queues.', {
+    problemId: null, xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Topological Sort'],
+  }),
+  m('N20', 2, 'SIDE', 'CH20-RECON A // SHORTEST RELAY', 'Weighted Signal Delay Time', 'Relax non-negative weighted edges via Min-Heap Dijkstra until every outpost receives pings.', {
+    problemId: null, xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Dijkstra'],
+  }),
+  m('N20', 3, 'GATED', 'CH20-JOINT // MIN EFFORT RIDGE', 'Minimum Elevation Effort Crossing', 'Joint Op with Ballistic (N11): cross mountain grids minimizing peak height step via Dijkstra or Parametric BFS.', {
+    problemId: null, requiredSectors: ['N11'], xpReward: 250, estimatedDifficulty: 'Medium', recommendedTags: ['Dijkstra', 'Parametric Search'],
+  }),
+  m('N20', 4, 'BOSS', 'CH20-BOSS // SMUGGLER K-STOPS', 'Cheapest Flight Within K Stops', 'Enforce hop-bounded Bellman-Ford / layered BFS relaxation across treacherous blockade routes.', {
+    problemId: null, isBossHidden: true, xpReward: 380, estimatedDifficulty: 'Medium', recommendedTags: ['Shortest Paths'],
+  }),
 
-  m('N21', 0, 'main', 'Redundant Bridge', 'Redundant Connection', 'Locate edge introducing cycle into spanning network.', { xpReward: 165, tags: ['DSU'], rating: 1480 }),
-  m('N21', 1, 'main', 'Minimum Backbone', 'Min Cost to Connect All Points', 'Span all stations at minimum geometric distance.', { xpReward: 190, tags: ['MST'], rating: 1680 }),
-  m('N21', 2, 'boss', 'Edge-Limited Queries', 'Edge Length Limited Paths', 'Verify connectivity offline for bounded channel capacities.', { xpReward: 310, isBossHidden: true, tags: ['DSU', 'Offline'], rating: 2080 }),
+  // ==================== N21: STRATEGIST 1D DP & LIS (CH 21) ====================
+  m('N21', 1, 'MAIN', 'CH21-OP01 // RIDGE OUTPOSTS', 'Silent Outpost Raiding (Non-Adjacent DP)', 'Maximize extracted Obsidian cores along connected depots without triggering adjacent alarm links.', {
+    problemId: 'wf-house-robber', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP'],
+  }),
+  m('N21', 2, 'SIDE', 'CH21-RECON A // DECODED TRANSCRIPTS', 'Ways to Decode Telemetry', 'Count valid message splits handling 1-digit and 2-digit cipher codes cleanly.', {
+    problemId: null, xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP'],
+  }),
+  m('N21', 3, 'GATED', 'CH21-JOINT // MONOTONIC ASCENT', 'Longest Increasing Signal Ascent', 'Joint Op with Ballistic (N11): upgrade quadratic LIS DP to O(n log n) tail binary search.', {
+    problemId: null, requiredSectors: ['N11'], xpReward: 250, estimatedDifficulty: 'Medium', recommendedTags: ['DP', 'Binary Search'],
+  }),
+  m('N21', 4, 'BOSS', 'CH21-BOSS // DICTIONARY BREAK', 'Segmented Command Word Break', 'Check whether scrambled signal payloads split cleanly into valid dictionary tokens.', {
+    problemId: null, isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP'],
+  }),
 
-  m('N22', 0, 'main', 'Happy Border', 'Longest Happy Prefix', 'Extract longest proper prefix matching a suffix.', { xpReward: 185, tags: ['KMP', 'Hashing'], rating: 1720 }),
-  m('N22', 1, 'main', 'Palindromic Pad', 'Shortest Palindrome', 'Prepend minimal prefix using KMP mirror trick.', { xpReward: 220, tags: ['KMP'], rating: 1920 }),
-  m('N22', 2, 'boss', 'Longest Duplicate Probe', 'Longest Duplicate Substring', 'Combine rolling hashes with monotonic length search.', { xpReward: 320, isBossHidden: true, tags: ['Rolling Hash'], rating: 2120 }),
+  // ==================== N22: LOGISTICIAN KNAPSACK DP II (CH 22) ====================
+  m('N22', 1, 'MAIN', 'CH22-OP01 // EXACT MUNITIONS', 'Minimum Tactical Payload Coins', 'Assemble exact detonation payloads using minimal ordnance charges via unbounded knapsack DP.', {
+    problemId: 'wf-coin-change', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Knapsack DP'],
+  }),
+  m('N22', 2, 'SIDE', 'CH22-RECON A // EQUAL SPLITS', '0/1 Cargo Balance Partition', 'Sweep capacity budgets in reverse to check equal two-pod weight splits without element reuse.', {
+    problemId: null, xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['0/1 Knapsack'],
+  }),
+  m('N22', 3, 'BOSS', 'CH22-BOSS // ORDER-FREE PAYLOADS', 'Exact Combination Ordnance Count', 'Count unique weapon-loadout combinations cleanly without double-counting permutations.', {
+    problemId: null, isBossHidden: true, xpReward: 370, estimatedDifficulty: 'Medium', recommendedTags: ['Unbounded Knapsack'],
+  }),
 
-  m('N23', 0, 'main', 'Timber Cut Plan', 'Minimum Cost to Cut a Stick', 'Order interval cuts to minimize cumulative expenditure.', { xpReward: 210, tags: ['Interval DP'], rating: 1880 }),
-  m('N23', 1, 'main', 'All-Roots Distance', 'Sum of Distances in Tree', 'Reroot subtree totals cleanly across entire tree.', { xpReward: 250, tags: ['Tree DP'], rating: 2050 }),
-  m('N23', 2, 'boss', 'Full Tour Bitmask', 'Shortest Path Visiting All Nodes', 'Cover every station cleanly using compressed visited masks.', { xpReward: 330, isBossHidden: true, tags: ['Bitmask DP'], rating: 2120 }),
+  // ==================== N23: SIEGE 2D GRID & STRING DP (CH 23) ====================
+  m('N23', 1, 'MAIN', 'CH23-OP01 // CRATER GRID', 'Unique Citadel Approach Paths', 'Act III Endgame — Count unobstructed drone trajectories across an m x n fortress sector.', {
+    problemId: 'wf-unique-paths', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['2D Grid DP'],
+  }),
+  m('N23', 2, 'SIDE', 'CH23-RECON A // DUAL TRANSCRIPT ALIGN', 'Longest Common Cipher Subsequence', 'Align two partially jammed enemy transcripts using classic 2D prefix transitions.', {
+    problemId: null, xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['2D String DP'],
+  }),
+  m('N23', 3, 'GATED', 'CH23-JOINT // LEVENSTEIN PATCH', 'Minimum Cipher Edit Distance', 'Convert corrupted firmware keys via Insert/Delete/Replace matrix transitions.', {
+    problemId: null, requiredSectors: ['N18'], xpReward: 260, estimatedDifficulty: 'Hard', recommendedTags: ['Edit Distance'],
+  }),
+  m('N23', 4, 'BOSS', 'CH23-BOSS // TWIN DRONE HARVEST', 'Dual-Drone Grid Max Extraction', 'Coordinate twin drones sweeping down the citadel simultaneously without colliding harvests.', {
+    problemId: null, isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['3D/Grid DP'],
+  }),
 
-  m('N24', 0, 'main', 'Convoy Pooling', 'Car Pooling / Interval Capacity', 'Validate passenger load never spikes over fleet cap.', { xpReward: 165, tags: ['Sweep Line'], rating: 1480 }),
-  m('N24', 1, 'main', 'Bayesian Skyline', 'The Skyline Problem', 'Emit horizon height step contours across silhouettes.', { xpReward: 260, tags: ['Sweep Line'], rating: 2050 }),
-  m('N24', 2, 'boss', 'Bays Scheduler III', 'Meeting Rooms III', 'Track earliest vacant bay & total usage counters.', { xpReward: 320, isBossHidden: true, tags: ['Sweep Line', 'Heap'], rating: 2100 }),
+  // ==================== N24: OVERLORD TREE & MASK DP (CH 24) ====================
+  m('N24', 1, 'MAIN', 'CH24-OP01 // INTERVAL SHATTER', 'Optimal Mine Cluster Detonation', 'Optimize subarray demolition order by tracking the LAST remaining node in Interval DP.', {
+    problemId: null, xpReward: 185, estimatedDifficulty: 'Hard', recommendedTags: ['Interval DP'],
+  }),
+  m('N24', 2, 'GATED', 'CH24-JOINT // SUBTREE INFILTRATION', 'Command Tree Non-Adjacent Raid', 'Joint Op with Recon Trees (N15): bubble [take, skip] state pairs bottom-up through binary relays.', {
+    problemId: null, requiredSectors: ['N15'], xpReward: 260, estimatedDifficulty: 'Medium', recommendedTags: ['Tree DP'],
+  }),
+  m('N24', 3, 'BOSS', 'CH24-BOSS // SQUADRON MASK TOUR', 'Bitmask Full-Relay Cover Tour', 'Synthesize Enigma Masks (N13) + Cartographer Graphs (N19) to visit all Citadel servers minimally.', {
+    problemId: null, requiredSectors: ['N13', 'N19'], isBossHidden: true, xpReward: 440, estimatedDifficulty: 'Hard', recommendedTags: ['Bitmask DP', 'BFS'],
+  }),
 
-  // N25: SPEC OPS CUTOFF (Terminal Spec Ops Node)
-  m('N25', 0, 'main', 'Closest Half-Sum', 'Closest Subsequence Sum', 'Split N <= 40 targets across balanced subset halves.', { xpReward: 240, tags: ['Meet in Middle'], rating: 2040 }),
-  m('N25', 1, 'main', 'Weighted Radar Pick', 'Random Pick with Weight', 'Select indices proportionally via prefix weights.', { xpReward: 165, tags: ['Randomized'], rating: 1480 }),
-  m('N25', 2, 'boss', 'Split Sum Equilizer', 'Partition Two Arrays for Min Sum Diff', 'Pair fixed-size half-sums via sorted lower-bound lookup.', { xpReward: 340, isBossHidden: true, tags: ['Meet in Middle'], rating: 2220 }),
+  // ==================== N25: ARCHITECT CACHE & DESIGN (CH 25) ====================
+  m('N25', 1, 'MAIN', 'CH25-OP01 // BUNKER CACHE CORE', 'O(1) LRU Citadel Memory Cache', 'Combine Hash Maps and Doubly Linked sentinels for deterministic O(1) eviction under heavy fire.', {
+    problemId: null, xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['System Design', 'Hash+DLL'],
+  }),
+  m('N25', 2, 'SIDE', 'CH25-RECON A // RANDOMIZED STORE', 'O(1) Insert/Delete/GetRandom Set', 'Unite swap-with-last vectors and index maps for uniform O(1) randomized target picking.', {
+    problemId: null, xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Design'],
+  }),
+  m('N25', 3, 'BOSS', 'CH25-BOSS // LFU FREQUENCY VAULT', 'O(1) Least-Frequently-Used Vault', 'Upgrade eviction discipline to track dual frequency buckets + recency ordering strictly in O(1).', {
+    problemId: null, isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['System Design'],
+  }),
 
-  // TIER 4: STRATEGIC WARFARE (N26–N36)
-  m('N26', 0, 'main', 'Sieve Census', 'Count Primes (Sieve of Eratosthenes)', 'Count primes below N at scale.', { problemId: 'wf-count-primes', xpReward: 190, tags: ['Sieve'], rating: 1520 }),
-  m('N26', 1, 'main', 'Quantum Key Exchange', 'Quantum Key Exchange (Fast Modular Power)', 'Evaluate modular exponentiations in O(log E) without overflow.', { problemId: 'wf-modular-power', xpReward: 185, tags: ['Number Theory', 'Mod Exp'], rating: 1460 }),
-  m('N26', 2, 'main', 'SPF Divisor Engine', 'Smallest Prime Factor Divisor Tally', 'Batch factorize up to 10^6 using SPF table.', { xpReward: 220, tags: ['Number Theory'], rating: 1850 }),
-  m('N26', 3, 'main', 'Power Tower Mod', 'Fermat Tower Exponentiation', 'Evaluate a^(b^c) modulo prime cleanly.', { xpReward: 240, tags: ['Mod Exp'], rating: 1960 }),
-  m('N26', 4, 'boss', 'Totient Congruence Range', 'Same GCD Range Counter', 'Count congruent shift pairs using Euler Totient.', { xpReward: 340, isBossHidden: true, tags: ['Totient'], rating: 2250 }),
+  // ==================== N26: CRYPTOGRAPHER TRIES (CH 26) ====================
+  m('N26', 1, 'MAIN', 'CH26-OP01 // CALLSIGN PREFIX', 'Implement Stealth Callsign Trie', 'Build fast character-tree dictionaries supporting exact word insertion and shared-prefix queries.', {
+    problemId: null, xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Trie'],
+  }),
+  m('N26', 2, 'GATED', 'CH26-JOINT // BITWISE XOR PAIR', 'Max-XOR Stealth Frequency Pair', 'Joint Op with Enigma Bits (N13): walk a 31-bit MSB Trie greedily preferring opposite bits.', {
+    problemId: null, requiredSectors: ['N13'], xpReward: 270, estimatedDifficulty: 'Medium', recommendedTags: ['Bitwise Trie'],
+  }),
+  m('N26', 3, 'BOSS', 'CH26-BOSS // TRIE MATRIX SWEEP', 'Pruned Dictionary Grid Hunter', 'Joint Op with Raider (N14): sweep encrypted grid letters while dynamically pruning solved Trie leaves.', {
+    problemId: null, requiredSectors: ['N14'], isBossHidden: true, xpReward: 430, estimatedDifficulty: 'Hard', recommendedTags: ['Trie', 'Backtracking'],
+  }),
 
-  m('N27', 0, 'main', 'Catalan Brackets', 'Valid Bracket Sequences Modular Count', 'Count valid structures using modular factorials.', { xpReward: 220, tags: ['Combinatorics'], rating: 1920 }),
-  m('N27', 1, 'main', 'Derangement Relay', 'Secret Santa / Derangements', 'Count permutations with zero fixed points modulo P.', { xpReward: 230, tags: ['PIE'], rating: 1960 }),
-  m('N27', 2, 'boss', 'Matrix Walk K', 'Exact K-Length Graph Walks', 'Raise adjacency matrix cleanly to power K.', { xpReward: 350, isBossHidden: true, tags: ['Matrix Exp'], rating: 2280 }),
+  // ==================== N27: WARDEN UNION-FIND & MST (CH 27) ====================
+  m('N27', 1, 'MAIN', 'CH27-OP01 // REDUNDANT LINK', 'Sever Cyclic Perimeter Link', 'Detect the exact sabotaged corridor closing an undirected loop via Path Compression.', {
+    problemId: null, xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Union-Find'],
+  }),
+  m('N27', 2, 'SIDE', 'CH27-RECON A // OPERATIVE MERGE', 'Consolidate Field Comms Accounts', 'Group overlapping operative callsigns cleanly into sorted disjoint equivalence clusters.', {
+    problemId: null, xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Union-Find'],
+  }),
+  m('N27', 3, 'BOSS', 'CH27-BOSS // CITADEL FIBER MST', 'Minimum Cost Relay Spanning Grid', 'Sort Manhattan edge distances and fuse disconnected towers cleanly via Kruskal MST.', {
+    problemId: null, isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Medium', recommendedTags: ['MST', 'Union-Find'],
+  }),
 
-  m('N28', 0, 'main', 'Static RMQ Table', 'Static Range Minimum Queries', 'Serve range minima in O(1) per query.', { xpReward: 200, tags: ['Sparse Table'], rating: 1750 }),
-  m('N28', 1, 'main', 'Subarray GCD Count', 'Count Subarrays per GCD Value', 'Combine Sparse Table GCD queries with binary jumps.', { xpReward: 260, tags: ['Sparse Table'], rating: 2150 }),
-  m('N28', 2, 'boss', 'XOR Pair Mo Sweep', 'Subarrays Matching Target XOR', 'Answer offline range XOR queries in sqrt time.', { xpReward: 350, isBossHidden: true, tags: ['Mo Algorithm'], rating: 2260 }),
+  // ==================== N28: INTERCEPTOR STRING MATCH (CH 28) ====================
+  m('N28', 1, 'MAIN', 'CH28-OP01 // KMP HEADER LPS', 'Deterministic Prefix Border Search', 'Construct KMP LPS tables to slice intercepted streams without ever backtracking.', {
+    problemId: null, xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['KMP', 'Strings'],
+  }),
+  m('N28', 2, 'GATED', 'CH28-JOINT // DUPLICATE INTERCEPT', 'Longest Repeated Cipher Burst', 'Joint Op with Sniper (N10): combine length binary search with double Rolling Hash checks.', {
+    problemId: null, requiredSectors: ['N10'], xpReward: 280, estimatedDifficulty: 'Hard', recommendedTags: ['Rolling Hash', 'Binary Search'],
+  }),
+  m('N28', 3, 'BOSS', 'CH28-BOSS // PALINDROME PREFIX', 'Shortest Mirrored Frame Repair', 'Compute KMP prefix borders on `s + "#" + reverse(s)` to repair fractured frame headers linearly.', {
+    problemId: null, isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['KMP'],
+  }),
 
-  m('N29', 0, 'main', 'Dynamic BIT Sum', 'Dynamic Range Sum Queries', 'Support point edits and interval sum reads.', { xpReward: 190, tags: ['Fenwick Tree'], rating: 1680 }),
-  m('N29', 1, 'main', 'Forest 2D Grid', 'Dynamic 2D Region Sums', 'Toggle cells and query rectangular totals in 2D BIT.', { xpReward: 240, tags: ['2D BIT'], rating: 1980 }),
-  m('N29', 2, 'boss', 'Distinct Range Offline', 'Distinct Values Queries', 'Resolve offline interval uniqueness via BIT.', { xpReward: 340, isBossHidden: true, tags: ['Fenwick', 'Offline'], rating: 2180 }),
+  // ==================== N29: RADAR SWEEP & SPEC OPS (CH 29 FINALE) ====================
+  m('N29', 1, 'MAIN', 'CH29-OP01 // SORTIE SWEEP LINE', 'Peak Active Airspace Concurrency', 'Track simultaneous +1/-1 flight events to size command radar coverage exactly.', {
+    problemId: null, xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Sweep Line'],
+  }),
+  m('N29', 2, 'SIDE', 'CH29-RECON A // HALF-SPLIT SUM', 'Meet-in-the-Middle Target Balance', 'Split N=40 cargo weights into twin 2^20 halves and reconcile closest sums via binary search.', {
+    problemId: null, xpReward: 195, estimatedDifficulty: 'Hard', recommendedTags: ['Meet in the Middle'],
+  }),
+  m('N29', 3, 'BOSS', 'CH29-FINALE // IRONHORIZON CORE', 'Operation IronHorizon: Obsidian Shutdown', 'Command Finale — Synthesize Sweep Line events, active heaps, and full interview readiness to take down Obsidian Eclipse.', {
+    problemId: null, isBossHidden: true, xpReward: 500, estimatedDifficulty: 'Hard', recommendedTags: ['Sweep Line', 'Heap', 'Spec-Ops'],
+  }),
 
-  m('N30', 0, 'main', 'Hotel Capacity Walk', 'First Position Exceeding Threshold', 'Binary walk directly inside Segment Tree nodes.', { xpReward: 230, tags: ['Segment Tree'], rating: 1940 }),
-  m('N30', 1, 'main', 'Max Subarray Updates', 'Point Update Max Segment Merge', 'Maintain prefix/suffix/best/total monoids per segment.', { xpReward: 260, tags: ['Segment Tree'], rating: 2120 }),
-  m('N30', 2, 'boss', 'Dual Lazy Tags', 'Range Add & Assign Sums', 'Compose affine lazy tags accurately across intervals.', { xpReward: 360, isBossHidden: true, tags: ['Lazy SegTree'], rating: 2350 }),
-
-  m('N31', 0, 'main', 'Binary Lift Ancestor', 'Kth Ancestor of a Tree Node', 'Jump powers of two up ancestor tables.', { xpReward: 220, tags: ['Binary Lifting'], rating: 1860 }),
-  m('N31', 1, 'main', 'Euler Subtree Sum', 'Subtree Value Queries', 'Flatten subtrees via entry/exit Euler indices.', { xpReward: 240, tags: ['Euler Tour'], rating: 1980 }),
-  m('N31', 2, 'boss', 'Distinct Subtree Colors', 'Small-to-Large Color Count', 'Merge subtree sets cleanly in O(N log N).', { xpReward: 360, isBossHidden: true, tags: ['DSU on Tree'], rating: 2320 }),
-
-  m('N32', 0, 'main', 'Tree Centroid Split', 'Finding & Balancing Tree Centroid', 'Locate center keeping every component <= N/2.', { xpReward: 230, tags: ['Centroid'], rating: 1950 }),
-  m('N32', 1, 'main', 'HLD Path Maxima', 'Heavy-Light Path Maximum Queries', 'Query and update dynamic path maxima along heavy chains.', { xpReward: 280, tags: ['HLD'], rating: 2280 }),
-  m('N32', 2, 'boss', 'Exact Length Paths II', 'Centroid K-Length Path Count', 'Count paths in bounded length band recursively.', { xpReward: 380, isBossHidden: true, tags: ['Centroid'], rating: 2450 }),
-
-  m('N33', 0, 'main', 'Condensation Kingdom', 'Strongly Connected Kingdoms', 'Group mutually reachable nodes via Tarjan / Kosaraju.', { xpReward: 220, tags: ['SCC'], rating: 1900 }),
-  m('N33', 1, 'main', 'Giant Preference 2-SAT', 'Boolean 2-SAT Resolution', 'Construct valid assignment from implication SCCs.', { xpReward: 260, tags: ['2-SAT'], rating: 2180 }),
-  m('N33', 2, 'main', 'Eulerian Recon Trail', 'Reconstruct Dispatch Itinerary', 'Thread every edge once via Hierholzer post-order Euler trail.', { xpReward: 250, tags: ['Eulerian Path'], rating: 2140 }),
-  m('N33', 3, 'boss', 'Functional Rho Jumps', 'Functional Graph Queries', 'Handle cycle + tail out-degree-1 functional transitions.', { xpReward: 360, isBossHidden: true, tags: ['Functional Graph'], rating: 2380 }),
-
-  m('N34', 0, 'main', 'Digit Boundary Counter', 'Count Special Integers / Digit DP', 'Count constraint-satisfying numbers in `[1..N]`.', { xpReward: 240, tags: ['Digit DP'], rating: 2040 }),
-  m('N34', 1, 'main', 'Submask Compatible', 'Sum Over Subsets Pairing', 'Aggregate subset compatibility via SOS bit DP.', { xpReward: 270, tags: ['SOS DP'], rating: 2240 }),
-  m('N34', 2, 'boss', 'Li Chao Line Duel', 'Monster Game Convex Hull Trick', 'Minimize cost envelopes with dynamic Li Chao queries.', { xpReward: 380, isBossHidden: true, tags: ['CHT', 'Li Chao'], rating: 2420 }),
-
-  m('N35', 0, 'main', 'Mirror Radius Array', 'Manacher Linear Palindrome', 'Compute longest palindromic span cleanly in O(N).', { xpReward: 250, tags: ['Manacher'], rating: 2100 }),
-  m('N35', 1, 'main', 'Multi-Pattern Sweep', 'Aho-Corasick Pattern Counting', 'Count occurrences of K dictionary patterns simultaneously.', { xpReward: 280, tags: ['Aho-Corasick'], rating: 2280 }),
-  m('N35', 2, 'boss', 'Suffix Kth Order', 'Lexicographical Kth Substring (SA + LCP)', 'Index ordered distinct substrings cleanly.', { xpReward: 380, isBossHidden: true, tags: ['Suffix Array'], rating: 2460 }),
-
-  // N36: STRATEGIC MASTER CUTOFF
-  m('N36', 0, 'main', 'Staircase & Misère Nim', 'Nim, Staircase & Misère Game Algebra', 'Determine impartial game winner via odd-stair & Grundy mex XOR.', { xpReward: 220, tags: ['Game Theory'], rating: 1920 }),
-  m('N36', 1, 'main', 'Lattice Area Sweep', 'Polygon Lattice & Pick’s Theorem', 'Count boundary + interior integer lattice points via Shoelace & Pick.', { xpReward: 250, tags: ['Geometry'], rating: 2120 }),
-  m('N36', 2, 'boss', 'Monotone Convex Shield', 'Andrew Convex Hull Perimeter', 'Construct outer convex hull with 64-bit integer cross products.', { xpReward: 360, isBossHidden: true, tags: ['Convex Hull'], rating: 2320 }),
-
-  // TIER 5: APEX COMMAND (N37–N43)
-  m('N37', 0, 'main', '64-Bit Rho Factoring', 'Miller-Rabin + Pollard Rho Factorization', 'Factor 18-digit composites cleanly.', { xpReward: 320, tags: ['Pollard Rho'], rating: 2450 }),
-  m('N37', 1, 'main', 'XOR Linear Basis', 'Gaussian Elimination F2 Basis', 'Maximize subset XOR and check span membership.', { xpReward: 310, tags: ['Linear Algebra'], rating: 2380 }),
-  m('N37', 2, 'boss', 'FFT Polynomial Product', 'Fast Convolution Multiplier', 'Convolve coefficient arrays in O(N log N).', { xpReward: 420, isBossHidden: true, tags: ['FFT / NTT'], rating: 2600 }),
-
-  m('N38', 0, 'main', 'Download Speed Dinic', 'Dinic Maximum Flow', 'Push blocking flows across layered networks.', { xpReward: 290, tags: ['Max Flow'], rating: 2250 }),
-  m('N38', 1, 'main', 'Bipartite Hopcroft', 'School Pairing Maximum Matching', 'Compute maximum bipartite matchings cleanly.', { xpReward: 300, tags: ['Matching'], rating: 2320 }),
-  m('N38', 2, 'boss', 'MCMF Parcel Routing', 'Minimum Cost Max Flow Dispatch', 'Route required flow volume at lowest cumulative tariff.', { xpReward: 430, isBossHidden: true, tags: ['MCMF'], rating: 2650 }),
-
-  m('N39', 0, 'main', 'Chrono Subarray Kth', 'Persistent Segment Tree Kth', 'Query historical Kth order statistics across subarray slices.', { xpReward: 340, tags: ['Persistent'], rating: 2480 }),
-  m('N39', 1, 'main', 'Implicit Sequence Split', 'Implicit Treap Cut-Paste-Reverse', 'Splice and reverse arbitrary interval segments in log time.', { xpReward: 350, tags: ['Treap'], rating: 2520 }),
-  m('N39', 2, 'boss', 'Beats Chmin Clamping', 'Segment Tree Beats Range Clamp', 'Clamp subarray maxima dynamically with potential tracking.', { xpReward: 460, isBossHidden: true, tags: ['SegTree Beats'], rating: 2780 }),
-
-  m('N40', 0, 'main', 'Partition Monotone Split', 'Subarray Squares D&C DP', 'Optimize quadratic partition costs via split monotonicity.', { xpReward: 330, tags: ['D&C DP'], rating: 2440 }),
-  m('N40', 1, 'main', 'Convex Penalty Binary', 'Aliens / WQS Trick Optimization', 'Eliminate transaction count cap via Lagrangian penalty slope.', { xpReward: 360, tags: ['Aliens Trick'], rating: 2620 }),
-  m('N40', 2, 'boss', 'Piecewise Slope Heaps', 'Slope Trick Monotonic Flatten', 'Maintain piecewise-linear minimum cost curves cleanly.', { xpReward: 450, isBossHidden: true, tags: ['Slope Trick'], rating: 2720 }),
-
-  m('N41', 0, 'main', 'SAM Distinct Census', 'Suffix Automaton Distinct Substrings', 'Compute distinct substring totals linearly.', { xpReward: 320, tags: ['SAM'], rating: 2420 }),
-  m('N41', 1, 'main', 'Lyndon Cyclic Shift', 'Duval / Booth Minimal Rotation', 'Find lexicographically minimal rotation in O(N).', { xpReward: 300, tags: ['Lyndon'], rating: 2340 }),
-  m('N41', 2, 'boss', 'Eertree Frequency Sweep', 'Palindromic Tree Substring Occurrences', 'Count palindrome frequencies via fail-link tree.', { xpReward: 440, isBossHidden: true, tags: ['Eertree'], rating: 2680 }),
-
-  m('N42', 0, 'main', 'Randomized Enclosing', 'Welzl Minimum Enclosing Circle', 'Find minimum covering disk in expected linear time.', { xpReward: 340, tags: ['Geometry'], rating: 2500 }),
-  m('N42', 1, 'main', 'Convex Minkowski Merge', 'Minkowski Sum Convex Polygons', 'Merge two convex hulls into feasible sum boundary.', { xpReward: 360, tags: ['Minkowski'], rating: 2620 }),
-  m('N42', 2, 'boss', 'Online Dynamic Hull', 'Dynamic Convex Hull Queries', 'Support incremental polygon point insertions.', { xpReward: 470, isBossHidden: true, tags: ['Dynamic Hull'], rating: 2820 }),
-
-  // N43: MARSHAL OMEGA — FINAL CITADEL
-  m('N43', 0, 'main', 'Time SegTree Connectivity', 'Dynamic Connectivity (SegTree over Time + Rollback DSU)', 'Answer offline edge-add/remove connectivity queries.', { xpReward: 400, tags: ['Rollback DSU'], rating: 2720 }),
-  m('N43', 1, 'main', 'Batch Parallel Bisect', 'Parallel Binary Search (Global Stations)', 'Solve Q independent threshold queries concurrently.', { xpReward: 420, tags: ['Parallel BS'], rating: 2780 }),
-  m('N43', 2, 'boss', 'Omega Citadel Endboss', 'Dynamic Bipartite Rollback & CDQ Fusion', 'Ultimate Citadel defense synthesis.', { xpReward: 600, isBossHidden: true, tags: ['Grandmaster'], rating: 3050 }),
+  // ==================== V01 - V04: OPTIONAL BLACK-VAULT ARCHIVE ====================
+  m('V01', 1, 'MAIN', 'VAULT-01A // PRIME SIEVE SWEEP', 'Sieve of Eratosthenes Grid Counter', 'Optional Black-Vault — Mark composite multiples from i*i upward to count every prime < n fast.', {
+    problemId: 'wf-count-primes', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Sieve', 'Number Theory'],
+  }),
+  m('V01', 2, 'BOSS', 'VAULT-01B // MATRIX EXPONENTIATION', 'K-Step Linear Recurrence Matrix', 'Optional Black-Vault — Raise transition matrices to the Nth power modulo 10^9+7.', {
+    problemId: null, isBossHidden: true, xpReward: 380, estimatedDifficulty: 'Hard', recommendedTags: ['Matrix Exp'],
+  }),
+  m('V02', 1, 'MAIN', 'VAULT-02A // FENWICK BIT TREE', 'Dynamic Prefix Lowbit Counter', 'Optional Black-Vault — Support O(log n) point updates and prefix sums via `i & -i`.', {
+    problemId: null, xpReward: 165, estimatedDifficulty: 'Hard', recommendedTags: ['Fenwick BIT'],
+  }),
+  m('V02', 2, 'BOSS', 'VAULT-02B // LAZY SEGMENT RANGE', 'Dual-Tag Lazy Segment Surge', 'Optional Black-Vault — Propagate range add and range assign lazy tags without stalling.', {
+    problemId: null, isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['Segment Tree'],
+  }),
+  m('V03', 1, 'MAIN', 'VAULT-03A // TARJAN CONDENSATION', 'Directed SCC Condensation DAG', 'Optional Black-Vault — Collapse mutual cyclic strong components into topologically sorted super-nodes.', {
+    problemId: null, xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Tarjan SCC'],
+  }),
+  m('V03', 2, 'BOSS', 'VAULT-03B // DINIC MIN-CUT FLOW', 'Conduit Residual Min-Cut Bottleneck', 'Optional Black-Vault — Saturate level-graph blocking flows across weighted edge bottlenecks.', {
+    problemId: null, isBossHidden: true, xpReward: 440, estimatedDifficulty: 'Hard', recommendedTags: ['Max-Flow'],
+  }),
+  m('V04', 1, 'MAIN', 'VAULT-04A // TIME SEGMENT TREE', 'Offline Deletion Rollback Timeline', 'Optional Black-Vault Apex — Replay dynamic connectivity over time intervals via Undo DSU.', {
+    problemId: null, xpReward: 210, estimatedDifficulty: 'Hard', recommendedTags: ['Rollback DSU'],
+  }),
+  m('V04', 2, 'BOSS', 'VAULT-04B // SUFFIX AUTOMATON CORE', 'Oracle Suffix Automaton Singularity', 'Optional Black-Vault Apex — Index all O(n^2) substrings into O(n) automaton states.', {
+    problemId: null, isBossHidden: true, xpReward: 500, estimatedDifficulty: 'Hard', recommendedTags: ['Suffix Automaton'],
+  }),
 ];
