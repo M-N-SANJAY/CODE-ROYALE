@@ -120,7 +120,11 @@ const MainApp: React.FC = () => {
 
         {isAuthenticated && currentTab === 'warfare' && (
           <div key="tab-warfare" className="cr-page-enter">
-            <WarfareCampaign onSelectProblem={(prob, sectorId) => handleSelectProblem(prob, 'warfare', sectorId || null)} />
+            <WarfareCampaign
+              initialSectorId={activeCampaignSectorId}
+              onActiveSectorChange={(id) => setActiveCampaignSectorId(id)}
+              onSelectProblem={(prob, sectorId) => handleSelectProblem(prob, 'warfare', sectorId || null)}
+            />
           </div>
         )}
 
