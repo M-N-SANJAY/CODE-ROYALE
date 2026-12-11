@@ -101,7 +101,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                   border: '1px solid rgba(245, 158, 11, 0.4)',
                 }}
               >
-                DECLASSIFIED BRIEFING // {cf.dossierCode}
+                DECLASSIFIED BRIEFING : {cf.dossierCode}
               </span>
               <span
                 style={{
@@ -164,7 +164,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                 ? 'AGENT RECRUITED'
                 : pendingMission
                   ? 'PRE-OP BRIEFING'
-                  : 'EYES ONLY // TOP SECRET'}
+                  : 'EYES ONLY : TOP SECRET'}
             </span>
             <button
               type="button"

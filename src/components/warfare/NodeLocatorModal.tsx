@@ -43,9 +43,9 @@ function getSectorGroupKey(s: CampaignSector): string {
 
 const GROUP_LABELS: Record<string, { title: string; badge: string; accent: string }> = {
   '0_PROLOGUE': { title: 'PROLOGUE & LIVE-FIRE RANGE', badge: 'BOOT / ARS', accent: '#38bdf8' },
-  '1_ACT1': { title: 'ACT I // THE BORDER BREACH (N01–N09)', badge: 'FOUNDATIONS', accent: '#60a5fa' },
-  '2_ACT2': { title: 'ACT II // IRONCORE ASSAULT (N10–N22)', badge: 'SDE CORE', accent: '#34d399' },
-  '3_ACT3': { title: 'ACT III // ECLIPSE ENDGAME (N23–N29)', badge: 'BLACK-OPS', accent: '#f43f5e' },
+  '1_ACT1': { title: 'ACT I : THE BORDER BREACH (N01–N09)', badge: 'FOUNDATIONS', accent: '#60a5fa' },
+  '2_ACT2': { title: 'ACT II : IRONCORE ASSAULT (N10–N22)', badge: 'SDE CORE', accent: '#34d399' },
+  '3_ACT3': { title: 'ACT III : CITADEL ZERO (N23–N29)', badge: 'BLACK-OPS', accent: '#f43f5e' },
   '4_VAULT': { title: 'OPTIONAL BLACK-VAULT ARCHIVE (V01–V04)', badge: 'COMPETITIVE', accent: '#94a3b8' },
 };
 
@@ -229,7 +229,7 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Compass size={16} color="#38bdf8" />
               <span style={{ fontSize: '12px', fontWeight: 900, letterSpacing: '0.09em', color: '#38bdf8' }}>
-                TACTICAL NODE LOCATOR // OPERATION IRONHORIZON
+                TACTICAL NODE LOCATOR : OPERATION IRONHORIZON
               </span>
               <span className="cr-pill" style={{ background: 'rgba(148,163,184,0.14)', color: 'var(--text-muted)' }}>
                 {flatOrdered.length} / {sectors.length} VISIBLE

@@ -145,7 +145,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '10.5px', fontWeight: 900, letterSpacing: '0.08em', color: meta.color, marginBottom: '4px' }}>
               <span className="cr-live-dot" />
               <Radio size={13} />
-              <span>COMMS // {dispatch.callsign} — {dispatch.headline}</span>
+              <span>COMMS : {dispatch.callsign} — {dispatch.headline}</span>
             </div>
             <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
               {dispatch.body}

@@ -86,7 +86,7 @@ const ACCEPTED_DISPATCHES: MilitaryDispatch[] = [
 
 const BOSS_ACCEPTED_DISPATCHES: MilitaryDispatch[] = [
   {
-    callsign: 'HIGH COMMAND // ALPHA',
+    callsign: 'HIGH COMMAND : ALPHA',
     headline: 'BOSS NEUTRALIZED — AGENT RECRUITED TO SQUAD',
     body: 'Sector Commander has fallen! All supply routes forward are unlocked and joint-operation credentials are now live.',
   },

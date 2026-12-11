@@ -541,13 +541,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     const tierMeta = getBattleTier(mission.problemRating);
     const isJoint = mission.requiredSectors.length > 0;
 
-    const roleMeta = isBoss
-      ? { label: 'FINAL BOSS', color: '#fb7185', bg: 'rgba(244, 63, 94, 0.14)', border: 'rgba(244, 63, 94, 0.35)' }
-      : isJoint
-      ? { label: 'JOINT OP', color: '#fbbf24', bg: 'rgba(245, 158, 11, 0.14)', border: 'rgba(245, 158, 11, 0.35)' }
-      : mission.missionType === 'side_quest'
-      ? { label: 'SIDE RECON', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)', border: 'rgba(192, 132, 252, 0.35)' }
-      : { label: 'PRIMARY OP', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)', border: 'rgba(56, 189, 248, 0.35)' };
+    const isSideRecon = !isBoss && !isJoint && mission.missionType === 'side_quest';
 
     const rowClass = `cr-ops-row ${
       isSolved
@@ -563,78 +557,138 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       <div
         key={mission.id}
         className={rowClass}
-        style={{ opacity: hiddenLocked ? 0.76 : 1 }}
+        style={{ opacity: hiddenLocked ? 0.78 : 1 }}
       >
-        {/* Left: Sequence Index + Core Problem Brief */}
+        {/* Left: Tactical Marker (No numeric bulletin on Final Boss) + Core Mission Brief */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flex: 1, minWidth: 0 }}>
-          <div
-            className="cr-tabular"
-            style={{
-              width: '34px',
-              height: '34px',
-              borderRadius: '9px',
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '12px',
-              fontWeight: 900,
-              background: isSolved
-                ? 'rgba(16, 185, 129, 0.16)'
-                : isBoss
-                ? 'rgba(244, 63, 94, 0.15)'
-                : hiddenLocked || mission.missionLocked
-                ? 'rgba(148, 163, 184, 0.12)'
-                : 'rgba(56, 189, 248, 0.14)',
-              border: `1px solid ${
-                isSolved
-                  ? 'rgba(16, 185, 129, 0.4)'
-                  : isBoss
-                  ? 'rgba(244, 63, 94, 0.35)'
-                  : hiddenLocked || mission.missionLocked
-                  ? 'rgba(148, 163, 184, 0.28)'
-                  : 'rgba(56, 189, 248, 0.34)'
-              }`,
-              color: isSolved
-                ? '#10b981'
-                : isBoss
-                ? '#fb7185'
-                : hiddenLocked || mission.missionLocked
-                ? '#94a3b8'
-                : '#38bdf8',
-            }}
-          >
-            {isSolved ? (
-              <CheckCircle2 size={16} />
-            ) : hiddenLocked ? (
-              <EyeOff size={15} />
-            ) : mission.missionLocked ? (
-              <Lock size={14} />
-            ) : isBoss ? (
-              <Skull size={15} />
-            ) : (
-              String(displayIndex).padStart(2, '0')
-            )}
-          </div>
+          {isBoss ? (
+            <div
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '11px',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: isSolved
+                  ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(5, 150, 105, 0.14))'
+                  : 'linear-gradient(135deg, rgba(244, 63, 94, 0.26), rgba(159, 18, 57, 0.18))',
+                border: `1.5px solid ${isSolved ? 'rgba(16, 185, 129, 0.55)' : 'rgba(244, 63, 94, 0.55)'}`,
+                color: isSolved ? '#10b981' : '#fb7185',
+                boxShadow: isSolved ? 'none' : '0 0 14px rgba(244, 63, 94, 0.22)',
+              }}
+            >
+              {isSolved ? <CheckCircle2 size={18} /> : hiddenLocked ? <EyeOff size={17} /> : <Skull size={18} />}
+            </div>
+          ) : (
+            <div
+              className="cr-tabular"
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '11.5px',
+                fontWeight: 900,
+                background: isSolved
+                  ? 'rgba(16, 185, 129, 0.16)'
+                  : isJoint
+                  ? 'rgba(245, 158, 11, 0.15)'
+                  : isSideRecon
+                  ? 'rgba(192, 132, 252, 0.14)'
+                  : mission.missionLocked
+                  ? 'rgba(148, 163, 184, 0.12)'
+                  : 'rgba(56, 189, 248, 0.13)',
+                border: `1px solid ${
+                  isSolved
+                    ? 'rgba(16, 185, 129, 0.4)'
+                    : isJoint
+                    ? 'rgba(245, 158, 11, 0.38)'
+                    : isSideRecon
+                    ? 'rgba(192, 132, 252, 0.35)'
+                    : mission.missionLocked
+                    ? 'rgba(148, 163, 184, 0.26)'
+                    : 'rgba(56, 189, 248, 0.32)'
+                }`,
+                color: isSolved
+                  ? '#10b981'
+                  : isJoint
+                  ? '#fbbf24'
+                  : isSideRecon
+                  ? '#c084fc'
+                  : mission.missionLocked
+                  ? '#94a3b8'
+                  : '#38bdf8',
+              }}
+            >
+              {isSolved ? (
+                <CheckCircle2 size={15} />
+              ) : mission.missionLocked ? (
+                <Lock size={13} />
+              ) : isJoint ? (
+                <Link2 size={14} />
+              ) : isSideRecon ? (
+                <Compass size={14} />
+              ) : (
+                String(displayIndex).padStart(2, '0')
+              )}
+            </div>
+          )}
 
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {/* Top Tag Strip */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-              <span
-                className="cr-pill"
-                style={{
-                  background: roleMeta.bg,
-                  color: roleMeta.color,
-                  border: `1px solid ${roleMeta.border}`,
-                  fontSize: '9.5px',
-                  padding: '1px 7px',
-                }}
-              >
-                {roleMeta.label}
-              </span>
-              <span className="cr-tabular" style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--text-muted)' }}>
-                {mission.codename}
-              </span>
+            {/* Clean Tactical Meta Strip (No cluttered bulletins on Final Boss) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+              {isBoss ? (
+                <span
+                  className="cr-pill"
+                  style={{
+                    background: 'rgba(244, 63, 94, 0.18)',
+                    color: '#fb7185',
+                    border: '1px solid rgba(244, 63, 94, 0.45)',
+                    fontSize: '9.5px',
+                    padding: '1px 8px',
+                    letterSpacing: '0.09em',
+                  }}
+                >
+                  FINAL BOSS
+                </span>
+              ) : isJoint ? (
+                <span
+                  className="cr-pill"
+                  style={{
+                    background: 'rgba(245, 158, 11, 0.14)',
+                    color: '#fbbf24',
+                    border: '1px solid rgba(245, 158, 11, 0.35)',
+                    fontSize: '9.5px',
+                    padding: '1px 7px',
+                  }}
+                >
+                  JOINT OP
+                </span>
+              ) : isSideRecon ? (
+                <span
+                  className="cr-pill"
+                  style={{
+                    background: 'rgba(192, 132, 252, 0.14)',
+                    color: '#c084fc',
+                    border: '1px solid rgba(192, 132, 252, 0.35)',
+                    fontSize: '9.5px',
+                    padding: '1px 7px',
+                  }}
+                >
+                  RECON
+                </span>
+              ) : null}
+
+              {!isBoss && (
+                <span className="cr-tabular" style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
+                  {mission.codename}
+                </span>
+              )}
               {bossAdminOverride && (
                 <span className="cr-pill" style={{ background: 'rgba(244, 63, 94, 0.16)', color: '#fda4af', border: '1px solid rgba(244, 63, 94, 0.4)' }}>
                   ADMIN OVERRIDE
@@ -1025,10 +1079,10 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '0.1em', color: '#fbbf24' }}>
-                ENCRYPTED COMMS // TASK FORCE IRONHORIZON — SITREP
+                ENCRYPTED COMMS : TASK FORCE IRONHORIZON
               </span>
               <span className="cr-pill" style={{ background: 'rgba(244, 63, 94, 0.16)', color: '#fb7185', border: '1px solid rgba(244, 63, 94, 0.38)' }}>
-                HOSTILE: VIKTOR KANE // OBSIDIAN ECLIPSE
+                HOSTILE: VIKTOR KANE · OBSIDIAN ECLIPSE
               </span>
             </div>
             <span className="cr-tabular" style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
@@ -1040,24 +1094,21 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
             {[
               {
-                act: 'ACT I // BORDER BREACH',
-                time: '00:19 – 03:30 HRS',
+                act: 'ACT I : BORDER BREACH',
                 color: '#60a5fa',
                 summary: "Shatter Kane's prime-locked border wall, sweep raw bunker feeds, and crack the outer IronCore firewall.",
                 ids: ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'N09'],
               },
               {
-                act: 'ACT II // OPERATION IRONCORE',
-                time: '04:00 – 09:15 HRS',
+                act: 'ACT II : OPERATION IRONCORE',
                 color: '#34d399',
                 summary: 'Infiltrate the subterranean missile complex: snipe rotated rings, raid the command vault, and survive flooded extraction tunnels.',
                 ids: ['N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N17', 'N18', 'N19', 'N20', 'N21', 'N22'],
               },
               {
-                act: 'ACT III // CITADEL ZERO',
-                time: '10:15 – 13:45 HRS',
+                act: 'ACT III : CITADEL ZERO',
                 color: '#f43f5e',
-                summary: "Storm the mountaintop Obsidian Citadel, shatter the mass Prime Shield Array, and pull Eclipse's kill switch before zero hour.",
+                summary: "Storm the mountaintop Obsidian Citadel, shatter the mass Prime Shield Array, and pull Eclipse's kill switch before launch.",
                 ids: ['N23', 'N24', 'N25', 'N26', 'N27', 'N28', 'N29'],
               },
             ].map((stage) => {
@@ -1083,9 +1134,6 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       {cleared}/{stage.ids.length}
                     </span>
                   </div>
-                  <div style={{ fontSize: '10px', fontWeight: 700, color: '#fbbf24', letterSpacing: '0.04em' }}>
-                    {stage.time}
-                  </div>
                   <div style={{ fontSize: '11.5px', lineHeight: 1.45, color: 'var(--text-secondary)' }}>
                     {stage.summary}
                   </div>
@@ -1096,10 +1144,10 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
 
           {/* Live Opening Intercept */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', paddingTop: '6px', borderTop: '1px solid rgba(148, 163, 184, 0.16)' }}>
-            {renderDialogueLine('[FORWARD COMMAND // EASTERN DEFENSE GRID, 00:04 HRS]', 'ribbon-0')}
-            {renderDialogueLine('CPT. VANCE: "Ex-SIGINT architect Viktor Kane just turned Obsidian Eclipse against our own defense grid. Three sectors dark, missiles live at 14:00."', 'ribbon-1')}
-            {renderDialogueLine('SGT. KNOX: "Every division ahead runs a different lock. Drop by Hangar Delta\'s Live-Fire Range between ops—cold instincts save lives when Kane improvises."', 'ribbon-2')}
-            {renderDialogueLine('VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... you brought Ghost-7. Twenty-nine fortified checkpoints stand between your squad and Citadel Zero. Come try me."', 'ribbon-3')}
+            {renderDialogueLine('[FORWARD COMMAND : EASTERN DEFENSE GRID]', 'ribbon-0')}
+            {renderDialogueLine('CPT. VANCE: "Ex-SIGINT architect Viktor Kane just turned Obsidian Eclipse against our own defense grid. Three frontline sectors are dark and the launch countdown is live."', 'ribbon-1')}
+            {renderDialogueLine('SGT. KNOX: "Every sector ahead runs a different lock. Drop by Hangar Delta\'s Live-Fire Range between ops—cold instincts save lives when Kane improvises."', 'ribbon-2')}
+            {renderDialogueLine('VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... you brought Ghost-7. Twenty-nine fortified sectors stand between your squad and Citadel Zero. Come try me."', 'ribbon-3')}
           </div>
         </div>
       )}
@@ -1365,7 +1413,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '5px' }}>
                   <span className="cr-tabular" style={{ fontSize: '11.5px', fontWeight: 900, padding: '3px 9px', borderRadius: '6px', background: `${selectedSector.themeColor}22`, color: selectedSector.themeColor }}>
-                    {selectedSector.code} // {selectedSector.agentRank.toUpperCase()}
+                    {selectedSector.code} · {selectedSector.agentRank.toUpperCase()}
                   </span>
                   <span
                     className="cr-pill"
@@ -1647,10 +1695,6 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
             if (selectedSector.isStandalone) {
               return (
                 <div className="cr-ops-ledger">
-                  <div className="cr-ops-section-bar" style={{ color: '#fbbf24' }}>
-                    <span>LIVE-FIRE COMBAT DRILLS ({primary.filter((m) => m.status === 'solved').length}/{primary.length} CLEARED)</span>
-                    <span>COLD TELEMETRY // ALL TIERS</span>
-                  </div>
                   {primary.map((m) => renderMissionRow(m, ++seq, 'joint'))}
                 </div>
               );
@@ -1658,35 +1702,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
 
             return (
               <div className="cr-ops-ledger">
-                {primary.length > 0 && (
-                  <>
-                    <div className="cr-ops-section-bar" style={{ color: '#38bdf8' }}>
-                      <span>PRIMARY OPERATIONS — CORE CLEARANCE ({primary.filter((m) => m.status === 'solved').length}/{primary.length})</span>
-                      <span>REQUIRED TO CONQUER [{selectedSector.code}]</span>
-                    </div>
-                    {primary.map((m) => renderMissionRow(m, ++seq, 'primary'))}
-                  </>
-                )}
-
-                {jointSide.length > 0 && (
-                  <>
-                    <div className="cr-ops-section-bar" style={{ color: '#fbbf24' }}>
-                      <span>JOINT & SIDE RECON — BONUS INTERVIEW DRILLS ({jointSide.filter((m) => m.status === 'solved').length}/{jointSide.length})</span>
-                      <span>CROSS-DIVISION SYNERGY & PRACTICE</span>
-                    </div>
-                    {jointSide.map((m) => renderMissionRow(m, ++seq, 'joint'))}
-                  </>
-                )}
-
-                {boss.length > 0 && (
-                  <>
-                    <div className="cr-ops-section-bar" style={{ color: '#fb7185' }}>
-                      <span>FINAL CITADEL BOSS — DIVISION CAPSTONE ({boss.filter((m) => m.status === 'solved').length}/{boss.length})</span>
-                      <span>UNLOCKS NEXT FRONTIER</span>
-                    </div>
-                    {boss.map((m) => renderMissionRow(m, ++seq, 'boss'))}
-                  </>
-                )}
+                {primary.map((m) => renderMissionRow(m, ++seq, 'primary'))}
+                {jointSide.map((m) => renderMissionRow(m, ++seq, 'joint'))}
+                {boss.map((m) => renderMissionRow(m, 0, 'boss'))}
               </div>
             );
           })()}
@@ -1706,7 +1724,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontSize: '12px', fontWeight: 900, letterSpacing: '0.07em' }}>
-                <Unlock size={14} /> ADMIN STUDIO // BIND OR ATTACH MISSION TO [{selectedSector.code}]
+                <Unlock size={14} /> ADMIN STUDIO : BIND OR ATTACH MISSION TO [{selectedSector.code}]
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
                 <div>

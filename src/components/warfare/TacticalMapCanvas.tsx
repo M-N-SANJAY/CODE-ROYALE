@@ -778,17 +778,17 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
 
               <rect x={265} y={50} width={1015} height={875} rx={18} fill="rgba(96, 165, 250, 0.035)" stroke="rgba(96, 165, 250, 0.16)" />
               <text x={292} y={78} fill="#60a5fa" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                ACT I // THE BORDER BREACH (FOUNDATIONS N01–N09)
+                ACT I : THE BORDER BREACH (FOUNDATIONS N01–N09)
               </text>
 
               <rect x={1295} y={50} width={1035} height={875} rx={18} fill="rgba(52, 211, 153, 0.035)" stroke="rgba(52, 211, 153, 0.16)" />
               <text x={1322} y={78} fill="#34d399" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                ACT II // IRONCORE ASSAULT (INTERVIEW CORE N10–N22)
+                ACT II : IRONCORE ASSAULT (INTERVIEW CORE N10–N22)
               </text>
 
               <rect x={2345} y={50} width={605} height={875} rx={18} fill="rgba(244, 63, 94, 0.04)" stroke="rgba(244, 63, 94, 0.2)" />
               <text x={2372} y={78} fill="#fb7185" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                ACT III // ECLIPSE ENDGAME (N23–N29)
+                ACT III : CITADEL ZERO (N23–N29)
               </text>
 
               {includeVaultOnMap && (
