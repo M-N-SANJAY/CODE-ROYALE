@@ -54,31 +54,37 @@ export const SkeletonTableRows: React.FC<{ rows?: number; cols?: number }> = ({
 );
 
 export const AppShellSkeleton: React.FC = () => (
-  <div style={{ minHeight: '100vh', background: 'var(--bg-app)' }} aria-busy="true" aria-label="Loading workspace">
+  <div role="status" style={{ minHeight: '100vh', background: 'var(--bg-app)' }} aria-busy="true" aria-label="Loading workspace">
     <div
       style={{
         height: '56px',
         borderBottom: '1px solid var(--border-subtle)',
-        background: 'var(--bg-secondary)',
-        padding: '0 20px',
+        background: 'var(--bg-primary)',
+        padding: '0 16px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: '16px',
+        gap: '12px',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <Skeleton width={132} height={24} borderRadius={6} />
         <div className="cr-nav-desktop" style={{ gap: '8px' }}>
-          <Skeleton width={76} height={24} borderRadius={6} />
-          <Skeleton width={76} height={24} borderRadius={6} />
-          <Skeleton width={76} height={24} borderRadius={6} />
-          <Skeleton width={76} height={24} borderRadius={6} />
+          <Skeleton width={72} height={24} borderRadius={6} />
+          <Skeleton width={72} height={24} borderRadius={6} />
+          <Skeleton width={72} height={24} borderRadius={6} />
+          <Skeleton width={72} height={24} borderRadius={6} />
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <Skeleton width={32} height={32} borderRadius={8} />
-        <Skeleton width={110} height={32} borderRadius={8} />
+        <div className="cr-nav-desktop-only" style={{ gap: '8px' }}>
+          <Skeleton width={96} height={32} borderRadius={8} />
+          <Skeleton width={110} height={32} borderRadius={8} />
+        </div>
+        <div className="cr-nav-mobile-only">
+          <Skeleton width={54} height={32} borderRadius={8} />
+        </div>
       </div>
     </div>
     <div className="cr-container" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

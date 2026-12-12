@@ -1,0 +1,18 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/index.css"
+        ],
+        "createdAt": "2026-12-12T16:00:42.664Z",
+        "reason": "Standard Markdown blockquote typographic left rule in .royale-markdown"
+      }
+    ]
+  }
+}

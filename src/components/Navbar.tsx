@@ -7,7 +7,7 @@ import {
   Sliders,
   ChevronDown,
   Check,
-  Zap,
+  ListOrdered,
   Award,
   LogOut,
   Sun,
@@ -38,24 +38,36 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
   const { currentUser, switchRole, switchUser, users, contests, antiCheatEvents, logout, isAuthenticated } =
     useCodeRoyale();
   const { theme, toggleTheme } = useTheme();
-  const [showRoleDropdown, setShowRoleDropdown] = useState(false);
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [showRolePopover, setShowRolePopover] = useState(false);
+  const [showUserPopover, setShowUserPopover] = useState(false);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
+
   const dropdownAreaRef = useRef<HTMLDivElement | null>(null);
+  const roleButtonRef = useRef<HTMLButtonElement | null>(null);
+  const userButtonRef = useRef<HTMLButtonElement | null>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const drawerCloseButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasDrawerOpenRef = useRef(false);
 
   useEffect(() => {
-    if (!showRoleDropdown && !showUserDropdown && !showMobileDrawer) return;
+    if (!showRolePopover && !showUserPopover) return;
     const handleMouseDown = (e: MouseEvent) => {
       if (dropdownAreaRef.current && !dropdownAreaRef.current.contains(e.target as Node)) {
-        setShowRoleDropdown(false);
-        setShowUserDropdown(false);
+        setShowRolePopover(false);
+        setShowUserPopover(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setShowRoleDropdown(false);
-        setShowUserDropdown(false);
-        setShowMobileDrawer(false);
+        if (showRolePopover) {
+          setShowRolePopover(false);
+          roleButtonRef.current?.focus();
+        }
+        if (showUserPopover) {
+          setShowUserPopover(false);
+          userButtonRef.current?.focus();
+        }
       }
     };
     document.addEventListener('mousedown', handleMouseDown);
@@ -64,7 +76,58 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [showRoleDropdown, showUserDropdown, showMobileDrawer]);
+  }, [showRolePopover, showUserPopover]);
+
+  useEffect(() => {
+    if (!showMobileDrawer) {
+      if (wasDrawerOpenRef.current) {
+        wasDrawerOpenRef.current = false;
+        mobileMenuButtonRef.current?.focus();
+      }
+      return;
+    }
+
+    wasDrawerOpenRef.current = true;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.setTimeout(() => {
+      drawerCloseButtonRef.current?.focus();
+    }, 0);
+
+    const handleDrawerKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setShowMobileDrawer(false);
+        return;
+      }
+      if (e.key !== 'Tab' || !drawerRef.current) return;
+
+      const focusable = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleDrawerKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleDrawerKeyDown);
+    };
+  }, [showMobileDrawer]);
 
   const hasLiveContest = contests.some((c) => c.status === 'LIVE');
   const myTier = getRatingTier(currentUser.rating);
@@ -74,36 +137,27 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
 
   const isPrivileged = currentUser.role === 'admin' || currentUser.role === 'owner';
 
-  const navItems: NavItemDef[] = [
+  const coreNavItems: NavItemDef[] = [
     {
       id: 'warfare',
       label: 'Warfare',
       activeTabs: ['warfare'],
-      icon: <Crosshair size={14} />,
+      icon: <Crosshair size={14} strokeWidth={1.5} aria-hidden="true" />,
     },
     {
       id: 'problems',
       label: 'Problems',
       activeTabs: ['problems', 'problem-workspace'],
-      icon: <BookOpen size={14} />,
+      icon: <BookOpen size={14} strokeWidth={1.5} aria-hidden="true" />,
     },
     {
       id: 'contests',
       label: 'Contests',
       activeTabs: ['contests', 'contest-arena'],
-      icon: <Trophy size={14} />,
+      icon: <Trophy size={14} strokeWidth={1.5} aria-hidden="true" />,
       badge: hasLiveContest ? (
-        <span
-          className="cr-pill"
-          style={{
-            fontSize: '9.5px',
-            background: 'var(--verdict-ac-bg)',
-            color: 'var(--verdict-ac)',
-            border: '1px solid var(--verdict-ac-border)',
-            padding: '0 5px',
-          }}
-        >
-          <span className="cr-live-dot" />
+        <span className="cr-nav-live-pill">
+          <span className="cr-nav-live-indicator" aria-hidden="true" />
           LIVE
         </span>
       ) : undefined,
@@ -112,19 +166,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
       id: 'rankings',
       label: 'Rankings',
       activeTabs: ['rankings'],
-      icon: <Award size={14} />,
+      icon: <Award size={14} strokeWidth={1.5} aria-hidden="true" />,
     },
     {
       id: 'leaderboard',
       label: 'Standings',
       activeTabs: ['leaderboard'],
-      icon: <Zap size={14} />,
+      icon: <ListOrdered size={14} strokeWidth={1.5} aria-hidden="true" />,
     },
     {
       id: 'lists',
       label: 'Lists',
       activeTabs: ['lists'],
-      icon: <Bookmark size={14} />,
+      icon: <Bookmark size={14} strokeWidth={1.5} aria-hidden="true" />,
     },
     ...(isPrivileged
       ? [
@@ -132,30 +186,26 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             id: 'sentinel-hub',
             label: 'Sentinel',
             activeTabs: ['sentinel-hub'],
-            icon: <Shield size={14} />,
+            icon: <Shield size={14} strokeWidth={1.5} aria-hidden="true" />,
             badge:
               criticalEventsCount > 0 ? (
-                <span
-                  className="cr-tabular"
-                  style={{
-                    background: 'var(--verdict-wa)',
-                    color: '#fff',
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    padding: '0 5px',
-                    borderRadius: '999px',
-                    lineHeight: '16px',
-                  }}
-                >
+                <span className="cr-nav-alert-count cr-tabular" aria-label={`${criticalEventsCount} critical alerts`}>
                   {criticalEventsCount}
                 </span>
               ) : undefined,
           },
+        ]
+      : []),
+  ];
+
+  const managementNavItems: NavItemDef[] = [
+    ...(isPrivileged
+      ? [
           {
             id: 'admin-studio',
             label: 'Admin Studio',
             activeTabs: ['admin-studio'],
-            icon: <Sliders size={14} />,
+            icon: <Sliders size={14} strokeWidth={1.5} aria-hidden="true" />,
           },
         ]
       : []),
@@ -165,7 +215,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
             id: 'owner-panel',
             label: 'Owner',
             activeTabs: ['owner-panel'],
-            icon: <Crown size={14} color="var(--accent-amber)" />,
+            icon: <Crown size={14} strokeWidth={1.5} aria-hidden="true" />,
           },
         ]
       : []),
@@ -174,14 +224,14 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
   const handleNavigate = (tabId: string) => {
     setCurrentTab(tabId);
     setShowMobileDrawer(false);
-    setShowRoleDropdown(false);
-    setShowUserDropdown(false);
+    setShowRolePopover(false);
+    setShowUserPopover(false);
   };
 
   const roleOptions = [
-    { role: 'owner' as const, label: 'Platform Owner', desc: 'Full governance & audit access' },
-    { role: 'admin' as const, label: 'Admin / Setter', desc: 'Problems, contests & proctoring' },
-    { role: 'consumer' as const, label: 'Contestant', desc: 'Solve problems & join contests' },
+    { role: 'owner' as const, shortLabel: 'Owner', label: 'Platform Owner', desc: 'Full governance & audit access' },
+    { role: 'admin' as const, shortLabel: 'Admin', label: 'Admin / Setter', desc: 'Problems, contests & proctoring' },
+    { role: 'consumer' as const, shortLabel: 'Contestant', label: 'Contestant', desc: 'Solve problems & join contests' },
   ];
 
   const roleLabel =
@@ -190,55 +240,23 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
   return (
     <>
       <header className="cr-navbar">
-        {/* Left: Brand & Desktop Primary Nav */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0 }}>
+        {/* Left: Brand & Core Arena Navigation */}
+        <div className="cr-navbar-left">
           <button
             type="button"
+            className="cr-brand-btn"
+            aria-label="CODE ROYALE — Go to Warfare Campaign"
             onClick={() => handleNavigate('warfare')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '9px',
-              background: 'transparent',
-              border: 'none',
-              padding: '2px 4px',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              flexShrink: 0,
-              whiteSpace: 'nowrap',
-            }}
           >
-            <span
-              style={{
-                width: '28px',
-                height: '28px',
-                borderRadius: '7px',
-                background: 'var(--accent-amber)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <Crown size={16} color="#09090b" strokeWidth={2.4} />
+            <span className="cr-brand-mark" aria-hidden="true">
+              <Crown size={15} strokeWidth={1.5} aria-hidden="true" />
             </span>
-            <span
-              style={{
-                fontWeight: 800,
-                fontSize: '15px',
-                letterSpacing: '-0.03em',
-                color: 'var(--text-primary)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              CODE ROYALE
-            </span>
-            <span className="cr-brand-tag">ARENA</span>
+            <span className="cr-brand-title">CODE ROYALE</span>
           </button>
 
           {isAuthenticated && (
-            <nav className="cr-nav-desktop" aria-label="Primary navigation">
-              {navItems.map((item) => {
+            <nav className="cr-nav-desktop" aria-label="Core Arena navigation">
+              {coreNavItems.map((item) => {
                 const isActive = item.activeTabs.includes(currentTab);
                 return (
                   <button
@@ -249,11 +267,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => handleNavigate(item.id)}
                   >
-                    <span style={{ display: 'inline-flex', color: isActive ? 'var(--accent-amber)' : 'currentColor' }}>
-                      {item.icon}
+                    <span className="cr-nav-tab-inner">
+                      <span className="cr-nav-tab-icon">{item.icon}</span>
+                      <span>{item.label}</span>
+                      {item.badge}
                     </span>
-                    <span>{item.label}</span>
-                    {item.badge}
                   </button>
                 );
               })}
@@ -261,17 +279,45 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
           )}
         </div>
 
-        {/* Right: Theme, Desktop Role/Profile, Mobile Drawer Toggle */}
-        <div ref={dropdownAreaRef} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        {/* Right: Role-Gated Management Group, Theme, Role/Profile, Mobile Trigger */}
+        <div ref={dropdownAreaRef} className="cr-navbar-right">
+          {isAuthenticated && managementNavItems.length > 0 && (
+            <>
+              <nav className="cr-role-nav-group cr-nav-desktop-only" aria-label="Workspace management">
+                {managementNavItems.map((item) => {
+                  const isActive = item.activeTabs.includes(currentTab);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="cr-role-nav-tab"
+                      data-active={isActive}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => handleNavigate(item.id)}
+                    >
+                      <span className="cr-nav-tab-icon">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+              <span className="cr-nav-divider cr-nav-desktop-only" aria-hidden="true" />
+            </>
+          )}
+
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="btn-secondary"
+            className="btn-secondary cr-navbar-utility-btn"
             style={{ width: '32px', height: '32px', padding: 0 }}
           >
-            {theme === 'dark' ? <Sun size={14} color="var(--accent-amber)" /> : <Moon size={14} />}
+            {theme === 'dark' ? (
+              <Sun size={14} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Moon size={14} strokeWidth={1.5} aria-hidden="true" />
+            )}
           </button>
 
           {isAuthenticated ? (
@@ -279,12 +325,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
               {/* Desktop Role Switcher */}
               <div className="cr-nav-desktop-only" style={{ position: 'relative' }}>
                 <button
+                  ref={roleButtonRef}
                   type="button"
-                  aria-expanded={showRoleDropdown}
-                  aria-haspopup="menu"
+                  aria-expanded={showRolePopover}
+                  aria-controls="cr-role-popover"
                   onClick={() => {
-                    setShowRoleDropdown((v) => !v);
-                    setShowUserDropdown(false);
+                    setShowRolePopover((v) => !v);
+                    setShowUserPopover(false);
                   }}
                   className="btn-secondary"
                   style={{
@@ -296,7 +343,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                       currentUser.role === 'owner' ? 'var(--accent-amber-border)' : 'var(--border-medium)',
                   }}
                 >
-                  <span style={{ color: 'var(--text-muted)', fontSize: '10.5px', fontWeight: 600 }}>Role</span>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '11px', fontWeight: 500 }}>Role</span>
                   <span
                     style={{
                       fontWeight: 600,
@@ -307,45 +354,24 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                   </span>
                   <ChevronDown
                     size={13}
-                    color="var(--text-muted)"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    color="var(--text-secondary)"
                     style={{
-                      transform: showRoleDropdown ? 'rotate(180deg)' : 'none',
+                      transform: showRolePopover ? 'rotate(180deg)' : 'none',
                       transition: 'transform var(--ease-fast)',
                     }}
                   />
                 </button>
 
-                {showRoleDropdown && (
+                {showRolePopover && (
                   <div
-                    role="menu"
-                    className="cr-dropdown-enter"
-                    style={{
-                      position: 'absolute',
-                      top: '38px',
-                      right: 0,
-                      width: '240px',
-                      background: 'var(--bg-secondary)',
-                      border: '1px solid var(--border-medium)',
-                      borderRadius: '10px',
-                      boxShadow: 'var(--shadow-lg)',
-                      padding: '6px',
-                      zIndex: 1010,
-                    }}
+                    id="cr-role-popover"
+                    role="region"
+                    aria-label="Switch Active Role"
+                    className="cr-popover cr-popover-role cr-dropdown-enter"
                   >
-                    <div
-                      style={{
-                        padding: '6px 8px',
-                        fontSize: '10.5px',
-                        color: 'var(--text-muted)',
-                        fontWeight: 600,
-                        letterSpacing: '0.05em',
-                        textTransform: 'uppercase',
-                        borderBottom: '1px solid var(--border-subtle)',
-                        marginBottom: '4px',
-                      }}
-                    >
-                      Switch Active Role
-                    </div>
+                    <div className="cr-popover-label">Switch Active Role</div>
 
                     {roleOptions.map((item) => {
                       const active = currentUser.role === item.role;
@@ -353,31 +379,27 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                         <button
                           key={item.role}
                           type="button"
-                          role="menuitem"
+                          aria-pressed={active}
+                          data-active={active}
                           onClick={() => {
                             switchRole(item.role);
-                            setShowRoleDropdown(false);
+                            setShowRolePopover(false);
                           }}
-                          className="cr-row-hover"
-                          style={{
-                            width: '100%',
-                            textAlign: 'left',
-                            padding: '8px',
-                            borderRadius: '7px',
-                            border: 'none',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            background: active ? 'var(--bg-tertiary)' : 'transparent',
-                            color: active ? 'var(--accent-amber)' : 'var(--text-primary)',
-                          }}
+                          className="cr-popover-item"
                         >
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: '12.5px' }}>{item.label}</div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{item.desc}</div>
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                fontSize: '12.5px',
+                                color: active ? 'var(--accent-amber)' : 'var(--text-primary)',
+                              }}
+                            >
+                              {item.label}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{item.desc}</div>
                           </div>
-                          {active && <Check size={14} color="var(--accent-amber)" />}
+                          {active && <Check size={14} strokeWidth={1.5} color="var(--accent-amber)" aria-hidden="true" />}
                         </button>
                       );
                     })}
@@ -385,15 +407,17 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                 )}
               </div>
 
-              {/* Desktop User Profile Menu */}
+              {/* Desktop User Profile Popover */}
               <div className="cr-nav-desktop-only" style={{ position: 'relative' }}>
                 <button
+                  ref={userButtonRef}
                   type="button"
-                  aria-expanded={showUserDropdown}
-                  aria-haspopup="menu"
+                  aria-expanded={showUserPopover}
+                  aria-controls="cr-user-popover"
+                  aria-label={`Account menu for ${currentUser.username}`}
                   onClick={() => {
-                    setShowUserDropdown((v) => !v);
-                    setShowRoleDropdown(false);
+                    setShowUserPopover((v) => !v);
+                    setShowRolePopover(false);
                   }}
                   className="btn-secondary"
                   style={{
@@ -404,7 +428,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                 >
                   <img
                     src={currentUser.avatar}
-                    alt={currentUser.name}
+                    alt=""
                     style={{
                       width: '24px',
                       height: '24px',
@@ -425,42 +449,38 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                     >
                       {currentUser.username}
                     </span>
-                    <span className="cr-tabular" style={{ fontSize: '10px', color: myTier.color, fontWeight: 600 }}>
+                    <span
+                      className="cr-mono cr-tabular"
+                      style={{ fontSize: '11px', color: myTier.color, fontWeight: 600 }}
+                    >
                       {currentUser.rating !== null ? formatRating(currentUser.rating) : 'Unrated'}
                     </span>
                   </span>
                   <ChevronDown
                     size={13}
-                    color="var(--text-muted)"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    color="var(--text-secondary)"
                     style={{
-                      transform: showUserDropdown ? 'rotate(180deg)' : 'none',
+                      transform: showUserPopover ? 'rotate(180deg)' : 'none',
                       transition: 'transform var(--ease-fast)',
                     }}
                   />
                 </button>
 
-                {showUserDropdown && (
+                {showUserPopover && (
                   <div
-                    role="menu"
-                    className="cr-dropdown-enter"
-                    style={{
-                      position: 'absolute',
-                      top: '38px',
-                      right: 0,
-                      width: '268px',
-                      background: 'var(--bg-secondary)',
-                      border: '1px solid var(--border-medium)',
-                      borderRadius: '10px',
-                      boxShadow: 'var(--shadow-lg)',
-                      padding: '8px',
-                      zIndex: 1010,
-                    }}
+                    id="cr-user-popover"
+                    role="region"
+                    aria-label="Account profile and quick switch"
+                    className="cr-popover cr-dropdown-enter"
+                    style={{ padding: '8px' }}
                   >
                     <div style={{ padding: '6px 8px 10px', borderBottom: '1px solid var(--border-subtle)' }}>
                       <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--text-primary)' }}>
                         {currentUser.name}
                       </div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{currentUser.email}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{currentUser.email}</div>
                       <div style={{ display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap' }}>
                         <span className="badge-easy cr-tabular">Easy {currentUser.solvedCount.easy}</span>
                         <span className="badge-medium cr-tabular">Med {currentUser.solvedCount.medium}</span>
@@ -471,8 +491,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                     <div
                       style={{
                         padding: '8px 8px 4px',
-                        fontSize: '10.5px',
-                        color: 'var(--text-muted)',
+                        fontSize: '11px',
+                        color: 'var(--text-secondary)',
                         fontWeight: 600,
                         letterSpacing: '0.05em',
                         textTransform: 'uppercase',
@@ -481,70 +501,65 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                       Quick Account Switch
                     </div>
 
-                    <div style={{ maxHeight: '196px', overflowY: 'auto' }}>
-                      {users.map((u) => (
-                        <button
-                          key={u.id}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            switchUser(u.id);
-                            setShowUserDropdown(false);
-                          }}
-                          className="cr-row-hover"
-                          style={{
-                            width: '100%',
-                            textAlign: 'left',
-                            padding: '6px 8px',
-                            borderRadius: '7px',
-                            border: 'none',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            background: u.id === currentUser.id ? 'var(--bg-tertiary)' : 'transparent',
-                          }}
-                        >
-                          <img
-                            src={u.avatar}
-                            alt={u.username}
-                            style={{ width: '22px', height: '22px', borderRadius: '6px', objectFit: 'cover' }}
-                          />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div
-                              style={{
-                                fontWeight: 600,
-                                fontSize: '12.5px',
-                                color: 'var(--text-primary)',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              {u.username}
-                            </div>
-                            <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                              {u.role.toUpperCase()}
-                            </div>
-                          </div>
-                          {u.id === currentUser.id && <Check size={14} color="var(--accent-amber)" />}
-                        </button>
-                      ))}
+                    <div style={{ maxHeight: '196px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      {users.map((u) => {
+                        const isCurrent = u.id === currentUser.id;
+                        return (
+                          <button
+                            key={u.id}
+                            type="button"
+                            aria-pressed={isCurrent}
+                            data-active={isCurrent}
+                            onClick={() => {
+                              switchUser(u.id);
+                              setShowUserPopover(false);
+                            }}
+                            className="cr-popover-item"
+                            style={{ padding: '6px 8px' }}
+                          >
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+                              <img
+                                src={u.avatar}
+                                alt=""
+                                style={{ width: '22px', height: '22px', borderRadius: '6px', objectFit: 'cover', flexShrink: 0 }}
+                              />
+                              <span style={{ flex: 1, minWidth: 0 }}>
+                                <span
+                                  style={{
+                                    display: 'block',
+                                    fontWeight: 600,
+                                    fontSize: '12.5px',
+                                    color: 'var(--text-primary)',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  {u.username}
+                                </span>
+                                <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                  {u.role.toUpperCase()}
+                                </span>
+                              </span>
+                            </span>
+                            {isCurrent && <Check size={14} strokeWidth={1.5} color="var(--accent-amber)" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
                     </div>
 
                     <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '6px', paddingTop: '6px' }}>
                       <button
                         type="button"
-                        role="menuitem"
                         onClick={async () => {
-                          setShowUserDropdown(false);
+                          setShowUserPopover(false);
                           await logout();
                           setCurrentTab('login');
                         }}
                         className="btn-danger"
                         style={{ width: '100%', justifyContent: 'flex-start', padding: '7px 10px' }}
                       >
-                        <LogOut size={14} />
+                        <LogOut size={14} strokeWidth={1.5} aria-hidden="true" />
                         Sign Out
                       </button>
                     </div>
@@ -552,13 +567,15 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                 )}
               </div>
 
-              {/* Mobile Menu Drawer Trigger (<= 1220px) */}
+              {/* Mobile & Tablet Drawer Trigger (<= 1180px) */}
               <button
+                ref={mobileMenuButtonRef}
                 type="button"
                 aria-label="Open navigation menu"
                 aria-expanded={showMobileDrawer}
+                aria-controls="cr-mobile-drawer"
                 onClick={() => setShowMobileDrawer(true)}
-                className="btn-secondary cr-nav-mobile-only"
+                className="btn-secondary cr-nav-mobile-only cr-navbar-utility-btn"
                 style={{ height: '32px', padding: '0 10px', gap: '6px' }}
               >
                 <img
@@ -566,7 +583,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                   alt=""
                   style={{ width: '20px', height: '20px', borderRadius: '5px', objectFit: 'cover' }}
                 />
-                <Menu size={16} />
+                <Menu size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </>
           ) : (
@@ -580,66 +597,67 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
       {/* Accessible Mobile & Tablet Slide-Over Navigation Drawer */}
       {isAuthenticated && showMobileDrawer && (
         <>
-          <div className="cr-drawer-backdrop" onClick={() => setShowMobileDrawer(false)} />
-          <aside className="cr-drawer" aria-label="Mobile navigation">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid var(--border-subtle)' }}>
+          <div className="cr-drawer-backdrop" aria-hidden="true" onClick={() => setShowMobileDrawer(false)} />
+          <aside
+            ref={drawerRef}
+            id="cr-mobile-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="cr-drawer"
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingBottom: '10px',
+                borderBottom: '1px solid var(--border-subtle)',
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <img
                   src={currentUser.avatar}
-                  alt={currentUser.name}
+                  alt=""
                   style={{ width: '32px', height: '32px', borderRadius: '7px', objectFit: 'cover' }}
                 />
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
                     {currentUser.username}
                   </div>
-                  <div className="cr-tabular" style={{ fontSize: '11px', color: myTier.color, fontWeight: 600 }}>
+                  <div className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: myTier.color, fontWeight: 600 }}>
                     {roleLabel} · {currentUser.rating !== null ? formatRating(currentUser.rating) : 'Unrated'}
                   </div>
                 </div>
               </div>
               <button
+                ref={drawerCloseButtonRef}
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={() => setShowMobileDrawer(false)}
                 className="btn-ghost"
-                style={{ width: '32px', height: '32px', padding: 0 }}
+                style={{ minWidth: '44px', minHeight: '44px', padding: 0 }}
               >
-                <X size={17} />
+                <X size={17} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
 
-            {/* Navigation Links */}
-            <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }} aria-label="Mobile sections">
-              <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase', padding: '0 8px 4px' }}>
-                Navigation
-              </div>
-              {navItems.map((item) => {
+            {/* Core Arena Links */}
+            <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }} aria-label="Core Arena sections">
+              <div className="cr-drawer-section-label">Core Arena</div>
+              {coreNavItems.map((item) => {
                 const isActive = item.activeTabs.includes(currentTab);
                 return (
                   <button
                     key={item.id}
                     type="button"
+                    className="cr-drawer-nav-item"
+                    data-active={isActive}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => handleNavigate(item.id)}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '9px 10px',
-                      borderRadius: '8px',
-                      border: `1px solid ${isActive ? 'var(--border-medium)' : 'transparent'}`,
-                      background: isActive ? 'var(--bg-tertiary)' : 'transparent',
-                      color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      fontSize: '13.5px',
-                      fontWeight: isActive ? 600 : 500,
-                      cursor: 'pointer',
-                    }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
-                      <span style={{ color: isActive ? 'var(--accent-amber)' : 'currentColor', display: 'inline-flex' }}>
-                        {item.icon}
-                      </span>
+                      <span className="cr-nav-tab-icon">{item.icon}</span>
                       {item.label}
                     </span>
                     {item.badge}
@@ -648,9 +666,44 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
               })}
             </nav>
 
+            {/* Role-Gated Management Links */}
+            {managementNavItems.length > 0 && (
+              <nav
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                  borderTop: '1px solid var(--border-subtle)',
+                  paddingTop: '12px',
+                }}
+                aria-label="Management sections"
+              >
+                <div className="cr-drawer-section-label">Management</div>
+                {managementNavItems.map((item) => {
+                  const isActive = item.activeTabs.includes(currentTab);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="cr-drawer-nav-item"
+                      data-active={isActive}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => handleNavigate(item.id)}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                        <span className="cr-nav-tab-icon">{item.icon}</span>
+                        {item.label}
+                      </span>
+                      {item.badge}
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
+
             {/* Role Switcher */}
             <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
-              <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase', padding: '0 4px 8px' }}>
+              <div className="cr-drawer-section-label" style={{ paddingLeft: '4px', paddingBottom: '8px' }}>
                 Active Role
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
@@ -660,19 +713,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                     <button
                       key={item.role}
                       type="button"
+                      className="cr-drawer-role-btn"
+                      data-active={active}
+                      aria-pressed={active}
                       onClick={() => switchRole(item.role)}
-                      style={{
-                        padding: '7px 6px',
-                        borderRadius: '7px',
-                        border: `1px solid ${active ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
-                        background: active ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
-                        color: active ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                        fontSize: '11.5px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
                     >
-                      {item.role === 'owner' ? 'Owner' : item.role === 'admin' ? 'Admin' : 'User'}
+                      {item.shortLabel}
                     </button>
                   );
                 })}
@@ -681,41 +727,34 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
 
             {/* Quick Account Switch */}
             <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
-              <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase', padding: '0 4px 6px' }}>
+              <div className="cr-drawer-section-label" style={{ paddingLeft: '4px', paddingBottom: '6px' }}>
                 Switch Account
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', maxHeight: '160px', overflowY: 'auto' }}>
-                {users.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => {
-                      switchUser(u.id);
-                      setShowMobileDrawer(false);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '6px 8px',
-                      borderRadius: '7px',
-                      border: 'none',
-                      background: u.id === currentUser.id ? 'var(--bg-tertiary)' : 'transparent',
-                      color: 'var(--text-primary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
-                  >
-                    <img
-                      src={u.avatar}
-                      alt={u.username}
-                      style={{ width: '20px', height: '20px', borderRadius: '5px', objectFit: 'cover' }}
-                    />
-                    <span style={{ flex: 1, fontSize: '12.5px', fontWeight: 600 }}>{u.username}</span>
-                    {u.id === currentUser.id && <Check size={13} color="var(--accent-amber)" />}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '180px', overflowY: 'auto' }}>
+                {users.map((u) => {
+                  const isCurrent = u.id === currentUser.id;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className="cr-drawer-account-btn"
+                      data-active={isCurrent}
+                      aria-pressed={isCurrent}
+                      onClick={() => {
+                        switchUser(u.id);
+                        setShowMobileDrawer(false);
+                      }}
+                    >
+                      <img
+                        src={u.avatar}
+                        alt=""
+                        style={{ width: '20px', height: '20px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
+                      />
+                      <span style={{ flex: 1, fontSize: '12.5px', fontWeight: 600 }}>{u.username}</span>
+                      {isCurrent && <Check size={14} strokeWidth={1.5} color="var(--accent-amber)" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -728,9 +767,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                   setCurrentTab('login');
                 }}
                 className="btn-danger"
-                style={{ width: '100%' }}
+                style={{ width: '100%', minHeight: '44px' }}
               >
-                <LogOut size={14} />
+                <LogOut size={14} strokeWidth={1.5} aria-hidden="true" />
                 Sign Out
               </button>
             </div>

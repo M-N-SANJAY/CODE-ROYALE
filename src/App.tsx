@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CodeRoyaleProvider, useCodeRoyale } from './context/CodeRoyaleContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
@@ -17,8 +17,23 @@ import { OwnerSuperPanel } from './components/OwnerSuperPanel';
 import { LoginPage } from './components/LoginPage';
 import { Problem, Contest } from './types';
 
+const TAB_TITLES: Record<string, string> = {
+  warfare: 'Warfare Campaign',
+  problems: 'Problems',
+  'problem-workspace': 'Problem Workspace',
+  contests: 'Contests',
+  'contest-arena': 'Contest Arena',
+  rankings: 'Global Rankings',
+  leaderboard: 'Contest Standings',
+  lists: 'Problem Lists',
+  'sentinel-hub': 'Sentinel Proctor Hub',
+  'admin-studio': 'Admin Studio',
+  'owner-panel': 'Owner Governance',
+  login: 'Sign In',
+};
+
 const MainApp: React.FC = () => {
-  const { isAuthenticated, isLoading, problems, contests, refreshProblems } = useCodeRoyale();
+  const { currentUser, isAuthenticated, isLoading, problems, contests, refreshProblems } = useCodeRoyale();
   const [currentTab, setCurrentTab] = useState<string>('warfare');
   const [workspaceReturnTab, setWorkspaceReturnTab] = useState<string>('problems');
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
@@ -27,8 +42,29 @@ const MainApp: React.FC = () => {
   const [activeLeaderboardContestId, setActiveLeaderboardContestId] = useState<string>('');
   const [adminStudioAction, setAdminStudioAction] = useState<'create-contest' | 'create-problem' | null>(null);
 
+  const isPrivileged = currentUser.role === 'admin' || currentUser.role === 'owner';
   const selectedProblem = problems.find((p) => p.id === selectedProblemId) || null;
   const selectedContest = contests.find((c) => c.id === selectedContestId) || null;
+
+  let effectiveTab = currentTab;
+  if (isAuthenticated) {
+    if ((effectiveTab === 'admin-studio' || effectiveTab === 'sentinel-hub') && !isPrivileged) {
+      effectiveTab = 'warfare';
+    } else if (effectiveTab === 'owner-panel' && currentUser.role !== 'owner') {
+      effectiveTab = 'warfare';
+    } else if (effectiveTab === 'problem-workspace' && !selectedProblem) {
+      effectiveTab = workspaceReturnTab || 'problems';
+    } else if (effectiveTab === 'contest-arena' && !selectedContest) {
+      effectiveTab = 'contests';
+    }
+  }
+
+  const activeViewLabel = !isAuthenticated ? 'Sign In' : TAB_TITLES[effectiveTab] || 'Arena';
+
+  useEffect(() => {
+    document.title = `${activeViewLabel} — CODE ROYALE`;
+    window.scrollTo(0, 0);
+  }, [activeViewLabel, effectiveTab]);
 
   const handleSelectProblem = (problem: Problem, returnTab: string = 'problems', sectorId: string | null = null) => {
     setSelectedProblemId(problem.id);
@@ -60,26 +96,32 @@ const MainApp: React.FC = () => {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)', overflowX: 'clip' }}>
-      <Navbar currentTab={currentTab} setCurrentTab={setCurrentTab} />
+      <a href="#main-content" className="cr-skip-link">
+        Skip to main content
+      </a>
+      <div className="cr-sr-only" aria-live="polite" aria-atomic="true">
+        {activeViewLabel}
+      </div>
+      <Navbar currentTab={effectiveTab} setCurrentTab={setCurrentTab} />
 
-      <main>
-        {(!isAuthenticated || currentTab === 'login') && (
+      <main id="main-content" tabIndex={-1}>
+        {(!isAuthenticated || effectiveTab === 'login') && (
           <LoginPage onSuccess={() => setCurrentTab('warfare')} />
         )}
 
-        {isAuthenticated && currentTab === 'problems' && (
+        {isAuthenticated && effectiveTab === 'problems' && (
           <div key="tab-problems" className="cr-page-enter">
             <ProblemList onSelectProblem={(prob) => handleSelectProblem(prob, 'problems')} />
           </div>
         )}
 
-        {isAuthenticated && currentTab === 'lists' && (
+        {isAuthenticated && effectiveTab === 'lists' && (
           <div key="tab-lists" className="cr-page-enter">
             <ProblemListsPage onSelectProblem={(prob) => handleSelectProblem(prob, 'lists')} />
           </div>
         )}
 
-        {isAuthenticated && currentTab === 'warfare' && (
+        {isAuthenticated && effectiveTab === 'warfare' && (
           <div key="tab-warfare" className="cr-page-enter">
             <WarfareCampaign
               initialSectorId={activeCampaignSectorId}
@@ -89,7 +131,7 @@ const MainApp: React.FC = () => {
           </div>
         )}
 
-        {isAuthenticated && currentTab === 'problem-workspace' && selectedProblem && (
+        {isAuthenticated && effectiveTab === 'problem-workspace' && selectedProblem && (
           <ProblemWorkspace
             problem={selectedProblem}
             campaignSectorId={workspaceReturnTab === 'warfare' ? activeCampaignSectorId : null}
@@ -98,7 +140,7 @@ const MainApp: React.FC = () => {
           />
         )}
 
-        {isAuthenticated && currentTab === 'contests' && (
+        {isAuthenticated && effectiveTab === 'contests' && (
           <div key="tab-contests" className="cr-page-enter">
             <ContestList
               onSelectContest={handleSelectContest}
@@ -111,7 +153,7 @@ const MainApp: React.FC = () => {
           </div>
         )}
 
-        {isAuthenticated && currentTab === 'contest-arena' && selectedContest && (
+        {isAuthenticated && effectiveTab === 'contest-arena' && selectedContest && (
           <ContestArena
             contest={selectedContest}
             onExit={() => setCurrentTab('contests')}
@@ -119,13 +161,13 @@ const MainApp: React.FC = () => {
           />
         )}
 
-        {isAuthenticated && currentTab === 'rankings' && (
+        {isAuthenticated && effectiveTab === 'rankings' && (
           <div key="tab-rankings" className="cr-page-enter">
             <GlobalRankings />
           </div>
         )}
 
-        {isAuthenticated && currentTab === 'leaderboard' && (
+        {isAuthenticated && effectiveTab === 'leaderboard' && (
           <div key="tab-leaderboard" className="cr-page-enter">
             <ContestLeaderboard
               contestId={activeLeaderboardContestId || contests[0]?.id}
@@ -134,7 +176,7 @@ const MainApp: React.FC = () => {
           </div>
         )}
 
-        {isAuthenticated && currentTab === 'admin-studio' && (
+        {isAuthenticated && effectiveTab === 'admin-studio' && isPrivileged && (
           <div key="tab-admin-studio" className="cr-page-enter">
             <AdminStudio
               initialAction={adminStudioAction}
@@ -143,13 +185,13 @@ const MainApp: React.FC = () => {
           </div>
         )}
 
-        {isAuthenticated && currentTab === 'sentinel-hub' && (
+        {isAuthenticated && effectiveTab === 'sentinel-hub' && isPrivileged && (
           <div key="tab-sentinel" className="cr-page-enter">
             <AdminProctorHub />
           </div>
         )}
 
-        {isAuthenticated && currentTab === 'owner-panel' && (
+        {isAuthenticated && effectiveTab === 'owner-panel' && currentUser.role === 'owner' && (
           <div key="tab-owner" className="cr-page-enter">
             <OwnerSuperPanel />
           </div>
