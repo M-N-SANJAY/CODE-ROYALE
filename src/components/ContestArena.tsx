@@ -1,27 +1,28 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Clock,
-  Shield,
+  Activity,
   CheckCircle2,
   ChevronLeft,
+  Clock,
+  Code2,
+  Eye,
   ListOrdered,
   Plus,
-  Code2,
-  Activity,
+  RefreshCw,
+  Shield,
   Trophy,
   Users,
-  Eye,
   X,
-  RefreshCw,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { api } from '../services/api';
 import { Contest, ContestSubmissionItem, Problem } from '../types';
-import { ProblemWorkspace } from './ProblemWorkspace';
 import { AddProblemModal } from './AddProblemModal';
 import { ContestLeaderboard } from './ContestLeaderboard';
+import { ProblemWorkspace } from './ProblemWorkspace';
 import { VerdictBadge } from './VerdictBadge';
 import { EmptyState } from './ui/EmptyState';
+import { useDialogFocusTrap } from './warfare/warfareUtils';
 
 interface ContestArenaProps {
   contest: Contest;
@@ -42,6 +43,9 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
   const [subFilterUser, setSubFilterUser] = useState('');
   const [subFilterVerdict, setSubFilterVerdict] = useState('ALL');
 
+  const inspectorDialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocusTrap(Boolean(inspectedSub), inspectorDialogRef, () => setInspectedSub(null));
+
   const isAdmin = currentUser.role === 'admin' || currentUser.role === 'owner';
 
   const contestProblems: { problem: Problem; points: number }[] = contest.problems
@@ -51,7 +55,8 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
     })
     .filter(Boolean) as { problem: Problem; points: number }[];
 
-  const currentProblem = contestProblems[activeProblemIndex]?.problem || contestProblems[0]?.problem || problems[0];
+  const currentProblem =
+    contestProblems[activeProblemIndex]?.problem || contestProblems[0]?.problem || problems[0];
 
   const loadContestTelemetry = useCallback(async () => {
     setLoadingSubs(true);
@@ -67,8 +72,17 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
   }, [contest.id, fetchStandings]);
 
   useEffect(() => {
-    loadContestTelemetry();
-  }, [loadContestTelemetry]);
+    let active = true;
+    Promise.all([
+      api.getContestSubmissions(contest.id).catch(() => ({ submissions: [] })),
+      fetchStandings(contest.id).catch(() => []),
+    ]).then(([subsRes]) => {
+      if (active) setContestSubs(subsRes.submissions);
+    });
+    return () => {
+      active = false;
+    };
+  }, [contest.id, fetchStandings]);
 
   const standings = getContestStandings(contest.id);
   const myStanding = standings.find((s) => s.userId === currentUser.id);
@@ -80,15 +94,15 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
   });
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
       const endMs = new Date(contest.endTime).getTime();
       const rem = Math.max(0, Math.floor((endMs - Date.now()) / 1000));
       setSecondsRemaining(rem);
       if (rem <= 0) {
-        clearInterval(interval);
+        window.clearInterval(interval);
       }
     }, 1000);
-    return () => clearInterval(interval);
+    return () => window.clearInterval(interval);
   }, [contest.endTime]);
 
   const formatTimer = (totalSec: number) => {
@@ -103,8 +117,17 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
 
   if (!currentProblem) {
     return (
-      <div style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)' }}>
-        No problems are attached to this contest yet.
+      <div className="cr-container">
+        <EmptyState
+          icon={<Code2 size={18} strokeWidth={1.5} aria-hidden="true" />}
+          title="No problems attached yet"
+          description="This contest has no problems published yet."
+          action={
+            <button type="button" onClick={onExit} className="btn-secondary">
+              Back to Contests
+            </button>
+          }
+        />
       </div>
     );
   }
@@ -117,10 +140,10 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
     return matchUser && matchVerdict;
   });
 
-  const renderSubmissionTable = (rows: ContestSubmissionItem[], showUserCol: boolean) => (
+  const renderSubmissionTable = (rows: ContestSubmissionItem[], showUserCol: boolean) =>
     rows.length === 0 ? (
       <EmptyState
-        icon={<Activity size={18} />}
+        icon={<Activity size={18} strokeWidth={1.5} aria-hidden="true" />}
         title="No submissions recorded yet"
         description="Submissions made during this contest will appear here with testcase breakdown and timestamps."
       />
@@ -143,34 +166,52 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
           <tbody>
             {rows.map((s) => (
               <tr key={s.id} style={{ fontSize: '12.5px' }}>
-                <td className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                <td className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                   <div>{new Date(s.submittedAt).toLocaleTimeString()}</div>
-                  <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>+{s.elapsedMinutes}m into contest</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                    +{s.elapsedMinutes}m into round
+                  </div>
                 </td>
                 {showUserCol && (
-                  <td style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                    @{s.username}
-                  </td>
+                  <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>@{s.username}</td>
                 )}
                 <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{s.problemTitle}</td>
-                <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                <td className="cr-mono" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                   {s.language.toUpperCase()}
                 </td>
                 <td>
                   <VerdictBadge verdict={s.verdict} size="sm" />
                 </td>
-                <td className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
-                  <span style={{ color: 'var(--verdict-ac)', fontWeight: 700 }}>{s.passedTestCases} passed</span>
+                <td className="cr-mono cr-tabular" style={{ fontSize: '12px' }}>
+                  <span className="cr-ct-text-live" style={{ fontWeight: 600 }}>
+                    {s.passedTestCases} passed
+                  </span>
                   {' / '}
-                  <span style={{ color: s.failedTestCases > 0 ? 'var(--verdict-wa)' : 'var(--text-muted)', fontWeight: 700 }}>
+                  <span
+                    className={s.failedTestCases > 0 ? 'cr-ct-text-danger' : undefined}
+                    style={{
+                      fontWeight: 600,
+                      color: s.failedTestCases > 0 ? undefined : 'var(--text-secondary)',
+                    }}
+                  >
                     {s.failedTestCases} failed
                   </span>
-                  <span style={{ color: 'var(--text-dim)', fontSize: '11px' }}> ({s.totalTestCases} total)</span>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>
+                    {' '}
+                    ({s.totalTestCases} total)
+                  </span>
                 </td>
-                <td className="cr-tabular" style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: s.earnedPoints > 0 ? 'var(--accent-amber)' : 'var(--text-dim)' }}>
+                <td
+                  className={`cr-mono cr-tabular ${s.earnedPoints > 0 ? 'cr-ct-text-amber' : ''}`}
+                  style={{
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    color: s.earnedPoints > 0 ? undefined : 'var(--text-secondary)',
+                  }}
+                >
                   {s.earnedPoints} / {s.maxPoints}
                 </td>
-                <td className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                <td className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                   {s.runtimeMs} ms
                 </td>
                 <td style={{ textAlign: 'right' }}>
@@ -179,12 +220,13 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                       type="button"
                       onClick={() => setInspectedSub(s)}
                       className="btn-secondary"
-                      style={{ padding: '4px 9px', fontSize: '11px' }}
+                      style={{ padding: '4px 10px', fontSize: '11.5px' }}
                     >
-                      <Eye size={12} /> Inspect
+                      <Eye size={12} strokeWidth={1.5} aria-hidden="true" />
+                      Inspect
                     </button>
                   ) : (
-                    <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>Hidden until end</span>
+                    <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>Hidden until end</span>
                   )}
                 </td>
               </tr>
@@ -192,97 +234,68 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
           </tbody>
         </table>
       </div>
-    )
-  );
+    );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 56px)', background: 'var(--bg-app)' }}>
+    <div className="cr-ca-root cr-ca-root">
       {/* Contest Top Status Bar */}
-      <div
-        style={{
-          minHeight: '50px',
-          backgroundColor: 'var(--bg-secondary)',
-          borderBottom: '1px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '6px 12px',
-          flexShrink: 0,
-          gap: '8px',
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+      <div className="cr-ca-topbar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
           <button
+            type="button"
             onClick={onExit}
             className="btn-secondary"
-            style={{ padding: '4px 10px', fontSize: '12px', height: '30px' }}
+            style={{ padding: '5px 10px', fontSize: '12px' }}
           >
-            <ChevronLeft size={14} /> Exit
+            <ChevronLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+            Exit
           </button>
 
-          <span style={{ fontWeight: 800, fontSize: '14px', color: 'var(--text-primary)' }}>
+          <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
             {contest.title}
           </span>
 
-          <span
-            style={{
-              fontSize: '11px',
-              background: 'var(--accent-amber-bg)',
-              color: 'var(--accent-amber)',
-              padding: '2px 8px',
-              borderRadius: '999px',
-              fontWeight: 700,
-            }}
-          >
-            SCORE: {totalPointsEarned} / {totalPossiblePoints}
+          <span className="cr-ct-badge is-amber cr-mono cr-tabular">
+            SCORE {totalPointsEarned} / {totalPossiblePoints}
           </span>
         </div>
 
         {/* Problem Tabs when solving */}
         {arenaView === 'solve' && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              background: 'var(--bg-tertiary)',
-              padding: '3px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
+          <div className="cr-ca-seg-group" role="group" aria-label="Contest problems">
             {contestProblems.map((cp, idx) => {
               const pScore = myStanding?.problemScores[cp.problem.id];
-              const isSolved = !!pScore?.isSolved;
-              const isPartial = !!pScore?.isPartial;
+              const isSolved = Boolean(pScore?.isSolved);
+              const isPartial = Boolean(pScore?.isPartial);
               const isActive = idx === activeProblemIndex;
               return (
                 <button
                   key={cp.problem.id}
+                  type="button"
+                  aria-pressed={isActive}
                   onClick={() => setActiveProblemIndex(idx)}
-                  style={{
-                    background: isActive ? 'var(--bg-secondary)' : 'transparent',
-                    color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    border: isActive ? '1px solid var(--border-medium)' : '1px solid transparent',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                  }}
+                  className="cr-ca-prob-btn"
                 >
-                  {isSolved ? (
-                    <CheckCircle2 size={13} color="var(--verdict-ac)" />
-                  ) : (
-                    <span style={{ color: isPartial ? 'var(--accent-purple)' : 'var(--accent-amber)', fontWeight: 800 }}>
-                      Q{idx + 1}
-                    </span>
+                  {isSolved && (
+                    <CheckCircle2 size={13} strokeWidth={1.5} className="cr-ct-text-live" aria-hidden="true" />
                   )}
-                  <span>
+                  <span
+                    className={`cr-mono cr-tabular ${
+                      isSolved ? 'cr-ct-text-live' : isPartial ? 'cr-ct-text-amber' : ''
+                    }`}
+                    style={{
+                      fontWeight: 700,
+                      color:
+                        isSolved || isPartial
+                          ? undefined
+                          : isActive
+                          ? 'var(--text-primary)'
+                          : 'var(--text-secondary)',
+                    }}
+                  >
+                    Q{idx + 1}
+                  </span>
+                  <span className="cr-mono cr-tabular">
                     {isPartial ? `${pScore?.earnedPoints}/${cp.points}` : `${cp.points}p`}
                   </span>
                 </button>
@@ -291,42 +304,24 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
 
             {isAdmin && (
               <button
+                type="button"
                 onClick={() => setShowAddModal(true)}
-                style={{
-                  background: 'var(--accent-amber-bg)',
-                  color: 'var(--accent-amber)',
-                  border: '1px dashed var(--accent-amber-border)',
-                  padding: '4px 8px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '3px',
-                }}
+                className="cr-ca-prob-btn cr-ct-text-amber"
+                style={{ borderStyle: 'dashed', borderColor: 'var(--accent-amber-border)' }}
               >
-                <Plus size={12} /> Add
+                <Plus size={12} strokeWidth={1.5} aria-hidden="true" />
+                Add
               </button>
             )}
           </div>
         )}
 
         {/* Right: Arena View Switcher + Timer */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              background: 'var(--bg-tertiary)',
-              padding: '3px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-subtle)',
-              gap: '2px',
-            }}
-          >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
+          <div className="cr-ca-seg-group" role="tablist" aria-label="Arena views">
             {[
               { id: 'solve', label: 'Solve', Icon: Code2 },
-              { id: 'progress', label: `My Progress (${mySubs.length})`, Icon: Activity },
+              { id: 'progress', label: `Progress (${mySubs.length})`, Icon: Activity },
               { id: 'standings', label: 'Standings', Icon: Trophy },
               ...(isAdmin ? [{ id: 'all-submissions', label: `All Subs (${contestSubs.length})`, Icon: Users }] : []),
             ].map((tab) => {
@@ -335,25 +330,16 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
               return (
                 <button
                   key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => {
                     setArenaView(tab.id as typeof arenaView);
-                    if (tab.id !== 'solve') loadContestTelemetry();
+                    if (tab.id !== 'solve') void loadContestTelemetry();
                   }}
-                  style={{
-                    background: active ? 'var(--bg-secondary)' : 'transparent',
-                    color: active ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                    border: active ? '1px solid var(--border-medium)' : '1px solid transparent',
-                    padding: '4px 9px',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                  }}
+                  className="cr-ca-seg-btn"
                 >
-                  <Icon size={12} />
+                  <Icon size={13} strokeWidth={1.5} aria-hidden="true" />
                   {tab.label}
                 </button>
               );
@@ -361,40 +347,22 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
           </div>
 
           <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              background: secondsRemaining < 300 ? 'var(--verdict-wa-bg)' : 'var(--bg-tertiary)',
-              border: secondsRemaining < 300 ? '1px solid var(--verdict-wa-border)' : '1px solid var(--border-medium)',
-              padding: '4px 9px',
-              borderRadius: '6px',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              color: secondsRemaining < 300 ? 'var(--verdict-wa)' : 'var(--text-primary)',
-            }}
+            className={`cr-ca-timer${secondsRemaining < 300 ? ' is-urgent' : ''}`}
+            aria-label="Time remaining"
           >
-            <Clock size={13} color={secondsRemaining < 300 ? 'var(--verdict-wa)' : 'var(--accent-amber)'} />
+            <Clock
+              size={13}
+              strokeWidth={1.5}
+              className={secondsRemaining < 300 ? 'cr-ct-text-danger' : 'cr-ct-text-amber'}
+              aria-hidden="true"
+            />
             <span>{formatTimer(secondsRemaining)}</span>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              background: 'var(--accent-purple-bg)',
-              border: '1px solid var(--accent-purple-border)',
-              padding: '4px 8px',
-              borderRadius: '6px',
-              fontSize: '10.5px',
-              color: 'var(--accent-purple)',
-              fontWeight: 700,
-            }}
-          >
-            <Shield size={11} /> SENTINEL
-          </div>
+          <span className="cr-ct-badge is-info">
+            <Shield size={11} strokeWidth={1.5} aria-hidden="true" />
+            Sentinel
+          </span>
         </div>
       </div>
 
@@ -412,68 +380,118 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
       )}
 
       {arenaView === 'progress' && (
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px', maxWidth: '1280px', width: '100%', margin: '0 auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-            <div>
-              <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                Your Contest Progress &amp; Submissions Tracker
-              </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                Real-time testcase pass/fail breakdown, timestamps, and penalty calculation ({contest.penaltyMinutes}m per wrong attempt • {contest.allowPartialScoring ? 'Partial Marking ON' : 'All-or-Nothing'}).
-              </p>
+        <div style={{ flex: 1, overflowY: 'auto' }}>
+          <div className="cr-container">
+            <div className="cr-page-header" style={{ marginBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                  Contest Progress &amp; Submissions
+                </h2>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                  Testcase pass/fail breakdown and penalty rules ({contest.penaltyMinutes}m per wrong try ·{' '}
+                  {contest.allowPartialScoring ? 'Partial Marking ON' : 'All-or-Nothing'}).
+                </p>
+              </div>
+              <button type="button" onClick={() => void loadContestTelemetry()} className="btn-secondary">
+                <RefreshCw
+                  size={14}
+                  strokeWidth={1.5}
+                  className={loadingSubs ? 'cr-spin' : undefined}
+                  aria-hidden="true"
+                />
+                Refresh
+              </button>
             </div>
-            <button onClick={loadContestTelemetry} className="btn-secondary">
-              <RefreshCw size={14} className={loadingSubs ? 'animate-pulse-slow' : ''} /> Refresh
-            </button>
+
+            {/* Precision Per-Problem Progress Table */}
+            <div className="cr-table-wrap" style={{ marginBottom: '22px' }}>
+              <table className="cr-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '64px' }}>Slot</th>
+                    <th>Problem</th>
+                    <th style={{ width: '120px' }}>Score</th>
+                    <th style={{ width: '190px' }}>Best Testcases</th>
+                    <th style={{ width: '100px' }}>Attempts</th>
+                    <th style={{ width: '100px', textAlign: 'right' }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {contestProblems.map((cp, idx) => {
+                    const pScore = myStanding?.problemScores[cp.problem.id];
+                    const passed = pScore?.bestPassedCases ?? 0;
+                    const total =
+                      pScore?.totalCases ||
+                      cp.problem.sampleTestCases.length +
+                        (cp.problem.hiddenTestCasesCount ?? cp.problem.hiddenTestCases.length);
+                    const pct = total > 0 ? Math.round((passed / total) * 100) : 0;
+
+                    return (
+                      <tr key={cp.problem.id}>
+                        <td className="cr-mono cr-tabular" style={{ fontWeight: 700 }}>
+                          Q{idx + 1}
+                        </td>
+                        <td style={{ fontWeight: 600 }}>{cp.problem.title}</td>
+                        <td
+                          className={`cr-mono cr-tabular ${
+                            pScore?.isSolved ? 'cr-ct-text-live' : pScore?.isPartial ? 'cr-ct-text-amber' : ''
+                          }`}
+                          style={{ fontWeight: 600 }}
+                        >
+                          {pScore?.earnedPoints ?? 0} / {cp.points}
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div className="cr-ct-progress-track" style={{ width: '84px' }}>
+                              <div
+                                className={`cr-ct-progress-fill${!pScore?.isSolved ? ' is-amber' : ''}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                              {passed}/{total}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="cr-mono cr-tabular" style={{ color: 'var(--text-secondary)' }}>
+                          {pScore?.attempts || 0}
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveProblemIndex(idx);
+                              setArenaView('solve');
+                            }}
+                            className="btn-secondary"
+                            style={{ padding: '4px 10px', fontSize: '12px' }}
+                          >
+                            Open
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <h3
+              style={{
+                fontSize: '15px',
+                fontWeight: 700,
+                marginBottom: '10px',
+                color: 'var(--text-primary)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <ListOrdered size={16} strokeWidth={1.5} className="cr-ct-text-amber" aria-hidden="true" />
+              Submission Timeline
+            </h3>
+            {renderSubmissionTable(mySubs, false)}
           </div>
-
-          {/* Per-Problem Progress Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px', marginBottom: '24px' }}>
-            {contestProblems.map((cp, idx) => {
-              const pScore = myStanding?.problemScores[cp.problem.id];
-              const passed = pScore?.bestPassedCases ?? 0;
-              const total = pScore?.totalCases || (cp.problem.sampleTestCases.length + (cp.problem.hiddenTestCasesCount ?? cp.problem.hiddenTestCases.length));
-              const pct = total > 0 ? Math.round((passed / total) * 100) : 0;
-
-              return (
-                <div
-                  key={cp.problem.id}
-                  onClick={() => {
-                    setActiveProblemIndex(idx);
-                    setArenaView('solve');
-                  }}
-                  className="royale-card"
-                  style={{
-                    padding: '16px',
-                    cursor: 'pointer',
-                    borderColor: pScore?.isSolved ? 'var(--verdict-ac-border)' : pScore?.isPartial ? 'var(--accent-purple-border)' : undefined,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <span style={{ fontWeight: 800, color: 'var(--accent-amber)', fontSize: '13px' }}>Q{idx + 1}</span>
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', color: pScore?.isSolved ? 'var(--verdict-ac)' : 'var(--text-secondary)' }}>
-                      {pScore?.earnedPoints ?? 0} / {cp.points} pts
-                    </span>
-                  </div>
-                  <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', marginBottom: '10px' }}>
-                    {cp.problem.title}
-                  </div>
-                  <div style={{ height: '6px', background: 'var(--bg-tertiary)', borderRadius: '999px', overflow: 'hidden', marginBottom: '8px' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', background: pScore?.isSolved ? 'var(--verdict-ac)' : 'var(--accent-amber)' }} />
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                    <span>Best: {passed}/{total} cases</span>
-                    <span>{pScore?.attempts || 0} attempt(s)</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <h3 style={{ fontSize: '16px', fontWeight: 800, marginBottom: '10px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ListOrdered size={17} color="var(--accent-amber)" /> Submission Timeline
-          </h3>
-          {renderSubmissionTable(mySubs, false)}
         </div>
       )}
 
@@ -484,42 +502,61 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
       )}
 
       {arenaView === 'all-submissions' && isAdmin && (
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px', maxWidth: '1320px', width: '100%', margin: '0 auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
-            <div>
-              <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                All Contestant Submissions Tracker
-              </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                Monitor every submission timestamp, passed/failed testcases, and inspect submitted code in real time.
-              </p>
+        <div style={{ flex: 1, overflowY: 'auto' }}>
+          <div className="cr-container">
+            <div className="cr-page-header" style={{ marginBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                  All Contestant Submissions
+                </h2>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                  Monitor submission timestamps, testcase counts, and submitted code in real time.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  id="arena-subs-filter"
+                  name="arenaSubsFilter"
+                  aria-label="Filter submissions by contestant or problem"
+                  type="text"
+                  placeholder="Filter username or problem..."
+                  value={subFilterUser}
+                  onChange={(e) => setSubFilterUser(e.target.value)}
+                  style={{ height: '34px', fontSize: '12.5px', width: '220px' }}
+                />
+                <select
+                  id="arena-subs-verdict"
+                  name="arenaSubsVerdict"
+                  aria-label="Filter submissions by verdict"
+                  value={subFilterVerdict}
+                  onChange={(e) => setSubFilterVerdict(e.target.value)}
+                  style={{ height: '34px', fontSize: '12.5px' }}
+                >
+                  <option value="ALL">All Verdicts</option>
+                  <option value="ACCEPTED">Accepted</option>
+                  <option value="WRONG_ANSWER">Wrong Answer</option>
+                  <option value="TIME_LIMIT_EXCEEDED">TLE</option>
+                  <option value="RUNTIME_ERROR">Runtime Error</option>
+                  <option value="COMPILE_ERROR">Compile Error</option>
+                </select>
+                <button
+                  type="button"
+                  aria-label="Refresh submissions"
+                  onClick={() => void loadContestTelemetry()}
+                  className="btn-secondary"
+                  style={{ height: '34px' }}
+                >
+                  <RefreshCw
+                    size={13}
+                    strokeWidth={1.5}
+                    className={loadingSubs ? 'cr-spin' : undefined}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <input
-                type="text"
-                placeholder="Filter by username or problem..."
-                value={subFilterUser}
-                onChange={(e) => setSubFilterUser(e.target.value)}
-                style={{ height: '34px', fontSize: '12.5px', width: '230px' }}
-              />
-              <select
-                value={subFilterVerdict}
-                onChange={(e) => setSubFilterVerdict(e.target.value)}
-                style={{ height: '34px', fontSize: '12.5px' }}
-              >
-                <option value="ALL">All Verdicts</option>
-                <option value="ACCEPTED">Accepted</option>
-                <option value="WRONG_ANSWER">Wrong Answer</option>
-                <option value="TIME_LIMIT_EXCEEDED">TLE</option>
-                <option value="RUNTIME_ERROR">Runtime Error</option>
-                <option value="COMPILE_ERROR">Compile Error</option>
-              </select>
-              <button onClick={loadContestTelemetry} className="btn-secondary" style={{ height: '34px' }}>
-                <RefreshCw size={13} />
-              </button>
-            </div>
+            {renderSubmissionTable(filteredAllSubs, true)}
           </div>
-          {renderSubmissionTable(filteredAllSubs, true)}
         </div>
       )}
 
@@ -533,53 +570,42 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
       {/* Code Inspector Modal */}
       {inspectedSub && (
         <div
-          className="cr-modal-backdrop"
+          className="cr-wf-modal-backdrop is-centered cr-modal-backdrop"
           onClick={() => setInspectedSub(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.72)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2500,
-            padding: '16px',
-          }}
         >
           <div
+            ref={inspectorDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={`Submitted code by ${inspectedSub.username}`}
-            className="cr-modal-panel"
+            tabIndex={-1}
+            className="cr-wf-modal-panel cr-modal-panel"
+            style={{ maxWidth: '760px', maxHeight: '85vh' }}
             onClick={(e) => e.stopPropagation()}
-            style={{
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-medium)',
-              borderRadius: '12px',
-              width: '100%',
-              maxWidth: '760px',
-              maxHeight: '85vh',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: 'var(--shadow-lg)',
-              overflow: 'hidden',
-            }}
           >
-            <div style={{ padding: '14px 18px', background: 'var(--bg-tertiary)', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
-                <VerdictBadge verdict={inspectedSub.verdict} size="sm" />
-                <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
-                  @{inspectedSub.username} · {inspectedSub.problemTitle}
-                </span>
-                <span className="cr-tabular" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                  {inspectedSub.passedTestCases}/{inspectedSub.totalTestCases} passed · {new Date(inspectedSub.submittedAt).toLocaleString()}
-                </span>
+            <div className="cr-wf-modal-head">
+              <div className="cr-wf-modal-head-row" style={{ alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
+                  <VerdictBadge verdict={inspectedSub.verdict} size="sm" />
+                  <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+                    @{inspectedSub.username} · {inspectedSub.problemTitle}
+                  </span>
+                  <span className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    {inspectedSub.passedTestCases}/{inspectedSub.totalTestCases} passed ·{' '}
+                    {new Date(inspectedSub.submittedAt).toLocaleString()}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close code inspector"
+                  onClick={() => setInspectedSub(null)}
+                  className="cr-wf-icon-close"
+                >
+                  <X size={16} strokeWidth={1.5} aria-hidden="true" />
+                </button>
               </div>
-              <button type="button" aria-label="Close code inspector" onClick={() => setInspectedSub(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px', flexShrink: 0 }}>
-                <X size={18} />
-              </button>
             </div>
-            <div style={{ padding: '16px', overflowY: 'auto' }}>
+            <div className="cr-wf-modal-body" style={{ padding: '16px' }}>
               <pre
                 style={{
                   background: 'var(--bg-code)',
@@ -591,6 +617,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                   color: 'var(--text-primary)',
                   whiteSpace: 'pre-wrap',
                   overflowX: 'auto',
+                  margin: 0,
                 }}
               >
                 {inspectedSub.code || '(no code)'}
