@@ -48,27 +48,29 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(2, 6, 23, 0.82)',
-        backdropFilter: 'blur(8px)',
+        background: 'rgba(0, 0, 0, 0.68)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 2100,
-        padding: '20px',
+        padding: '14px',
       }}
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Agent Case File Briefing"
         className="cr-modal-panel"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: '820px',
+          maxWidth: '800px',
           maxHeight: '90vh',
           background: 'var(--bg-secondary)',
-          border: `1px solid ${sector.themeColor}66`,
-          borderRadius: '16px',
-          boxShadow: '0 24px 64px rgba(0,0,0,0.65)',
+          border: '1px solid var(--border-medium)',
+          borderRadius: '12px',
+          boxShadow: 'var(--shadow-lg)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -76,29 +78,26 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
       >
         {/* Top Classified Header */}
         <div
-          className="cr-scan-overlay"
           style={{
-            padding: '18px 24px',
+            padding: '16px 20px',
             borderBottom: '1px solid var(--border-subtle)',
-            background: `linear-gradient(120deg, ${sector.themeColor}22, var(--bg-secondary))`,
+            background: 'var(--bg-primary)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
-            gap: '16px',
+            gap: '14px',
           }}
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
               <span
+                className="cr-pill"
                 style={{
-                  fontSize: '10.5px',
-                  fontWeight: 900,
-                  letterSpacing: '0.12em',
-                  padding: '3px 9px',
-                  borderRadius: '4px',
-                  background: 'rgba(245, 158, 11, 0.18)',
-                  color: '#fbbf24',
-                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '10px',
+                  background: 'var(--accent-amber-bg)',
+                  color: 'var(--accent-amber)',
+                  border: '1px solid var(--accent-amber-border)',
                 }}
               >
                 DECLASSIFIED BRIEFING : {cf.dossierCode}
@@ -154,9 +153,9 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                 letterSpacing: '0.12em',
                 padding: '4px 10px',
                 borderRadius: '5px',
-                border: `2px solid ${sector.status === 'conquered' ? '#10b981' : '#f59e0b'}`,
-                color: sector.status === 'conquered' ? '#34d399' : '#fbbf24',
-                background: sector.status === 'conquered' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+                border: `1px solid ${sector.status === 'conquered' ? 'var(--verdict-ac-border)' : 'var(--accent-amber-border)'}`,
+                color: sector.status === 'conquered' ? 'var(--verdict-ac)' : 'var(--accent-amber)',
+                background: sector.status === 'conquered' ? 'var(--verdict-ac-bg)' : 'var(--accent-amber-bg)',
                 userSelect: 'none',
               }}
             >
@@ -282,32 +281,26 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
           {/* Complexity Profile Table */}
           {cf.complexityProfile.length > 0 && (
             <div>
-              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--accent-cyan)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Cpu size={14} /> ASYMPTOTIC COMPLEXITY PROFILE
               </div>
-              <div
-                style={{
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: '9px',
-                  overflow: 'hidden',
-                }}
-              >
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+              <div className="cr-table-wrap">
+                <table className="cr-table" style={{ fontSize: '12.5px' }}>
                   <thead>
-                    <tr style={{ background: 'var(--bg-tertiary)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '11px' }}>
-                      <th style={{ padding: '9px 12px' }}>Operation / Technique</th>
-                      <th style={{ padding: '9px 12px' }}>Time Complexity</th>
-                      <th style={{ padding: '9px 12px' }}>Space Complexity</th>
+                    <tr>
+                      <th>Operation / Technique</th>
+                      <th>Time Complexity</th>
+                      <th>Space Complexity</th>
                     </tr>
                   </thead>
                   <tbody>
                     {cf.complexityProfile.map((row, idx) => (
-                      <tr key={idx} style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                        <td style={{ padding: '9px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>{row.operation}</td>
-                        <td style={{ padding: '9px 12px', fontFamily: 'var(--font-mono)', color: 'var(--verdict-ac)', fontWeight: 700 }}>
+                      <tr key={idx}>
+                        <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{row.operation}</td>
+                        <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--verdict-ac)', fontWeight: 700 }}>
                           {row.time}
                         </td>
-                        <td style={{ padding: '9px 12px', fontFamily: 'var(--font-mono)', color: '#c084fc', fontWeight: 700 }}>
+                        <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-purple)', fontWeight: 700 }}>
                           {row.space}
                         </td>
                       </tr>
@@ -321,12 +314,33 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
           {/* Field Doctrine / Pitfalls */}
           {cf.doctrine.length > 0 && (
             <div>
-              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#f87171', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--verdict-wa)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <FileWarning size={14} /> FIELD DOCTRINE &amp; COMBAT PITFALLS
               </div>
               <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                 {cf.doctrine.map((d, idx) => (
-                  <li key={idx}>{d}</li>
+                  <li key={idx}>
+                    {d.split(/(`[^`]+`)/g).map((seg, sIdx) =>
+                      seg.startsWith('`') && seg.endsWith('`') ? (
+                        <code
+                          key={sIdx}
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '11.5px',
+                            padding: '1px 5px',
+                            borderRadius: '4px',
+                            background: 'var(--bg-tertiary)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          {seg.slice(1, -1)}
+                        </code>
+                      ) : (
+                        <React.Fragment key={sIdx}>{seg}</React.Fragment>
+                      )
+                    )}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -336,13 +350,13 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
           {sector.unlocksCrossMissions && sector.unlocksCrossMissions.length > 0 && (
             <div
               style={{
-                background: 'rgba(168, 85, 247, 0.08)',
-                border: '1px solid rgba(168, 85, 247, 0.35)',
+                background: 'var(--bg-tertiary)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '10px',
                 padding: '14px 16px',
               }}
             >
-              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#c084fc', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--accent-purple)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Link2 size={14} /> JOINT-OPS UNLOCKS ACROSS OTHER DIVISIONS
               </div>
               <p style={{ margin: '0 0 10px', fontSize: '12px', color: 'var(--text-secondary)' }}>
@@ -391,12 +405,13 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
         {/* Footer */}
         <div
           style={{
-            padding: '14px 24px',
+            padding: '14px 20px',
             borderTop: '1px solid var(--border-subtle)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '12px',
+            flexWrap: 'wrap',
             background: 'var(--bg-tertiary)',
           }}
         >

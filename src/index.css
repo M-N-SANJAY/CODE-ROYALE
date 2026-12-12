@@ -1314,22 +1314,17 @@ select:focus {
 }
 
 .cr-command-dock {
-  position: sticky;
-  bottom: 10px;
-  margin: 0 auto;
-  width: max-content;
-  max-width: calc(100% - 20px);
+  margin-top: 8px;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  justify-content: center;
-  padding: 7px 12px;
+  justify-content: space-between;
+  padding: 8px 12px;
   border-radius: 9px;
   background: var(--bg-secondary);
-  border: 1px solid var(--border-medium);
-  box-shadow: var(--shadow-md);
-  z-index: 25;
+  border: 1px solid var(--border-subtle);
 }
 
 .cr-story-ribbon {
@@ -1422,6 +1417,14 @@ select:focus {
   color: var(--text-primary);
 }
 
+.cr-hook-line {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.48;
+}
+
 .cr-speaker-tag {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -1430,6 +1433,76 @@ select:focus {
   padding: 1px 6px;
   border-radius: 4px;
   flex-shrink: 0;
+  width: fit-content;
+}
+
+.cr-track-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cr-ops-row-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.cr-ops-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cr-ops-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cr-kbd-desktop-only,
+.cr-desktop-only-hud {
+  display: inline-flex;
+}
+
+@media (max-width: 780px) {
+  .cr-kbd-desktop-only,
+  .cr-desktop-only-hud {
+    display: none !important;
+  }
+  .cr-track-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .cr-track-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .cr-track-strip > button {
+    flex-shrink: 0;
+  }
+  .cr-ops-row-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@media (max-width: 640px) {
+  .cr-script-line,
+  .cr-hook-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

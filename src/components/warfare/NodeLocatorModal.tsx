@@ -42,11 +42,11 @@ function getSectorGroupKey(s: CampaignSector): string {
 }
 
 const GROUP_LABELS: Record<string, { title: string; badge: string; accent: string }> = {
-  '0_PROLOGUE': { title: 'PROLOGUE & LIVE-FIRE RANGE', badge: 'BOOT / ARS', accent: '#38bdf8' },
-  '1_ACT1': { title: 'ACT I : THE BORDER BREACH (N01–N09)', badge: 'FOUNDATIONS', accent: '#60a5fa' },
-  '2_ACT2': { title: 'ACT II : IRONCORE ASSAULT (N10–N22)', badge: 'SDE CORE', accent: '#34d399' },
-  '3_ACT3': { title: 'ACT III : CITADEL ZERO (N23–N29)', badge: 'BLACK-OPS', accent: '#f43f5e' },
-  '4_VAULT': { title: 'OPTIONAL BLACK-VAULT ARCHIVE (V01–V04)', badge: 'COMPETITIVE', accent: '#94a3b8' },
+  '0_PROLOGUE': { title: 'PROLOGUE & LIVE-FIRE RANGE', badge: 'BOOT / ARS', accent: '#0284c7' },
+  '1_ACT1': { title: 'ACT I : THE BORDER BREACH (N01–N09)', badge: 'FOUNDATIONS', accent: '#2563eb' },
+  '2_ACT2': { title: 'ACT II : IRONCORE ASSAULT (N10–N22)', badge: 'SDE CORE', accent: '#059669' },
+  '3_ACT3': { title: 'ACT III : CITADEL ZERO (N23–N29)', badge: 'BLACK-OPS', accent: '#e11d48' },
+  '4_VAULT': { title: 'OPTIONAL BLACK-VAULT ARCHIVE (V01–V04)', badge: 'COMPETITIVE', accent: '#64748b' },
 };
 
 export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
@@ -192,26 +192,28 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(2, 6, 23, 0.82)',
-        backdropFilter: 'blur(8px)',
+        background: 'rgba(0, 0, 0, 0.68)',
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'center',
-        padding: '48px 18px 24px',
+        padding: '36px 12px 20px',
         zIndex: 2200,
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tactical Node Locator"
         className="cr-modal-panel"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: '880px',
+          maxWidth: '840px',
           maxHeight: '84vh',
-          borderRadius: '16px',
-          border: '1px solid rgba(56, 189, 248, 0.35)',
+          borderRadius: '12px',
+          border: '1px solid var(--border-medium)',
           background: 'var(--bg-secondary)',
-          boxShadow: '0 26px 70px rgba(0, 0, 0, 0.72)',
+          boxShadow: 'var(--shadow-lg)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -220,34 +222,36 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
         {/* Top Command Header & Search Input */}
         <div
           style={{
-            padding: '16px 20px 14px',
-            borderBottom: '1px solid var(--border-color)',
-            background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(15, 23, 42, 0.7))',
+            padding: '14px 16px 12px',
+            borderBottom: '1px solid var(--border-subtle)',
+            background: 'var(--bg-primary)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Compass size={16} color="#38bdf8" />
-              <span style={{ fontSize: '12px', fontWeight: 900, letterSpacing: '0.09em', color: '#38bdf8' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '10px', gap: '10px', flexWrap: 'nowrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
+              <Compass size={15} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
+              <span style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)' }}>
                 TACTICAL NODE LOCATOR : OPERATION IRONHORIZON
               </span>
-              <span className="cr-pill" style={{ background: 'rgba(148,163,184,0.14)', color: 'var(--text-muted)' }}>
+              <span className="cr-pill cr-tabular" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}>
                 {flatOrdered.length} / {sectors.length} VISIBLE
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>↑↓ Navigate · Enter Lock · Esc Close</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              <span className="cr-kbd-desktop-only" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>↑↓ Navigate · Enter Lock · Esc Close</span>
               <button
+                type="button"
                 onClick={onClose}
                 aria-label="Close locator"
                 style={{
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid var(--border-color)',
+                  background: 'var(--bg-tertiary)',
+                  border: '1px solid var(--border-subtle)',
                   color: 'var(--text-secondary)',
-                  borderRadius: '8px',
+                  borderRadius: '7px',
                   padding: '5px',
                   cursor: 'pointer',
                   display: 'flex',
+                  flexShrink: 0,
                 }}
               >
                 <X size={16} />
@@ -260,14 +264,17 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
-              background: 'var(--bg-primary)',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
-              borderRadius: '10px',
-              padding: '9px 13px',
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border-medium)',
+              borderRadius: '9px',
+              padding: '8px 12px',
             }}
           >
-            <Search size={16} color="#38bdf8" />
+            <Search size={16} color="var(--text-muted)" />
             <input
+              id="node-locator-search"
+              name="nodeLocatorSearch"
+              aria-label="Search divisions and missions"
               ref={inputRef}
               value={query}
               onChange={(e) => {
@@ -317,9 +324,9 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                     style={{
                       padding: '4px 10px',
                       borderRadius: '999px',
-                      border: `1px solid ${active ? '#38bdf8' : 'var(--border-color)'}`,
-                      background: active ? 'rgba(56, 189, 248, 0.16)' : 'transparent',
-                      color: active ? '#38bdf8' : 'var(--text-secondary)',
+                      border: `1px solid ${active ? 'var(--accent-amber-border)' : 'var(--border-color)'}`,
+                      background: active ? 'var(--accent-amber-bg)' : 'transparent',
+                      color: active ? 'var(--accent-amber)' : 'var(--text-secondary)',
                       fontSize: '11px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -344,9 +351,9 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                     style={{
                       padding: '4px 9px',
                       borderRadius: '7px',
-                      border: `1px solid ${active ? '#f59e0b' : 'var(--border-color)'}`,
-                      background: active ? 'rgba(245, 158, 11, 0.16)' : 'transparent',
-                      color: active ? '#fbbf24' : 'var(--text-muted)',
+                      border: `1px solid ${active ? 'var(--accent-amber-border)' : 'var(--border-color)'}`,
+                      background: active ? 'var(--accent-amber-bg)' : 'transparent',
+                      color: active ? 'var(--accent-amber)' : 'var(--text-muted)',
                       fontSize: '11px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -366,8 +373,8 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                 marginTop: '11px',
                 padding: '9px 12px',
                 borderRadius: '10px',
-                border: '1px solid rgba(52, 211, 153, 0.35)',
-                background: 'rgba(16, 185, 129, 0.1)',
+                border: '1px solid var(--verdict-ac-border)',
+                background: 'var(--verdict-ac-bg)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -375,9 +382,9 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                 flexWrap: 'wrap',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Sparkles size={15} color="#34d399" />
-                <span style={{ fontSize: '12px', fontWeight: 800, color: '#34d399' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <Sparkles size={15} color="var(--verdict-ac)" />
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--verdict-ac)' }}>
                   NEXT RECOMMENDED OBJECTIVE:
                 </span>
                 <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -388,22 +395,15 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                 </span>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   onSelectSector(recommendedSector.id);
                   onClose();
                 }}
+                className="btn-success"
                 style={{
                   padding: '5px 12px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #10b981, #059669)',
-                  color: '#fff',
                   fontSize: '11.5px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
                 }}
               >
                 <Target size={13} /> Auto-Lock Objective
@@ -478,14 +478,14 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                             onClose();
                           }}
                           style={{
-                            borderRadius: '11px',
+                            borderRadius: '10px',
                             border: `1px solid ${
-                              isSelected || isCursor ? sec.themeColor : 'var(--border-color)'
+                              isSelected || isCursor ? 'var(--accent-amber-border)' : 'var(--border-subtle)'
                             }`,
                             background: isSelected
-                              ? `${sec.themeColor}1c`
+                              ? 'var(--accent-amber-bg)'
                               : isCursor
-                              ? 'rgba(56, 189, 248, 0.08)'
+                              ? 'var(--bg-tertiary)'
                               : 'var(--bg-primary)',
                             padding: '11px 12px',
                             cursor: 'pointer',
@@ -493,34 +493,49 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '7px',
-                            transition: 'border-color 0.15s ease, background 0.15s ease',
+                            transition: 'border-color var(--ease-fast), background-color var(--ease-fast)',
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
                               <span
                                 className="cr-tabular"
                                 style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  fontFamily: 'var(--font-mono)',
                                   fontSize: '10.5px',
-                                  fontWeight: 900,
+                                  fontWeight: 700,
                                   padding: '2px 7px',
                                   borderRadius: '6px',
-                                  background: `${sec.themeColor}22`,
-                                  color: isLocked ? '#94a3b8' : sec.themeColor,
+                                  border: '1px solid var(--border-subtle)',
+                                  background: 'var(--bg-tertiary)',
+                                  color: isLocked ? 'var(--text-muted)' : 'var(--text-primary)',
+                                  flexShrink: 0,
                                 }}
                               >
+                                <span
+                                  style={{
+                                    width: '6px',
+                                    height: '6px',
+                                    borderRadius: '999px',
+                                    background: isLocked ? 'var(--text-muted)' : sec.themeColor,
+                                    flexShrink: 0,
+                                  }}
+                                />
                                 {sec.code}
                               </span>
-                              <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {sec.agentName}
                               </span>
                             </div>
                             {isConquered ? (
-                              <CheckCircle2 size={15} color="#22c55e" />
+                              <CheckCircle2 size={15} color="var(--verdict-ac)" style={{ flexShrink: 0 }} />
                             ) : isLocked ? (
-                              <Lock size={14} color="#64748b" />
+                              <Lock size={14} color="var(--text-muted)" style={{ flexShrink: 0 }} />
                             ) : (
-                              <Crosshair size={14} color={sec.themeColor} />
+                              <Crosshair size={14} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
                             )}
                           </div>
 
@@ -529,13 +544,14 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                           </div>
 
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: 'auto', paddingTop: '4px' }}>
-                            <span className="cr-tabular" style={{ fontSize: '11px', fontWeight: 700, color: isConquered ? '#22c55e' : 'var(--text-secondary)' }}>
+                            <span className="cr-tabular" style={{ fontSize: '11px', fontWeight: 600, color: isConquered ? 'var(--verdict-ac)' : 'var(--text-secondary)' }}>
                               {sec.playableMainSolved}/{sec.playableMainTotal} Core Ops
                               {sec.arsenalRequiredCount > 0 ? ` · ARS ${sec.userArsenalSolved}/${sec.arsenalRequiredCount}` : ''}
                             </span>
 
-                            <div style={{ display: 'flex', gap: '5px' }}>
+                            <div style={{ display: 'flex', gap: '5px', flexShrink: 0 }}>
                               <button
+                                type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onClose();
@@ -544,11 +560,11 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                                 style={{
                                   padding: '3px 7px',
                                   borderRadius: '6px',
-                                  border: '1px solid rgba(245, 158, 11, 0.35)',
-                                  background: 'rgba(245, 158, 11, 0.1)',
-                                  color: '#fbbf24',
+                                  border: '1px solid var(--border-subtle)',
+                                  background: 'var(--bg-tertiary)',
+                                  color: 'var(--text-secondary)',
                                   fontSize: '10.5px',
-                                  fontWeight: 700,
+                                  fontWeight: 600,
                                   cursor: 'pointer',
                                   display: 'inline-flex',
                                   alignItems: 'center',
@@ -561,10 +577,11 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                                 style={{
                                   padding: '3px 8px',
                                   borderRadius: '6px',
-                                  background: `${sec.themeColor}22`,
-                                  color: sec.themeColor,
+                                  border: `1px solid ${isSelected ? 'var(--accent-amber-border)' : 'var(--border-medium)'}`,
+                                  background: isSelected ? 'var(--accent-amber-bg)' : 'var(--bg-secondary)',
+                                  color: isSelected ? 'var(--accent-amber)' : 'var(--text-primary)',
                                   fontSize: '10.5px',
-                                  fontWeight: 800,
+                                  fontWeight: 700,
                                 }}
                               >
                                 Lock On →

@@ -604,9 +604,10 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
 
     return (
       <div style={{ position: 'relative' }}>
-        {/* Isolated 76x76px Corner Radar HUD Badge (zero SVG raster invalidation) */}
+        {/* Isolated 74x74px Corner Radar HUD Badge (desktop only to keep mobile clear) */}
         <div
           aria-hidden="true"
+          className="cr-desktop-only-hud"
           style={{
             position: 'absolute',
             top: '14px',
@@ -614,14 +615,12 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
             width: '74px',
             height: '74px',
             borderRadius: '50%',
-            background: 'rgba(7, 11, 20, 0.94)',
-            border: '1px solid rgba(56, 189, 248, 0.35)',
-            boxShadow: '0 8px 20px rgba(0,0,0,0.45)',
+            background: 'rgba(9, 9, 11, 0.92)',
+            border: '1px solid rgba(255, 255, 255, 0.14)',
             pointerEvents: 'none',
             zIndex: 19,
             overflow: 'hidden',
             contain: 'strict',
-            display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
