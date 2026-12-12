@@ -1,74 +1,71 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { OnMount } from '@monaco-editor/react';
 import {
-  Play,
-  Send,
-  RotateCcw,
-  ChevronLeft,
-  FileText,
-  History,
-  Shield,
   AlertTriangle,
+  Bookmark,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Code2,
+  Copy,
+  Edit3,
+  Eye,
+  FileText,
+  FolderKanban,
+  History,
   Maximize2,
   Minimize2,
-  Terminal as TerminalIcon,
-  CheckCircle2,
-  Clock,
-  Cpu,
+  Play,
   Plus,
-  Trash2,
-  Copy,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  GripVertical,
-  GripHorizontal,
-  Code2,
-  GitBranch,
-  ListOrdered,
-  WrapText,
-  Sparkles,
-  Bookmark,
-  StickyNote,
-  Eye,
-  Edit3,
-  ChevronRight,
-  FolderKanban,
   Radio,
+  RotateCcw,
+  Send,
+  Shield,
+  SlidersHorizontal,
+  Sparkles,
+  StickyNote,
+  Terminal as TerminalIcon,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { useTheme } from '../context/ThemeContext';
+import { requestContestFullscreen } from '../services/antiCheatEngine';
+import { api } from '../services/api';
+import {
+  ExecutionResult,
+  getAvailableRuntimes,
+  runSampleCode,
+  submitSolutionCode,
+} from '../services/codeRunner';
 import {
   CampaignNavContext,
   CampaignSector,
-  Difficulty,
   Language,
   Problem,
   RuntimeStatusResponse,
   TestCase,
 } from '../types';
-import { api } from '../services/api';
-import { AgentCaseFileModal } from './AgentCaseFileModal';
 import { getMilitaryVerdictMessage } from '../utils/militaryComms';
-import {
-  runSampleCode,
-  submitSolutionCode,
-  getAvailableRuntimes,
-  ExecutionResult,
-} from '../services/codeRunner';
-import { SubmissionModal } from './SubmissionModal';
-import { MarkdownRenderer } from './MarkdownRenderer';
-import { OutputDiff } from './OutputDiff';
-import { VerdictBadge, getVerdictMeta } from './VerdictBadge';
-import { InlineNotice } from './ui/InlineNotice';
-import { requestContestFullscreen } from '../services/antiCheatEngine';
-import { getBattleTier } from '../utils/battleTiers';
 import {
   formatBinaryTreeInput,
   formatLinkedListInput,
   parseBinaryTreePreview,
   parseLinkedListPreview,
 } from '../utils/structurePreview';
+import { formatAcceptanceRate, getWorkspaceTierStyle } from '../utils/workspaceSemantics';
+import { AgentCaseFileModal } from './AgentCaseFileModal';
+import { MarkdownRenderer } from './MarkdownRenderer';
+import { OutputDiff } from './OutputDiff';
+import { ProblemListPopover } from './ProblemListPopover';
+import { SubmissionModal } from './SubmissionModal';
+import { EmptyState } from './ui/EmptyState';
+import { InlineNotice } from './ui/InlineNotice';
+import { Skeleton } from './ui/Skeleton';
+import { getVerdictMeta, VerdictBadge } from './VerdictBadge';
 
 interface ProblemWorkspaceProps {
   problem: Problem;
@@ -91,109 +88,198 @@ function getInitialDraft(problem: Problem, lang: Language): string {
   return problem.boilerplate[lang] || '';
 }
 
-const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; input: string }> = ({
-  problemType,
-  input,
-}) => {
-  if (problemType === 'linked_list') {
-    const parsed = parseLinkedListPreview(input);
+function getStructureLabel(problemType: Problem['problemType']): string {
+  if (problemType === 'linked_list') return 'ListNode';
+  if (problemType === 'binary_tree') return 'TreeNode';
+  if (problemType === 'stdio') return 'Stdin / Stdout';
+  return 'Function';
+}
+
+const EditorSkeleton: React.FC = () => (
+  <div
+    role="status"
+    aria-label="Loading code editor"
+    style={{
+      height: '100%',
+      padding: '16px 20px',
+      background: 'var(--bg-code)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '10px',
+    }}
+  >
+    <Skeleton width="38%" height={13} />
+    <Skeleton width="62%" height={13} />
+    <Skeleton width="54%" height={13} />
+    <Skeleton width="72%" height={13} />
+    <Skeleton width="44%" height={13} />
+    <Skeleton width="28%" height={13} />
+  </div>
+);
+
+interface EditorFooterHandle {
+  setCursor: (line: number, column: number) => void;
+  setSavedAt: (time: string | null) => void;
+}
+
+const EditorStatusFooter = React.memo(
+  React.forwardRef<EditorFooterHandle>((_, ref) => {
+    const [cursor, setCursor] = useState({ line: 1, column: 1 });
+    const [savedAt, setSavedAt] = useState<string | null>(null);
+
+    React.useImperativeHandle(
+      ref,
+      () => ({
+        setCursor: (line: number, column: number) => setCursor({ line, column }),
+        setSavedAt: (time: string | null) => setSavedAt(time),
+      }),
+      []
+    );
+
     return (
-      <div
-        style={{
-          marginTop: '6px',
-          padding: '8px 10px',
-          borderRadius: '6px',
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          fontSize: '12px',
-          fontFamily: 'var(--font-mono)',
-        }}
-      >
-        <div style={{ fontSize: '10px', color: 'var(--accent-amber)', fontWeight: 800, marginBottom: '4px' }}>
-          LINKED LIST VISUAL ({parsed.isEmpty ? 'Empty' : `${parsed.count} nodes`})
+      <div className="cr-ws-editor-footer">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span className="cr-tabular">
+            Ln {cursor.line}, Col {cursor.column}
+          </span>
+          <span className="cr-tabular">
+            {savedAt ? `Saved ${savedAt}` : 'Auto-save ready'}
+          </span>
         </div>
-        {!parsed.isValid ? (
-          <span style={{ color: 'var(--verdict-wa)', fontSize: '11.5px' }}>{parsed.warning}</span>
-        ) : parsed.isEmpty ? (
-          <span style={{ color: 'var(--text-muted)' }}>head → null</span>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-            {parsed.values.map((v, idx) => (
-              <React.Fragment key={idx}>
-                <span
-                  style={{
-                    padding: '2px 8px',
-                    borderRadius: '5px',
-                    background: 'var(--accent-amber-bg)',
-                    border: '1px solid var(--accent-amber-border)',
-                    color: 'var(--text-primary)',
-                    fontWeight: 700,
-                  }}
-                >
-                  {v}
-                </span>
-                <span style={{ color: 'var(--text-muted)' }}>→</span>
-              </React.Fragment>
-            ))}
-            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>null</span>
-          </div>
-        )}
+        <div className="cr-kbd-desktop-only" style={{ alignItems: 'center', gap: '10px' }}>
+          <span>Ctrl+Enter Run</span>
+          <span>Ctrl+Shift+Enter Submit</span>
+        </div>
       </div>
     );
-  }
+  })
+);
+EditorStatusFooter.displayName = 'EditorStatusFooter';
 
-  if (problemType === 'binary_tree') {
-    const parsed = parseBinaryTreePreview(input);
-    return (
-      <div
-        style={{
-          marginTop: '6px',
-          padding: '8px 10px',
-          borderRadius: '6px',
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          fontSize: '12px',
-          fontFamily: 'var(--font-mono)',
-        }}
-      >
-        <div style={{ fontSize: '10px', color: 'var(--accent-purple)', fontWeight: 800, marginBottom: '4px' }}>
-          BINARY TREE VISUAL ({parsed.isEmpty ? 'Level 0 • Empty Tree' : `${parsed.levels} level(s)`})
-        </div>
-        {!parsed.isValid ? (
-          <span style={{ color: 'var(--verdict-wa)', fontSize: '11.5px' }}>{parsed.warning}</span>
-        ) : parsed.isEmpty ? (
-          <span style={{ color: 'var(--text-muted)' }}>root = null</span>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {parsed.nodesByLevel.map((row, lvlIdx) => (
-              <div key={lvlIdx} style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '10.5px', color: 'var(--text-dim)', minWidth: '30px' }}>L{lvlIdx + 1}:</span>
-                {row.map((val, nIdx) => (
+const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; input: string }> =
+  React.memo(({ problemType, input }) => {
+    if (problemType === 'linked_list') {
+      const parsed = parseLinkedListPreview(input);
+      return (
+        <div
+          style={{
+            marginTop: '8px',
+            padding: '8px 10px',
+            borderRadius: '6px',
+            background: 'var(--bg-code)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '12px',
+            fontFamily: 'var(--font-mono)',
+          }}
+        >
+          <div
+            className="cr-tabular"
+            style={{
+              fontSize: '10.5px',
+              color: 'var(--accent-amber)',
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+              marginBottom: '4px',
+            }}
+          >
+            LINKED LIST ({parsed.isEmpty ? 'Empty' : `${parsed.count} nodes`})
+          </div>
+          {!parsed.isValid ? (
+            <span style={{ color: 'var(--verdict-wa)', fontSize: '11.5px' }}>{parsed.warning}</span>
+          ) : parsed.isEmpty ? (
+            <span style={{ color: 'var(--text-secondary)' }}>head → null</span>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+              {parsed.values.map((v, idx) => (
+                <React.Fragment key={idx}>
                   <span
-                    key={nIdx}
+                    className="cr-tabular"
                     style={{
                       padding: '1px 7px',
                       borderRadius: '5px',
-                      background: val === null ? 'transparent' : 'var(--accent-purple-bg)',
-                      border: val === null ? '1px dashed var(--border-subtle)' : '1px solid var(--accent-purple-border)',
-                      color: val === null ? 'var(--text-dim)' : 'var(--text-primary)',
-                      fontWeight: val === null ? 400 : 700,
-                      fontSize: '11.5px',
+                      background: 'var(--accent-amber-bg)',
+                      border: '1px solid var(--accent-amber-border)',
+                      color: 'var(--text-primary)',
+                      fontWeight: 600,
                     }}
                   >
-                    {val === null ? 'null' : val}
+                    {v}
                   </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
+                  <span style={{ color: 'var(--text-secondary)' }}>→</span>
+                </React.Fragment>
+              ))}
+              <span style={{ color: 'var(--text-secondary)', fontStyle: 'italic' }}>null</span>
+            </div>
+          )}
+        </div>
+      );
+    }
 
-  return null;
-};
+    if (problemType === 'binary_tree') {
+      const parsed = parseBinaryTreePreview(input);
+      return (
+        <div
+          style={{
+            marginTop: '8px',
+            padding: '8px 10px',
+            borderRadius: '6px',
+            background: 'var(--bg-code)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '12px',
+            fontFamily: 'var(--font-mono)',
+          }}
+        >
+          <div
+            className="cr-tabular"
+            style={{
+              fontSize: '10.5px',
+              color: 'var(--accent-blue)',
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+              marginBottom: '4px',
+            }}
+          >
+            BINARY TREE ({parsed.isEmpty ? 'Level 0 · Empty' : `${parsed.levels} level(s)`})
+          </div>
+          {!parsed.isValid ? (
+            <span style={{ color: 'var(--verdict-wa)', fontSize: '11.5px' }}>{parsed.warning}</span>
+          ) : parsed.isEmpty ? (
+            <span style={{ color: 'var(--text-secondary)' }}>root = null</span>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {parsed.nodesByLevel.map((row, lvlIdx) => (
+                <div key={lvlIdx} style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <span className="cr-tabular" style={{ fontSize: '10.5px', color: 'var(--text-secondary)', minWidth: '28px' }}>
+                    L{lvlIdx + 1}:
+                  </span>
+                  {row.map((val, nIdx) => (
+                    <span
+                      key={nIdx}
+                      className="cr-tabular"
+                      style={{
+                        padding: '1px 7px',
+                        borderRadius: '5px',
+                        background: val === null ? 'transparent' : 'var(--accent-blue-bg)',
+                        border: val === null ? '1px dashed var(--border-medium)' : '1px solid var(--accent-blue-border)',
+                        color: val === null ? 'var(--text-secondary)' : 'var(--text-primary)',
+                        fontWeight: val === null ? 400 : 600,
+                        fontSize: '11.5px',
+                      }}
+                    >
+                      {val === null ? 'null' : val}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return null;
+  });
+StructurePreviewBadge.displayName = 'StructurePreviewBadge';
 
 export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   problem,
@@ -233,6 +319,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
   const monacoRef = useRef<Parameters<OnMount>[1] | null>(null);
   const suppressChangeRef = useRef<boolean>(false);
+  const footerRef = useRef<EditorFooterHandle>(null);
 
   const [fontSize, setFontSize] = useState<number>(14);
   const [tabSize, setTabSize] = useState<number>(2);
@@ -244,11 +331,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       return true;
     }
   });
+  const [showEditorSettings, setShowEditorSettings] = useState<boolean>(false);
+  const [confirmingReset, setConfirmingReset] = useState<boolean>(false);
   const [isEditorExpanded, setIsEditorExpanded] = useState<boolean>(false);
-  const [cursorPos, setCursorPos] = useState<{ line: number; column: number }>({ line: 1, column: 1 });
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
-  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [runtimes, setRuntimes] = useState<RuntimeStatusResponse | null>(null);
+
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const settingsBtnRef = useRef<HTMLButtonElement>(null);
 
   // Split Pane Layout (percentages)
   const containerRef = useRef<HTMLDivElement>(null);
@@ -265,6 +355,20 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const [showTags, setShowTags] = useState(false);
   const [campSector, setCampSector] = useState<CampaignSector | null>(null);
   const [showCaseFileModal, setShowCaseFileModal] = useState(false);
+
+  // Undo buffers for non-destructive workflows
+  const [loadedCodeBackup, setLoadedCodeBackup] = useState<{
+    code: string;
+    language: Language;
+  } | null>(null);
+  const [deletedCaseBackup, setDeletedCaseBackup] = useState<{
+    testCase: TestCase;
+    index: number;
+  } | null>(null);
+
+  // Popover anchor for Save to List
+  const [showListMenu, setShowListMenu] = useState(false);
+  const listBtnRef = useRef<HTMLButtonElement>(null);
 
   const loadCampSector = useCallback(async () => {
     if (!campaignSectorId || isContestMode) {
@@ -287,21 +391,24 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
   useEffect(() => {
     setShowTags(false);
+    setConfirmingReset(false);
+    setLoadedCodeBackup(null);
+    setDeletedCaseBackup(null);
   }, [problem.id]);
 
-  // Personal Revision Notes & Custom Lists state
+  // Personal Revision Notes state
   const [noteContent, setNoteContent] = useState('');
   const [notePreview, setNotePreview] = useState(false);
   const [noteSaving, setNoteSaving] = useState(false);
   const [noteSavedAt, setNoteSavedAt] = useState<string | null>(null);
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [noteLoadedForId, setNoteLoadedForId] = useState<string | null>(null);
-  const [showListMenu, setShowListMenu] = useState(false);
-  const [quickNewListName, setQuickNewListName] = useState('');
 
   useEffect(() => {
     let active = true;
     setNoteLoadedForId(null);
     setNoteSavedAt(null);
+    setNoteError(null);
     if (!currentUser) {
       setNoteContent('');
       setNoteLoadedForId(problem.id);
@@ -315,10 +422,11 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         setNoteSavedAt(res.note?.updatedAt || null);
         setNoteLoadedForId(problem.id);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
         setNoteContent('');
         setNoteLoadedForId(problem.id);
+        setNoteError((err as Error).message || 'Could not load saved notes.');
       });
     return () => {
       active = false;
@@ -328,11 +436,12 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const handleSaveNote = async (contentOverride?: string) => {
     if (!currentUser) return;
     setNoteSaving(true);
+    setNoteError(null);
     try {
       const saved = await api.saveProblemNote(problem.id, contentOverride ?? noteContent);
       setNoteSavedAt(saved.note?.updatedAt || new Date().toISOString());
-    } catch {
-      // Silent fallback; user can retry with Save button
+    } catch (err) {
+      setNoteError((err as Error).message || 'Failed to save note. Please retry.');
     } finally {
       setNoteSaving(false);
     }
@@ -343,22 +452,21 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     const timer = setTimeout(() => {
       api
         .saveProblemNote(problem.id, noteContent)
-        .then((saved) => setNoteSavedAt(saved.note?.updatedAt || new Date().toISOString()))
-        .catch(() => {});
+        .then((saved) => {
+          setNoteSavedAt(saved.note?.updatedAt || new Date().toISOString());
+          setNoteError(null);
+        })
+        .catch((err) => {
+          setNoteError((err as Error).message || 'Auto-save failed. Use Save to retry.');
+        });
     }, 900);
     return () => clearTimeout(timer);
   }, [noteContent, problem.id, currentUser?.id, noteLoadedForId]);
 
-  const handleQuickCreateList = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const title = quickNewListName.trim();
-    if (!title) return;
-    const created = await createProblemList(title);
-    await toggleProblemInList(created.id, problem.id);
-    setQuickNewListName('');
-  };
-
-  const problemInAnyList = problemLists.some((l) => l.problemIds.includes(problem.id));
+  const problemInAnyList = useMemo(
+    () => problemLists.some((l) => l.problemIds.includes(problem.id)),
+    [problemLists, problem.id]
+  );
 
   // Testcases & Quick Converters
   const [customTestCases, setCustomTestCases] = useState<TestCase[]>(problem.sampleTestCases);
@@ -388,19 +496,36 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       .catch(() => {});
   }, []);
 
-  // Ensure selectedLanguage stays allowed in contest mode
   useEffect(() => {
     if (!allowedLanguages.includes(selectedLanguage)) {
       setSelectedLanguage(allowedLanguages[0]);
     }
   }, [contestId, allowedLanguages, selectedLanguage]);
 
-  // Adjust sensible default tabSize when switching languages
   useEffect(() => {
     setTabSize(selectedLanguage === 'javascript' ? 2 : 4);
   }, [selectedLanguage]);
 
-  // Sync editor draft imperatively ONLY when problem or language changes (prevents cursor jumping!)
+  // Close editor settings popover on Escape or outside click
+  useEffect(() => {
+    if (!showEditorSettings) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowEditorSettings(false);
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (settingsRef.current?.contains(target) || settingsBtnRef.current?.contains(target)) return;
+      setShowEditorSettings(false);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [showEditorSettings]);
+
   const applyCodeToEditor = useCallback((nextCode: string) => {
     codeRef.current = nextCode;
     const editor = editorRef.current;
@@ -411,12 +536,16 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     }
   }, []);
 
-  useEffect(() => {
-    const initial = getInitialDraft(problem, selectedLanguage);
-    applyCodeToEditor(initial);
-  }, [problem, selectedLanguage, applyCodeToEditor]);
+  const initialDraft = useMemo(
+    () => getInitialDraft(problem, selectedLanguage),
+    [problem, selectedLanguage]
+  );
 
-  // Reset test cases & results when switching problems
+  useEffect(() => {
+    applyCodeToEditor(initialDraft);
+    footerRef.current?.setSavedAt(null);
+  }, [initialDraft, applyCodeToEditor]);
+
   useEffect(() => {
     setCustomTestCases(
       problem.sampleTestCases.length > 0
@@ -429,32 +558,80 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     setRunError(null);
   }, [problem.id, problem.sampleTestCases]);
 
-  // Resizable split pane drag handlers
+  // Pointer-event split pane drag handlers (mouse + touch + pen safe)
   useEffect(() => {
     if (!draggingAxis) return;
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.userSelect = 'none';
+
+    const handlePointerMove = (e: PointerEvent) => {
       if (draggingAxis === 'h' && containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
+        if (rect.width <= 0) return;
         const pct = ((e.clientX - rect.left) / rect.width) * 100;
-        setLeftWidthPct(Math.min(70, Math.max(25, pct)));
+        setLeftWidthPct(Math.round(Math.min(70, Math.max(25, pct)) * 10) / 10);
       } else if (draggingAxis === 'v' && rightPaneRef.current) {
         const rect = rightPaneRef.current.getBoundingClientRect();
+        if (rect.height <= 0) return;
         const pct = ((e.clientY - rect.top) / rect.height) * 100;
-        setEditorHeightPct(Math.min(82, Math.max(22, pct)));
+        setEditorHeightPct(Math.round(Math.min(82, Math.max(22, pct)) * 10) / 10);
         if (isConsoleCollapsed && pct < 80) setIsConsoleCollapsed(false);
       }
     };
 
-    const handleMouseUp = () => setDraggingAxis(null);
+    const stopDrag = () => setDraggingAxis(null);
 
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', stopDrag);
+    window.addEventListener('pointercancel', stopDrag);
+    window.addEventListener('blur', stopDrag);
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.userSelect = prevUserSelect;
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopDrag);
+      window.removeEventListener('pointercancel', stopDrag);
+      window.removeEventListener('blur', stopDrag);
     };
   }, [draggingAxis, isConsoleCollapsed]);
+
+  const handleHorizontalResizerKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setLeftWidthPct((v) => Math.max(25, v - 2));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setLeftWidthPct((v) => Math.min(70, v + 2));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setLeftWidthPct(25);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setLeftWidthPct(70);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      setLeftWidthPct(45);
+    }
+  };
+
+  const handleVerticalResizerKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setEditorHeightPct((v) => Math.max(22, v - 2));
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setEditorHeightPct((v) => Math.min(82, v + 2));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setEditorHeightPct(22);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setEditorHeightPct(82);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      setEditorHeightPct(62);
+    }
+  };
 
   // Anti-cheat listeners in contest mode
   useEffect(() => {
@@ -548,9 +725,11 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       codeRef.current = val;
       try {
         localStorage.setItem(DRAFT_KEY(problem.id, selectedLanguage), val);
-        setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        footerRef.current?.setSavedAt(
+          new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        );
       } catch {
-        // ignore
+        // ignore storage errors
       }
     },
     [isContestMode, contestId, contest?.allowPaste, currentUser, problem.id, selectedLanguage, logAntiCheatEvent]
@@ -596,9 +775,18 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     } finally {
       setIsSubmitting(false);
     }
-  }, [isRunning, isSubmitting, problem, selectedLanguage, contestId, refreshSubmissions, campaignSectorId, loadCampSector, onSubmitted]);
+  }, [
+    isRunning,
+    isSubmitting,
+    problem,
+    selectedLanguage,
+    contestId,
+    refreshSubmissions,
+    campaignSectorId,
+    loadCampSector,
+    onSubmitted,
+  ]);
 
-  // Keep latest handlers in refs so Monaco commands always invoke fresh callbacks
   const runHandlerRef = useRef(handleRunCode);
   const submitHandlerRef = useRef(handleSubmitCode);
   useEffect(() => {
@@ -610,7 +798,6 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     editorRef.current = editor;
     monacoRef.current = monaco;
 
-    // Ensure initial value matches current draft
     const initial = getInitialDraft(problem, selectedLanguage);
     if (editor.getValue() !== initial) {
       suppressChangeRef.current = true;
@@ -619,10 +806,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     }
 
     editor.onDidChangeCursorPosition((e) => {
-      setCursorPos({ line: e.position.lineNumber, column: e.position.column });
+      footerRef.current?.setCursor(e.position.lineNumber, e.position.column);
     });
 
-    // Override Ctrl+Enter inside Monaco so it runs code instead of inserting a blank line
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
       runHandlerRef.current();
     });
@@ -631,7 +817,6 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     });
   };
 
-  // Global shortcut fallback when focus is outside Monaco
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (editorRef.current?.hasTextFocus()) return;
@@ -645,16 +830,16 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const handleResetCode = () => {
-    if (window.confirm('Reset editor to starter template?')) {
-      const starter = problem.boilerplate[selectedLanguage] || '';
-      applyCodeToEditor(starter);
-      try {
-        localStorage.removeItem(DRAFT_KEY(problem.id, selectedLanguage));
-      } catch {
-        // ignore
-      }
+  const performResetCode = () => {
+    const starter = problem.boilerplate[selectedLanguage] || '';
+    applyCodeToEditor(starter);
+    try {
+      localStorage.removeItem(DRAFT_KEY(problem.id, selectedLanguage));
+    } catch {
+      // ignore
     }
+    footerRef.current?.setSavedAt(null);
+    setConfirmingReset(false);
   };
 
   const handleCopyCode = () => {
@@ -681,122 +866,69 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
   const handleRemoveCustomCase = (idx: number) => {
     if (customTestCases.length <= 1) return;
+    const removed = customTestCases[idx];
+    setDeletedCaseBackup({ testCase: removed, index: idx });
     setCustomTestCases((prev) => prev.filter((_, i) => i !== idx));
     setActiveTestCaseIndex((prev) => Math.max(0, prev >= idx ? prev - 1 : prev));
   };
 
-  const getDifficultyBadge = (diff: Difficulty) => {
-    const tier = getBattleTier(problem.problemRating);
-    return (
-      <span
-        title={`${tier.name} Tier (Base ${diff})`}
-        style={{
-          color: tier.color,
-          background: tier.bg,
-          border: `1px solid ${tier.border}`,
-          padding: '2px 9px',
-          borderRadius: '999px',
-          fontSize: '11px',
-          fontWeight: 800,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '4px',
-          letterSpacing: '0.3px',
-        }}
-      >
-        {tier.label} • {problem.problemRating ?? 1000}
-      </span>
-    );
+  const handleUndoRemoveCase = () => {
+    if (!deletedCaseBackup) return;
+    const { testCase, index } = deletedCaseBackup;
+    setCustomTestCases((prev) => {
+      const copy = [...prev];
+      copy.splice(Math.min(index, copy.length), 0, testCase);
+      return copy;
+    });
+    setActiveTestCaseIndex(index);
+    setDeletedCaseBackup(null);
   };
 
-  const getStructureBadge = () => {
-    if (problem.problemType === 'linked_list') {
-      return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '11px',
-            padding: '2px 8px',
-            borderRadius: '999px',
-            background: 'var(--accent-amber-bg)',
-            border: '1px solid var(--accent-amber-border)',
-            color: 'var(--accent-amber)',
-            fontWeight: 700,
-          }}
-        >
-          <ListOrdered size={11} /> Linked List (ListNode)
-        </span>
-      );
-    }
-    if (problem.problemType === 'binary_tree') {
-      return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '11px',
-            padding: '2px 8px',
-            borderRadius: '999px',
-            background: 'var(--accent-purple-bg)',
-            border: '1px solid var(--accent-purple-border)',
-            color: 'var(--accent-purple)',
-            fontWeight: 700,
-          }}
-        >
-          <GitBranch size={11} /> Binary Tree (TreeNode)
-        </span>
-      );
-    }
-    if (problem.problemType === 'stdio') {
-      return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '11px',
-            padding: '2px 8px',
-            borderRadius: '999px',
-            background: 'var(--bg-tertiary)',
-            border: '1px solid var(--border-subtle)',
-            color: 'var(--text-secondary)',
-            fontWeight: 700,
-          }}
-        >
-          <TerminalIcon size={11} /> Stdin / Stdout
-        </span>
-      );
-    }
-    return (
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '4px',
-          fontSize: '11px',
-          padding: '2px 8px',
-          borderRadius: '999px',
-          background: 'var(--verdict-ac-bg)',
-          border: '1px solid var(--verdict-ac-border)',
-          color: 'var(--verdict-ac)',
-          fontWeight: 700,
-        }}
-      >
-        <Code2 size={11} /> Function Mode
-      </span>
-    );
-  };
+  const editorOptions = useMemo(
+    () => ({
+      fontSize,
+      tabSize,
+      insertSpaces: true,
+      autoIndent: 'advanced' as const,
+      formatOnPaste: false,
+      formatOnType: false,
+      wordWrap,
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false,
+      lineNumbers: 'on' as const,
+      automaticLayout: true,
+      smoothScrolling: true,
+      cursorBlinking: 'smooth' as const,
+      cursorSmoothCaretAnimation: 'on' as const,
+      bracketPairColorization: { enabled: true },
+      guides: { bracketPairs: true, indentation: true },
+      fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace",
+      fontLigatures: true,
+      padding: { top: 12, bottom: 12 },
+      quickSuggestions: autocompleteEnabled,
+      suggestOnTriggerCharacters: autocompleteEnabled,
+      wordBasedSuggestions: (autocompleteEnabled ? 'matchingDocuments' : 'off') as 'matchingDocuments' | 'off',
+      parameterHints: { enabled: autocompleteEnabled },
+      acceptSuggestionOnEnter: (autocompleteEnabled ? 'on' : 'off') as 'on' | 'off',
+      tabCompletion: (autocompleteEnabled ? 'on' : 'off') as 'on' | 'off',
+      inlineSuggest: { enabled: autocompleteEnabled },
+      snippetSuggestions: (autocompleteEnabled ? 'inline' : 'none') as 'inline' | 'none',
+    }),
+    [fontSize, tabSize, wordWrap, autocompleteEnabled]
+  );
 
-  const problemSubmissions = submissions.filter((s) => s.problemId === problem.id);
+  const problemSubmissions = useMemo(
+    () => submissions.filter((s) => s.problemId === problem.id),
+    [submissions, problem.id]
+  );
+
   const activeCase = customTestCases[activeTestCaseIndex] || customTestCases[0];
   const activeResultCase = runResult?.results[activeResultCaseIndex] || runResult?.results[0];
   const selectedLangRuntime = runtimes?.languages[selectedLanguage];
   const sig = problem.functionSignature;
+  const tierStyle = getWorkspaceTierStyle(problem.problemRating);
 
-  // Seamless Warfare Camp Prev/Next & Dropdown state
+  // Campaign navigation
   const playableUnlockedMissions = useMemo(() => {
     if (!campSector) return [];
     return campSector.missions.filter(
@@ -850,24 +982,56 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         }
       : null;
 
+  const leftTabsOrder: Array<'description' | 'submissions' | 'notes'> = ['description', 'submissions', 'notes'];
+  const handleLeftTabKeyDown = (e: React.KeyboardEvent, current: 'description' | 'submissions' | 'notes') => {
+    const idx = leftTabsOrder.indexOf(current);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setLeftTab(leftTabsOrder[(idx + 1) % leftTabsOrder.length]);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setLeftTab(leftTabsOrder[(idx - 1 + leftTabsOrder.length) % leftTabsOrder.length]);
+    }
+  };
+
+  const handleConsoleTabKeyDown = (e: React.KeyboardEvent, current: 'testcase' | 'result') => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setConsoleTab(current === 'testcase' ? 'result' : 'testcase');
+      setIsConsoleCollapsed(false);
+    }
+  };
+
+  const handleLoadSubmissionCode = (subCode: string, subLanguage: Language) => {
+    const currentCode = editorRef.current?.getValue() ?? codeRef.current;
+    setLoadedCodeBackup({ code: currentCode, language: selectedLanguage });
+    setSelectedLanguage(subLanguage);
+    try {
+      localStorage.setItem(DRAFT_KEY(problem.id, subLanguage), subCode);
+    } catch {
+      // ignore
+    }
+    applyCodeToEditor(subCode);
+    setMobilePane('editor');
+  };
+
+  const handleUndoLoadCode = () => {
+    if (!loadedCodeBackup) return;
+    setSelectedLanguage(loadedCodeBackup.language);
+    try {
+      localStorage.setItem(DRAFT_KEY(problem.id, loadedCodeBackup.language), loadedCodeBackup.code);
+    } catch {
+      // ignore
+    }
+    applyCodeToEditor(loadedCodeBackup.code);
+    setLoadedCodeBackup(null);
+  };
+
   return (
-    <div style={{ height: isContestMode ? '100%' : 'calc(100vh - 56px)', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-app)', minWidth: 0 }}>
+    <div className={`cr-ws-root ${isContestMode ? 'is-contest' : ''}`}>
       {/* Top Workspace Toolbar */}
-      <div
-        style={{
-          minHeight: '46px',
-          backgroundColor: 'var(--bg-secondary)',
-          borderBottom: '1px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '6px 12px',
-          gap: '8px',
-          flexWrap: 'wrap',
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap', flex: '1 1 220px' }}>
+      <div className="cr-ws-topbar">
+        <div className="cr-ws-topbar-left">
           {!isContestMode && (
             <button
               type="button"
@@ -875,8 +1039,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               className="btn-secondary"
               style={{ padding: '4px 10px', fontSize: '12px', height: '30px', flexShrink: 0 }}
             >
-              <ChevronLeft size={14} />
-              {campSector ? 'Warfare Map' : 'Problem List'}
+              <ChevronLeft size={14} aria-hidden="true" />
+              {campSector ? 'Warfare Map' : 'Problems'}
             </button>
           )}
 
@@ -888,50 +1052,41 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 onClick={() => prevCampMission?.problemId && onSelectCampaignProblem(prevCampMission.problemId)}
                 className="btn-secondary"
                 title={prevCampMission ? `Previous: ${prevCampMission.codename}` : 'No previous mission'}
-                style={{
-                  padding: '4px 8px',
-                  fontSize: '11.5px',
-                  height: '30px',
-                }}
+                style={{ padding: '4px 8px', fontSize: '11.5px', height: '30px' }}
               >
-                <ChevronLeft size={13} /> Prev
+                <ChevronLeft size={13} aria-hidden="true" /> Prev
               </button>
 
               <select
                 aria-label="Jump between operations in this division"
                 value={problem.id}
                 onChange={(e) => e.target.value && onSelectCampaignProblem(e.target.value)}
-                title="Jump between operations in this camp"
+                title="Jump between operations in this division"
                 style={{
                   height: '30px',
-                  fontSize: '11.5px',
-                  fontWeight: 600,
+                  fontSize: '12px',
+                  fontWeight: 500,
                   padding: '2px 8px',
-                  maxWidth: '170px',
-                  background: 'var(--bg-tertiary)',
-                  borderColor: 'var(--border-medium)',
+                  maxWidth: '180px',
+                  background: 'var(--bg-primary)',
                 }}
               >
                 {campSector.missions.map((m, idx) => {
                   const canOpen = !m.isRedacted && !m.missionLocked && m.isPlayable && !!m.problemId;
                   const isBossRow = m.missionType === 'boss' || m.isBossHidden;
                   const label = m.isRedacted
-                    ? '★ CLASSIFIED FINAL TARGET'
+                    ? '[Classified] Final Target'
                     : isBossRow
-                    ? `★ ${m.problemTitle}${m.isBossHiddenForPlayers ? ' [HQ View]' : ''}`
+                    ? `[Boss] ${m.problemTitle}${m.isBossHiddenForPlayers ? ' (HQ View)' : ''}`
                     : `${idx + 1}. ${
                         m.status === 'solved'
-                          ? `✓ ${m.problemTitle}`
+                          ? `[Solved] ${m.problemTitle}`
                           : m.missionLocked
-                            ? `🔒 ${m.problemTitle}`
+                            ? `[Locked] ${m.problemTitle}`
                             : m.problemTitle
                       }`;
                   return (
-                    <option
-                      key={m.id}
-                      value={m.problemId || m.id}
-                      disabled={!canOpen}
-                    >
+                    <option key={m.id} value={m.problemId || m.id} disabled={!canOpen}>
                       {label}
                     </option>
                   );
@@ -944,13 +1099,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 onClick={() => nextCampMission?.problemId && onSelectCampaignProblem(nextCampMission.problemId)}
                 className="btn-secondary"
                 title={nextCampMission ? `Next: ${nextCampMission.codename}` : 'No next unlocked mission'}
-                style={{
-                  padding: '4px 8px',
-                  fontSize: '11.5px',
-                  height: '30px',
-                }}
+                style={{ padding: '4px 8px', fontSize: '11.5px', height: '30px' }}
               >
-                Next <ChevronRight size={13} />
+                Next <ChevronRight size={13} aria-hidden="true" />
               </button>
 
               <button
@@ -958,39 +1109,15 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 onClick={() => setShowCaseFileModal(true)}
                 className="btn-secondary"
                 title={`View Case File: ${campSector.agentName}`}
-                style={{
-                  padding: '4px 9px',
-                  fontSize: '11.5px',
-                  height: '30px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                }}
+                style={{ padding: '4px 9px', fontSize: '11.5px', height: '30px' }}
               >
-                <FolderKanban size={13} color="var(--accent-amber)" />
+                <FolderKanban size={13} color="var(--accent-amber)" aria-hidden="true" />
                 <span>Case File</span>
-                <span style={{ width: '6px', height: '6px', borderRadius: '999px', background: campSector.themeColor }} />
               </button>
             </div>
           )}
 
-          <span
-            style={{
-              fontWeight: 700,
-              fontSize: '14px',
-              color: 'var(--text-primary)',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              maxWidth: '100%',
-            }}
-          >
-            {displayProblemTitle}
-          </span>
-          <span className="cr-kbd-desktop-only" style={{ alignItems: 'center', gap: '6px' }}>
-            {getDifficultyBadge(problem.difficulty)}
-            {getStructureBadge()}
-          </span>
+          <span className="cr-ws-topbar-title">{displayProblemTitle}</span>
 
           {isContestMode && (
             <span
@@ -998,19 +1125,31 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                background: 'var(--accent-purple-bg)',
-                border: '1px solid var(--accent-purple-border)',
-                padding: '2px 9px',
-                borderRadius: '999px',
+                background: 'var(--accent-amber-bg)',
+                border: '1px solid var(--accent-amber-border)',
+                padding: '2px 8px',
+                borderRadius: '6px',
                 fontSize: '11px',
-                color: 'var(--accent-purple)',
-                fontWeight: 700,
+                color: 'var(--accent-amber)',
+                fontWeight: 600,
+                flexShrink: 0,
               }}
             >
-              <Shield size={12} />
+              <Shield size={12} aria-hidden="true" />
               Sentinel Active
               {tabSwitchCount > 0 && (
-                <span style={{ background: 'var(--verdict-wa)', color: '#fff', padding: '0 5px', borderRadius: '999px', fontSize: '10px' }}>
+                <span
+                  className="cr-tabular"
+                  style={{
+                    background: 'var(--verdict-wa-solid)',
+                    color: '#ffffff',
+                    padding: '0 5px',
+                    borderRadius: '4px',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                  }}
+                >
                   {tabSwitchCount}
                 </span>
               )}
@@ -1018,181 +1157,106 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           )}
         </div>
 
-        {/* Center/Right Run & Submit Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {currentUser && (
-            <div style={{ position: 'relative' }}>
-              <button
-                type="button"
-                onClick={() => setShowListMenu((prev) => !prev)}
-                className="btn-secondary"
-                style={{
-                  padding: '6px 10px',
-                  fontSize: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  borderColor: problemInAnyList ? 'var(--accent-gold)' : 'var(--border-subtle)',
-                  color: problemInAnyList ? 'var(--accent-gold)' : 'var(--text-secondary)',
-                }}
-                title="Save problem to a custom list"
-              >
-                <Bookmark size={13} fill={problemInAnyList ? 'currentColor' : 'none'} />
-                Save to List
-              </button>
-              {showListMenu && (
-                <div
-                  className="cr-dropdown-enter"
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 6px)',
-                    right: 0,
-                    width: '250px',
-                    background: 'var(--bg-secondary)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: '10px',
-                    padding: '10px',
-                    zIndex: 60,
-                    boxShadow: '0 12px 30px rgba(0,0,0,0.45)',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)' }}>YOUR PROBLEM LISTS</span>
-                    <button
-                      type="button"
-                      onClick={() => setShowListMenu(false)}
-                      style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px' }}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '170px', overflowY: 'auto', marginBottom: '8px' }}>
-                    {problemLists.length === 0 ? (
-                      <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', padding: '6px 2px' }}>No lists yet. Create one below.</div>
-                    ) : (
-                      problemLists.map((list) => {
-                        const checked = list.problemIds.includes(problem.id);
-                        return (
-                          <button
-                            key={list.id}
-                            type="button"
-                            onClick={() => toggleProblemInList(list.id, problem.id)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              padding: '6px 8px',
-                              borderRadius: '6px',
-                              border: '1px solid',
-                              borderColor: checked ? 'rgba(245, 158, 11, 0.35)' : 'transparent',
-                              background: checked ? 'rgba(245, 158, 11, 0.1)' : 'var(--bg-tertiary)',
-                              color: 'var(--text-primary)',
-                              fontSize: '12px',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                            }}
-                          >
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</span>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: checked ? 'var(--accent-gold)' : 'var(--text-muted)' }}>
-                              {checked ? '✓' : '+'}
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                  <form onSubmit={handleQuickCreateList} style={{ display: 'flex', gap: '6px' }}>
-                    <input
-                      type="text"
-                      value={quickNewListName}
-                      onChange={(e) => setQuickNewListName(e.target.value)}
-                      placeholder="New list title..."
-                      style={{
-                        flex: 1,
-                        fontSize: '11.5px',
-                        padding: '5px 8px',
-                        borderRadius: '6px',
-                        border: '1px solid var(--border-subtle)',
-                        background: 'var(--bg-primary)',
-                        color: 'var(--text-primary)',
-                      }}
-                    />
-                    <button
-                      type="submit"
-                      className="btn-primary"
-                      style={{ padding: '5px 8px', fontSize: '11.5px', display: 'flex', alignItems: 'center', gap: '3px' }}
-                    >
-                      <Plus size={12} /> Add
-                    </button>
-                  </form>
-                </div>
-              )}
-            </div>
-          )}
-          {isContestMode && !isFullscreen && (
-            <button
-              onClick={requestContestFullscreen}
-              className="btn-secondary"
-              style={{ height: '30px', fontSize: '12px', padding: '4px 10px', color: 'var(--accent-amber)' }}
-            >
-              <Maximize2 size={13} />
-              Fullscreen
-            </button>
-          )}
-
+        {/* Right Run / Submit / Save Actions */}
+        <div className="cr-ws-topbar-right">
           <button
+            type="button"
             onClick={handleRunCode}
             disabled={isRunning || isSubmitting}
             className="btn-secondary"
             title="Run Sample Tests (Ctrl+Enter)"
-            style={{ height: '32px', fontSize: '13px', padding: '4px 14px' }}
+            style={{ height: '30px', fontSize: '12.5px', padding: '0 12px' }}
           >
-            <Play size={14} color="var(--accent-amber)" />
-            {isRunning ? 'Running...' : 'Run'}
+            <Play size={13} color="var(--accent-amber)" aria-hidden="true" />
+            <span>{isRunning ? 'Running...' : 'Run'}</span>
+            <kbd className="cr-ws-kbd cr-kbd-desktop-only">Ctrl+↵</kbd>
           </button>
 
           <button
+            type="button"
             onClick={handleSubmitCode}
             disabled={isRunning || isSubmitting}
             className="btn-primary"
             title="Submit Solution (Ctrl+Shift+Enter)"
-            style={{ height: '32px', fontSize: '13px', padding: '4px 16px' }}
+            style={{ height: '30px', fontSize: '12.5px', padding: '0 14px' }}
           >
-            <Send size={14} />
-            {isSubmitting ? 'Judging...' : 'Submit'}
+            <Send size={13} aria-hidden="true" />
+            <span>{isSubmitting ? 'Judging...' : 'Submit'}</span>
+            <kbd className="cr-ws-kbd cr-kbd-desktop-only">Ctrl+⇧+↵</kbd>
           </button>
+
+          {currentUser && (
+            <>
+              <span className="cr-ws-divider-v cr-kbd-desktop-only" aria-hidden="true" />
+              <button
+                ref={listBtnRef}
+                type="button"
+                aria-expanded={showListMenu}
+                aria-haspopup="dialog"
+                onClick={() => setShowListMenu((prev) => !prev)}
+                className="btn-secondary"
+                style={{
+                  height: '30px',
+                  padding: '0 10px',
+                  fontSize: '12px',
+                  borderColor: problemInAnyList ? 'var(--accent-amber-border)' : undefined,
+                  color: problemInAnyList ? 'var(--accent-amber)' : undefined,
+                }}
+                title="Save problem to a custom list"
+              >
+                <Bookmark size={13} fill={problemInAnyList ? 'currentColor' : 'none'} aria-hidden="true" />
+                Save
+              </button>
+            </>
+          )}
+
+          {isContestMode && !isFullscreen && (
+            <button
+              type="button"
+              onClick={requestContestFullscreen}
+              className="btn-secondary"
+              style={{ height: '30px', fontSize: '12px', padding: '0 10px', color: 'var(--accent-amber)' }}
+            >
+              <Maximize2 size={13} aria-hidden="true" />
+              Fullscreen
+            </button>
+          )}
         </div>
       </div>
 
       {/* Proctoring Warning Banner */}
       {showCheatWarning && (
         <div
+          role="alert"
           style={{
-            background: 'var(--verdict-wa)',
-            color: '#fff',
-            padding: '8px 18px',
+            background: 'var(--verdict-wa-solid)',
+            color: '#ffffff',
+            padding: '8px 16px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '10px',
             fontSize: '12.5px',
             fontWeight: 600,
             flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <AlertTriangle size={16} />
+            <AlertTriangle size={15} aria-hidden="true" />
             <span>{cheatWarningMsg}</span>
           </div>
           <button
+            type="button"
             onClick={() => setShowCheatWarning(false)}
-            style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 700 }}
+            className="btn-ghost"
+            style={{ color: '#ffffff', padding: '2px 8px', fontSize: '12px' }}
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Mobile Pane Switcher (visible <= 900px) */}
+      {/* Mobile Pane Switcher (<= 900px) */}
       <div className="cr-workspace-mobile-bar" role="tablist" aria-label="Workspace view switcher">
         <button
           type="button"
@@ -1204,7 +1268,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           }}
           style={{
             flex: 1,
-            padding: '7px 12px',
+            minHeight: '36px',
+            padding: '6px 12px',
             borderRadius: '7px',
             border: `1px solid ${mobilePane === 'description' ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
             background: mobilePane === 'description' ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
@@ -1218,7 +1283,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
             gap: '6px',
           }}
         >
-          <FileText size={13} /> Problem
+          <FileText size={13} aria-hidden="true" /> Problem
         </button>
         <button
           type="button"
@@ -1227,7 +1292,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           onClick={() => setMobilePane('editor')}
           style={{
             flex: 1,
-            padding: '7px 12px',
+            minHeight: '36px',
+            padding: '6px 12px',
             borderRadius: '7px',
             border: `1px solid ${mobilePane === 'editor' ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
             background: mobilePane === 'editor' ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
@@ -1241,184 +1307,172 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
             gap: '6px',
           }}
         >
-          <Code2 size={13} /> Editor &amp; Console
+          <Code2 size={13} aria-hidden="true" /> Editor &amp; Console
         </button>
       </div>
 
-      {/* Resizable Split-Pane Workspace */}
-      <div
-        ref={containerRef}
-        className="cr-workspace-split"
-        style={{
-          flex: 1,
-          display: 'flex',
-          minHeight: 0,
-          overflow: 'hidden',
-          padding: '8px',
-          gap: '0px',
-        }}
-      >
-        {/* LEFT PANE: Problem Statement & Submissions */}
+      {/* Full-Bleed Split-Pane Workspace with 1px Hairline Dividers */}
+      <div ref={containerRef} className="cr-ws-split cr-workspace-split">
+        {/* LEFT PANE: Problem Statement / Submissions / Notes */}
         {!isEditorExpanded && (
           <>
             <div
-              className="cr-workspace-pane"
+              className="cr-ws-pane cr-workspace-pane"
               data-mobile-hidden={mobilePane !== 'description'}
-              style={{
-                width: `${leftWidthPct}%`,
-                minWidth: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                backgroundColor: 'var(--bg-secondary)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '10px',
-                overflow: 'hidden',
-              }}
+              style={{ width: `${leftWidthPct}%` }}
             >
               {/* Left Tabs */}
-              <div
-                style={{
-                  height: '40px',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '0 10px',
-                  gap: '4px',
-                  backgroundColor: 'var(--bg-tertiary)',
-                  flexShrink: 0,
-                }}
-              >
-                <button
-                  onClick={() => setLeftTab('description')}
-                  style={{
-                    background: leftTab === 'description' ? 'var(--bg-secondary)' : 'transparent',
-                    color: leftTab === 'description' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    border: leftTab === 'description' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                    padding: '5px 12px',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <FileText size={13} color="var(--accent-amber)" />
-                  Description
-                </button>
+              <div className="cr-ws-tablist">
+                <div className="cr-ws-tablist-group" role="tablist" aria-label="Problem views">
+                  <button
+                    type="button"
+                    role="tab"
+                    id="ws-tab-description"
+                    aria-selected={leftTab === 'description'}
+                    onClick={() => setLeftTab('description')}
+                    onKeyDown={(e) => handleLeftTabKeyDown(e, 'description')}
+                    className="cr-ws-tab"
+                  >
+                    <span className="cr-ws-tab-icon">
+                      <FileText size={13} aria-hidden="true" />
+                    </span>
+                    Description
+                  </button>
 
-                <button
-                  onClick={() => setLeftTab('submissions')}
-                  style={{
-                    background: leftTab === 'submissions' ? 'var(--bg-secondary)' : 'transparent',
-                    color: leftTab === 'submissions' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    border: leftTab === 'submissions' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                    padding: '5px 12px',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <History size={13} color="var(--accent-purple)" />
-                  Submissions ({problemSubmissions.length})
-                </button>
-                <button
-                  onClick={() => setLeftTab('notes')}
-                  style={{
-                    background: leftTab === 'notes' ? 'var(--bg-secondary)' : 'transparent',
-                    color: leftTab === 'notes' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    border: leftTab === 'notes' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                    padding: '5px 12px',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <StickyNote size={13} color="var(--accent-gold)" />
-                  Notes {noteContent.trim() ? '•' : ''}
-                </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    id="ws-tab-submissions"
+                    aria-selected={leftTab === 'submissions'}
+                    onClick={() => setLeftTab('submissions')}
+                    onKeyDown={(e) => handleLeftTabKeyDown(e, 'submissions')}
+                    className="cr-ws-tab"
+                  >
+                    <span className="cr-ws-tab-icon">
+                      <History size={13} aria-hidden="true" />
+                    </span>
+                    <span>Submissions</span>
+                    <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-secondary)' }}>
+                      ({problemSubmissions.length})
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    id="ws-tab-notes"
+                    aria-selected={leftTab === 'notes'}
+                    onClick={() => setLeftTab('notes')}
+                    onKeyDown={(e) => handleLeftTabKeyDown(e, 'notes')}
+                    className="cr-ws-tab"
+                  >
+                    <span className="cr-ws-tab-icon">
+                      <StickyNote size={13} aria-hidden="true" />
+                    </span>
+                    <span>Notes</span>
+                    {noteContent.trim() && (
+                      <span
+                        aria-label="Has saved note"
+                        style={{
+                          width: '5px',
+                          height: '5px',
+                          borderRadius: '50%',
+                          background: 'var(--accent-amber)',
+                        }}
+                      />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Left Scroll Area */}
-              <div style={{ flex: 1, overflowY: 'auto', padding: '20px 22px' }}>
+              <div
+                role="tabpanel"
+                aria-labelledby={`ws-tab-${leftTab}`}
+                className="cr-ws-pane-scroll"
+              >
                 {leftTab === 'description' ? (
                   <div>
-                    <h1 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
-                      {displayProblemTitle}
-                    </h1>
+                    <h1 className="cr-ws-h1">{displayProblemTitle}</h1>
 
-                    {/* Meta Badges */}
-                    <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-                      {getDifficultyBadge(problem.difficulty)}
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          fontSize: '11.5px',
-                          padding: '2px 9px',
-                          borderRadius: '999px',
-                          background: 'var(--bg-tertiary)',
-                          border: '1px solid var(--border-subtle)',
-                          color: 'var(--text-secondary)',
-                          fontWeight: 600,
-                        }}
-                      >
-                        <Clock size={12} /> {problem.timeLimitMs} ms
+                    {/* Clean Metadata Strip */}
+                    <div className="cr-ws-meta-strip">
+                      <span className={`cr-pl-tier ${tierStyle.toneClass}`}>
+                        <span className="cr-pl-tier-dot" style={{ background: tierStyle.dotColor }} aria-hidden="true" />
+                        <span>{tierStyle.label}</span>
+                        <span className="cr-pl-tier-rating cr-tabular">{tierStyle.rating}</span>
                       </span>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          fontSize: '11.5px',
-                          padding: '2px 9px',
-                          borderRadius: '999px',
-                          background: 'var(--bg-tertiary)',
-                          border: '1px solid var(--border-subtle)',
-                          color: 'var(--text-secondary)',
-                          fontWeight: 600,
-                        }}
-                      >
-                        <Cpu size={12} /> {problem.memoryLimitMb} MB
+
+                      <span className="cr-pl-struct-tag">{getStructureLabel(problem.problemType)}</span>
+
+                      <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px' }}>
+                        {problem.timeLimitMs}ms
                       </span>
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        Acceptance: <strong style={{ color: 'var(--text-primary)' }}>{problem.acceptanceRate}%</strong>
+
+                      <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>·</span>
+
+                      <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px' }}>
+                        {problem.memoryLimitMb}MB
+                      </span>
+
+                      <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>·</span>
+
+                      <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px' }}>
+                        {formatAcceptanceRate(problem.acceptanceRate)} accept
                       </span>
                     </div>
 
-                    {/* Function Signature Card */}
+                    {/* Hidden I/O Function Signature Block */}
                     {problem.problemType !== 'stdio' && sig && (
-                      <div
-                        style={{
-                          background: 'var(--bg-tertiary)',
-                          border: '1px solid var(--border-medium)',
-                          borderRadius: '8px',
-                          padding: '10px 14px',
-                          marginBottom: '16px',
-                          fontSize: '12px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase' }}>
-                            <Sparkles size={12} /> Hidden I/O Driver Active • Complete Only This Function
+                      <div className="cr-ws-sig-box">
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '8px',
+                            flexWrap: 'wrap',
+                            marginBottom: '5px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              color: 'var(--accent-amber)',
+                              fontWeight: 700,
+                              fontSize: '10.5px',
+                              letterSpacing: '0.05em',
+                              textTransform: 'uppercase',
+                            }}
+                          >
+                            <Sparkles size={11} aria-hidden="true" />
+                            Hidden I/O Driver Active · Implement Function
                           </span>
                           {problem.complexityConstraint && (
-                            <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--accent-purple)', fontWeight: 700 }}>
+                            <span
+                              className="cr-tabular"
+                              style={{
+                                fontSize: '11px',
+                                fontFamily: 'var(--font-mono)',
+                                color: 'var(--accent-amber)',
+                                fontWeight: 600,
+                              }}
+                            >
                               Target: {problem.complexityConstraint}
                             </span>
                           )}
                         </div>
-                        <code style={{ fontFamily: 'var(--font-mono)', fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                        <code
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '12.5px',
+                            color: 'var(--text-primary)',
+                            display: 'block',
+                            overflowX: 'auto',
+                          }}
+                        >
                           {sig.functionName}({sig.params.map((p) => `${p.name}: ${p.type}`).join(', ')}) → {sig.returnType}
                         </code>
                       </div>
@@ -1426,39 +1480,29 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                     {/* Anti-Spoiler Optional Tags */}
                     {problem.tags.length > 0 && (
-                      <div style={{ marginBottom: '16px' }}>
+                      <div style={{ marginBottom: '14px' }}>
                         <button
                           type="button"
+                          aria-expanded={showTags}
                           onClick={() => setShowTags((v) => !v)}
+                          className="btn-secondary"
                           style={{
-                            background: 'var(--bg-tertiary)',
-                            border: '1px solid var(--border-subtle)',
-                            color: 'var(--text-muted)',
+                            height: '26px',
+                            padding: '0 9px',
+                            fontSize: '11.5px',
                             borderRadius: '6px',
-                            padding: '3px 9px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
                             marginBottom: showTags ? '8px' : 0,
                           }}
                         >
-                          {showTags ? `Hide Concept Tags (${problem.tags.length})` : `Reveal Concept Tags (${problem.tags.length})`}
+                          {showTags ? 'Hide' : 'Reveal'} Concept Tags{' '}
+                          <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)' }}>
+                            ({problem.tags.length})
+                          </span>
                         </button>
                         {showTags && (
                           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                             {problem.tags.map((tag) => (
-                              <span
-                                key={tag}
-                                style={{
-                                  fontSize: '11px',
-                                  background: 'var(--bg-tertiary)',
-                                  color: 'var(--text-secondary)',
-                                  padding: '2px 8px',
-                                  borderRadius: '6px',
-                                  border: '1px solid var(--border-subtle)',
-                                  fontWeight: 600,
-                                }}
-                              >
+                              <span key={tag} className="cr-pl-topic-tag">
                                 {tag}
                               </span>
                             ))}
@@ -1470,80 +1514,75 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                     <MarkdownRenderer content={problem.description} />
 
                     {problem.inputFormat && (
-                      <div style={{ marginTop: '18px' }}>
-                        <h3 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                          Input Format
-                        </h3>
+                      <div style={{ marginTop: '20px' }}>
+                        <h2 className="cr-ws-h2">Input Format</h2>
                         <MarkdownRenderer content={problem.inputFormat} />
                       </div>
                     )}
 
                     {problem.outputFormat && (
-                      <div style={{ marginTop: '14px' }}>
-                        <h3 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                          Output Format
-                        </h3>
+                      <div style={{ marginTop: '16px' }}>
+                        <h2 className="cr-ws-h2">Output Format</h2>
                         <MarkdownRenderer content={problem.outputFormat} />
                       </div>
                     )}
 
                     {/* Examples */}
                     {problem.examples.length > 0 && (
-                      <div style={{ marginTop: '20px' }}>
-                        <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '10px', color: 'var(--text-primary)' }}>
-                          Examples
-                        </h3>
+                      <div style={{ marginTop: '22px' }}>
+                        <h2 className="cr-ws-h2">Examples</h2>
                         {problem.examples.map((ex, i) => (
-                          <div
-                            key={i}
-                            style={{
-                              background: 'var(--bg-tertiary)',
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: '8px',
-                              padding: '12px 14px',
-                              marginBottom: '10px',
-                              fontSize: '12.5px',
-                            }}
-                          >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                              <span style={{ fontWeight: 700, color: 'var(--accent-amber)' }}>Example {i + 1}</span>
+                          <div key={i} className="cr-ws-example-card">
+                            <div
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                marginBottom: '8px',
+                              }}
+                            >
+                              <span className="cr-tabular" style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--accent-amber)' }}>
+                                Example {i + 1}
+                              </span>
                               <button
                                 type="button"
+                                aria-label={`Copy input for example ${i + 1}`}
                                 onClick={() => {
                                   navigator.clipboard?.writeText(ex.input);
                                   setCopiedExampleIdx(i);
                                   setTimeout(() => setCopiedExampleIdx(null), 1500);
                                 }}
-                                style={{
-                                  background: 'transparent',
-                                  border: 'none',
-                                  color: 'var(--text-muted)',
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  fontSize: '11px',
-                                }}
+                                className="cr-ws-icon-btn"
+                                style={{ padding: '2px 7px', minHeight: '24px' }}
                               >
-                                {copiedExampleIdx === i ? <Check size={12} color="var(--verdict-ac)" /> : <Copy size={12} />}
-                                {copiedExampleIdx === i ? 'Copied' : 'Copy Input'}
+                                {copiedExampleIdx === i ? (
+                                  <Check size={12} color="var(--verdict-ac)" aria-hidden="true" />
+                                ) : (
+                                  <Copy size={12} aria-hidden="true" />
+                                )}
+                                <span>{copiedExampleIdx === i ? 'Copied' : 'Copy'}</span>
                               </button>
                             </div>
 
-                            <div style={{ fontFamily: 'var(--font-mono)', marginBottom: '6px' }}>
-                              <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontWeight: 700 }}>Input:</div>
-                              <pre style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>{ex.input || '(empty)'}</pre>
+                            <div>
+                              <div style={{ color: 'var(--text-secondary)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                Input
+                              </div>
+                              <pre className="cr-ws-code-block">{ex.input || '(empty)'}</pre>
                             </div>
 
                             <StructurePreviewBadge problemType={problem.problemType} input={ex.input} />
 
-                            <div style={{ fontFamily: 'var(--font-mono)', marginTop: '6px' }}>
-                              <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontWeight: 700 }}>Output:</div>
-                              <pre style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>{ex.output}</pre>
+                            <div style={{ marginTop: '8px' }}>
+                              <div style={{ color: 'var(--text-secondary)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                Output
+                              </div>
+                              <pre className="cr-ws-code-block">{ex.output}</pre>
                             </div>
+
                             {ex.explanation && (
-                              <div style={{ color: 'var(--text-secondary)', marginTop: '6px', fontSize: '12px' }}>
-                                <strong>Explanation:</strong> {ex.explanation}
+                              <div style={{ color: 'var(--text-secondary)', marginTop: '8px', fontSize: '12.5px', lineHeight: 1.55 }}>
+                                <strong style={{ color: 'var(--text-primary)' }}>Explanation:</strong> {ex.explanation}
                               </div>
                             )}
                           </div>
@@ -1553,13 +1592,20 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                     {/* Constraints */}
                     {problem.constraints.length > 0 && (
-                      <div style={{ marginTop: '18px' }}>
-                        <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
-                          Constraints
-                        </h3>
-                        <ul style={{ paddingLeft: '20px', color: 'var(--text-secondary)', fontSize: '12.5px', lineHeight: 1.8 }}>
+                      <div style={{ marginTop: '20px' }}>
+                        <h2 className="cr-ws-h2">Constraints</h2>
+                        <ul
+                          style={{
+                            paddingLeft: '18px',
+                            color: 'var(--text-secondary)',
+                            fontSize: '12.5px',
+                            lineHeight: 1.8,
+                          }}
+                        >
                           {problem.constraints.map((c, i) => (
-                            <li key={i} style={{ fontFamily: 'var(--font-mono)' }}>{c}</li>
+                            <li key={i} className="cr-tabular" style={{ fontFamily: 'var(--font-mono)' }}>
+                              {c}
+                            </li>
                           ))}
                         </ul>
                       </div>
@@ -1567,15 +1613,13 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                     {/* Hints */}
                     {problem.hints.length > 0 && (
-                      <div style={{ marginTop: '18px' }}>
-                        <h3 style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
-                          Hints
-                        </h3>
+                      <div style={{ marginTop: '20px' }}>
+                        <h2 className="cr-ws-h2">Hints</h2>
                         {problem.hints.map((h, i) => (
                           <details
                             key={i}
                             style={{
-                              background: 'var(--bg-tertiary)',
+                              background: 'var(--bg-secondary)',
                               border: '1px solid var(--border-subtle)',
                               borderRadius: '8px',
                               padding: '9px 12px',
@@ -1584,8 +1628,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                               cursor: 'pointer',
                             }}
                           >
-                            <summary style={{ fontWeight: 600, color: 'var(--accent-amber)' }}>Hint {i + 1}</summary>
-                            <p style={{ marginTop: '8px', color: 'var(--text-secondary)' }}>{h}</p>
+                            <summary className="cr-tabular" style={{ fontWeight: 600, color: 'var(--accent-amber)' }}>
+                              Hint {i + 1}
+                            </summary>
+                            <p style={{ marginTop: '8px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>{h}</p>
                           </details>
                         ))}
                       </div>
@@ -1593,65 +1639,108 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   </div>
                 ) : leftTab === 'submissions' ? (
                   <div>
-                    <h2 style={{ fontSize: '16px', fontWeight: 800, marginBottom: '12px', color: 'var(--text-primary)' }}>
-                      Your Submission History
-                    </h2>
-                    {problemSubmissions.length === 0 ? (
-                      <div style={{ color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', padding: '40px 16px' }}>
-                        No submissions yet for this problem.
+                    <h1 className="cr-ws-h1" style={{ fontSize: '18px', marginBottom: '12px' }}>
+                      Submission History
+                    </h1>
+
+                    {loadedCodeBackup && (
+                      <div style={{ marginBottom: '12px' }}>
+                        <InlineNotice variant="info" onDismiss={() => setLoadedCodeBackup(null)}>
+                          <span>
+                            Replaced editor buffer with historical submission.{' '}
+                            <button
+                              type="button"
+                              onClick={handleUndoLoadCode}
+                              style={{
+                                background: 'transparent',
+                                border: 'none',
+                                color: 'inherit',
+                                fontWeight: 700,
+                                textDecoration: 'underline',
+                                cursor: 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              Undo
+                            </button>
+                          </span>
+                        </InlineNotice>
                       </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {problemSubmissions.map((sub) => (
-                          <div
-                            key={sub.id}
-                            style={{
-                              background: 'var(--bg-tertiary)',
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: '8px',
-                              padding: '10px 14px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: '10px',
+                    )}
+
+                    {problemSubmissions.length === 0 ? (
+                      <EmptyState
+                        icon={<History size={20} />}
+                        title="No submissions yet"
+                        description="Submit a solution when ready to record verdicts, runtime, and complexity analysis here."
+                        action={
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() => {
+                              setMobilePane('editor');
+                              editorRef.current?.focus();
                             }}
                           >
-                            <div>
+                            Focus Editor
+                          </button>
+                        }
+                      />
+                    ) : (
+                      <div style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                        {problemSubmissions.map((sub) => (
+                          <div key={sub.id} className="cr-ws-sub-row">
+                            <div style={{ minWidth: 0 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
                                 <VerdictBadge verdict={sub.verdict} size="sm" />
-                                <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                  {sub.passedTestCases}/{sub.totalTestCases} passed
+                                <span
+                                  className="cr-tabular"
+                                  style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}
+                                >
+                                  {sub.passedTestCases}/{sub.totalTestCases}
                                 </span>
                                 {sub.timeComplexity && (
-                                  <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', padding: '1px 6px', borderRadius: '5px', background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)', color: 'var(--accent-amber)' }}>
+                                  <span
+                                    className="cr-tabular"
+                                    style={{
+                                      fontSize: '11px',
+                                      fontFamily: 'var(--font-mono)',
+                                      padding: '1px 6px',
+                                      borderRadius: '6px',
+                                      background: 'var(--bg-secondary)',
+                                      border: '1px solid var(--border-subtle)',
+                                      color: 'var(--accent-amber)',
+                                    }}
+                                  >
                                     {sub.timeComplexity} / {sub.spaceComplexity || 'O(1)'}
                                   </span>
                                 )}
                                 {sub.hybridOverride && (
-                                  <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--verdict-ac)' }}>
-                                    HYBRID PASS
+                                  <span
+                                    style={{
+                                      fontSize: '10.5px',
+                                      fontWeight: 700,
+                                      fontFamily: 'var(--font-mono)',
+                                      color: 'var(--verdict-ac)',
+                                    }}
+                                  >
+                                    HYBRID
                                   </span>
                                 )}
                               </div>
-                              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                {new Date(sub.submittedAt).toLocaleString()} • {sub.language.toUpperCase()} • {sub.runtimeMs} ms
+                              <div
+                                className="cr-tabular"
+                                style={{ fontSize: '11.5px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}
+                              >
+                                {sub.language.toUpperCase()} · {sub.runtimeMs}ms · {new Date(sub.submittedAt).toLocaleString()}
                               </div>
                             </div>
 
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedLanguage(sub.language);
-                                try {
-                                  localStorage.setItem(DRAFT_KEY(problem.id, sub.language), sub.code);
-                                } catch {
-                                  // ignore
-                                }
-                                applyCodeToEditor(sub.code);
-                                setMobilePane('editor');
-                              }}
+                              onClick={() => handleLoadSubmissionCode(sub.code, sub.language)}
                               className="btn-secondary"
-                              style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                              style={{ padding: '4px 10px', fontSize: '11.5px', flexShrink: 0 }}
                             >
                               Load Code
                             </button>
@@ -1662,12 +1751,12 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
                       <div>
-                        <h3 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                        <h1 className="cr-ws-h1" style={{ fontSize: '18px', marginBottom: '2px' }}>
                           Personal Revision Notes
-                        </h3>
-                        <p style={{ fontSize: '11.5px', color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                        </h1>
+                        <p className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)', margin: 0 }}>
                           {currentUser
                             ? noteSaving
                               ? 'Saving note...'
@@ -1677,7 +1766,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             : 'Sign in to save personal notes'}
                         </p>
                       </div>
-                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           onClick={() =>
@@ -1690,15 +1779,16 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                           className="btn-secondary"
                           style={{ padding: '4px 9px', fontSize: '11.5px' }}
                         >
-                          Insert Template
+                          Template
                         </button>
                         <button
                           type="button"
+                          aria-pressed={notePreview}
                           onClick={() => setNotePreview((p) => !p)}
                           className="btn-secondary"
-                          style={{ padding: '4px 9px', fontSize: '11.5px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                          style={{ padding: '4px 9px', fontSize: '11.5px' }}
                         >
-                          {notePreview ? <Edit3 size={12} /> : <Eye size={12} />}
+                          {notePreview ? <Edit3 size={12} aria-hidden="true" /> : <Eye size={12} aria-hidden="true" />}
                           {notePreview ? 'Edit' : 'Preview'}
                         </button>
                         {currentUser && (
@@ -1715,48 +1805,82 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       </div>
                     </div>
 
-                    {notePreview ? (
+                    {noteError && (
+                      <InlineNotice variant="error" onDismiss={() => setNoteError(null)}>
+                        {noteError}
+                      </InlineNotice>
+                    )}
+
+                    {noteLoadedForId !== problem.id ? (
                       <div
                         style={{
                           flex: 1,
-                          minHeight: '300px',
+                          minHeight: '280px',
                           padding: '14px',
                           borderRadius: '8px',
-                          background: 'var(--bg-tertiary)',
                           border: '1px solid var(--border-subtle)',
-                          color: 'var(--text-secondary)',
-                          fontSize: '13.5px',
-                          lineHeight: 1.65,
-                          whiteSpace: 'pre-wrap',
-                          overflowY: 'auto',
+                          background: 'var(--bg-code)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
                         }}
                       >
-                        {noteContent.trim() || 'Nothing written yet. Switch to Edit mode to jot down key ideas and pitfalls.'}
+                        <Skeleton width="45%" height={14} />
+                        <Skeleton width="85%" height={13} />
+                        <Skeleton width="72%" height={13} />
+                        <Skeleton width="60%" height={13} />
                       </div>
+                    ) : notePreview ? (
+                      noteContent.trim() ? (
+                        <div
+                          style={{
+                            flex: 1,
+                            minHeight: '280px',
+                            padding: '14px 16px',
+                            borderRadius: '8px',
+                            background: 'var(--bg-secondary)',
+                            border: '1px solid var(--border-subtle)',
+                            overflowY: 'auto',
+                          }}
+                        >
+                          <MarkdownRenderer content={noteContent} />
+                        </div>
+                      ) : (
+                        <EmptyState
+                          icon={<StickyNote size={20} />}
+                          title="No notes written yet"
+                          description="Switch to Edit mode or insert the revision template to record approach and edge cases."
+                          action={
+                            <button type="button" className="btn-secondary" onClick={() => setNotePreview(false)}>
+                              Switch to Edit
+                            </button>
+                          }
+                        />
+                      )
                     ) : (
                       <textarea
+                        aria-label="Personal revision notes"
                         value={noteContent}
                         onChange={(e) => setNoteContent(e.target.value)}
                         disabled={!currentUser}
                         placeholder={
                           currentUser
-                            ? 'Write key observations, recurrence relations, edge cases, or mistakes to remember for revision...'
+                            ? 'Write Markdown observations, recurrence relations, edge cases, or mistakes to review...'
                             : 'Sign in to write revision notes for this problem.'
                         }
                         style={{
                           flex: 1,
-                          minHeight: '320px',
+                          minHeight: '300px',
                           width: '100%',
                           resize: 'vertical',
                           padding: '12px 14px',
                           borderRadius: '8px',
                           border: '1px solid var(--border-subtle)',
-                          background: 'var(--bg-tertiary)',
+                          background: 'var(--bg-code)',
                           color: 'var(--text-primary)',
-                          fontFamily: "'JetBrains Mono', monospace",
+                          fontFamily: 'var(--font-mono)',
                           fontSize: '12.5px',
                           lineHeight: 1.6,
-                          outline: 'none',
                         }}
                       />
                     )}
@@ -1765,55 +1889,58 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               </div>
             </div>
 
-            {/* HORIZONTAL RESIZER */}
+            {/* HORIZONTAL 1px HAIRLINE RESIZER */}
             <div
+              role="separator"
+              tabIndex={0}
+              aria-orientation="vertical"
+              aria-label="Resize problem statement and editor panes"
+              aria-valuemin={25}
+              aria-valuemax={70}
+              aria-valuenow={Math.round(leftWidthPct)}
               className="split-handle-h"
               data-dragging={draggingAxis === 'h'}
-              onMouseDown={() => setDraggingAxis('h')}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                setDraggingAxis('h');
+              }}
               onDoubleClick={() => setLeftWidthPct(45)}
-              title="Drag to resize (double-click to reset)"
-            >
-              <GripVertical size={12} color="var(--text-dim)" />
-            </div>
+              onKeyDown={handleHorizontalResizerKey}
+              title="Drag to resize (double-click or Enter to reset)"
+            />
           </>
         )}
 
         {/* RIGHT PANE: Code Editor + Bottom Testcase/Result Console */}
         <div
           ref={rightPaneRef}
-          className="cr-workspace-pane"
+          className="cr-ws-pane cr-workspace-pane"
           data-mobile-hidden={mobilePane !== 'editor'}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            minHeight: 0,
-            display: 'flex',
-            flexDirection: 'column',
-          }}
+          style={{ flex: 1 }}
         >
           {/* TOP-RIGHT: Monaco Code Editor */}
           <div
+            className={`cr-ws-editor-panel ${isConsoleCollapsed ? 'is-console-collapsed' : ''}`}
             style={{
-              height: isConsoleCollapsed ? 'calc(100% - 42px)' : `${editorHeightPct}%`,
+              height: isConsoleCollapsed ? 'calc(100% - 37px)' : `${editorHeightPct}%`,
               minHeight: '160px',
               display: 'flex',
               flexDirection: 'column',
-              backgroundColor: 'var(--bg-secondary)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '10px',
+              background: 'var(--bg-code)',
               overflow: 'hidden',
             }}
           >
             {/* Editor Toolbar */}
             <div
               style={{
-                minHeight: '40px',
-                backgroundColor: 'var(--bg-tertiary)',
+                minHeight: '38px',
+                background: 'var(--bg-secondary)',
                 borderBottom: '1px solid var(--border-subtle)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '6px 10px',
+                padding: '4px 10px',
                 flexShrink: 0,
                 gap: '8px',
                 flexWrap: 'wrap',
@@ -1824,7 +1951,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   aria-label="Programming language"
                   value={selectedLanguage}
                   onChange={(e) => setSelectedLanguage(e.target.value as Language)}
-                  style={{ height: '28px', fontSize: '12px', padding: '2px 8px', fontWeight: 600 }}
+                  style={{ height: '28px', fontSize: '12px', padding: '0 8px', fontWeight: 600 }}
                 >
                   {(
                     [
@@ -1853,12 +1980,13 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       color: selectedLangRuntime.available ? 'var(--verdict-ac)' : 'var(--verdict-tle)',
                       background: selectedLangRuntime.available ? 'var(--verdict-ac-bg)' : 'var(--verdict-tle-bg)',
                       border: `1px solid ${selectedLangRuntime.available ? 'var(--verdict-ac-border)' : 'var(--verdict-tle-border)'}`,
-                      padding: '2px 8px',
+                      padding: '2px 7px',
                       borderRadius: '6px',
                       fontWeight: 600,
                     }}
                   >
                     <span
+                      aria-hidden="true"
                       style={{
                         width: '6px',
                         height: '6px',
@@ -1866,361 +1994,428 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                         background: selectedLangRuntime.available ? 'var(--verdict-ac)' : 'var(--verdict-tle)',
                       }}
                     />
-                    {selectedLangRuntime.available ? 'Ready' : 'Compiler unavailable'}
+                    {selectedLangRuntime.available ? 'Ready' : 'Unavailable'}
                   </span>
                 )}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <select
-                  value={tabSize}
-                  onChange={(e) => setTabSize(Number(e.target.value))}
-                  title="Indentation width"
-                  style={{ height: '26px', fontSize: '11px', padding: '1px 6px' }}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', position: 'relative' }}>
+                <button
+                  ref={settingsBtnRef}
+                  type="button"
+                  aria-label="Editor settings"
+                  aria-expanded={showEditorSettings}
+                  aria-haspopup="dialog"
+                  onClick={() => setShowEditorSettings((prev) => !prev)}
+                  className="cr-ws-icon-btn"
+                  title="Editor settings"
                 >
-                  <option value={2}>2 sp</option>
-                  <option value={4}>4 sp</option>
-                </select>
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <span className="cr-kbd-desktop-only">Settings</span>
+                </button>
 
-                <select
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
-                  title="Editor font size"
-                  style={{ height: '26px', fontSize: '11px', padding: '1px 6px' }}
-                >
-                  {[12, 13, 14, 15, 16, 18].map((sz) => (
-                    <option key={sz} value={sz}>{sz}px</option>
-                  ))}
-                </select>
+                {showEditorSettings && (
+                  <div
+                    ref={settingsRef}
+                    role="dialog"
+                    aria-label="Editor settings"
+                    className="cr-ws-settings-popover cr-dropdown-enter"
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                        Editor Settings
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Close editor settings"
+                        onClick={() => setShowEditorSettings(false)}
+                        className="cr-ws-icon-btn"
+                        style={{ minWidth: '24px', minHeight: '24px', padding: '2px' }}
+                      >
+                        <X size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+                      <span style={{ color: 'var(--text-primary)' }}>Autocomplete</span>
+                      <button
+                        type="button"
+                        aria-pressed={autocompleteEnabled}
+                        onClick={() => {
+                          setAutocompleteEnabled((prev) => {
+                            const next = !prev;
+                            try {
+                              localStorage.setItem('code_royale_autocomplete', next ? '1' : '0');
+                            } catch {
+                              // ignore
+                            }
+                            return next;
+                          });
+                        }}
+                        className="cr-pl-filter-toggle"
+                        style={{ height: '26px', padding: '0 9px', fontSize: '11.5px' }}
+                      >
+                        {autocompleteEnabled ? 'Enabled' : 'Off'}
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+                      <span style={{ color: 'var(--text-primary)' }}>Word Wrap</span>
+                      <button
+                        type="button"
+                        aria-pressed={wordWrap === 'on'}
+                        onClick={() => setWordWrap((w) => (w === 'on' ? 'off' : 'on'))}
+                        className="cr-pl-filter-toggle"
+                        style={{ height: '26px', padding: '0 9px', fontSize: '11.5px' }}
+                      >
+                        {wordWrap === 'on' ? 'On' : 'Off'}
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+                      <label htmlFor="ws-tab-size" style={{ color: 'var(--text-primary)' }}>
+                        Indentation
+                      </label>
+                      <select
+                        id="ws-tab-size"
+                        aria-label="Indentation width"
+                        value={tabSize}
+                        onChange={(e) => setTabSize(Number(e.target.value))}
+                        style={{ height: '26px', fontSize: '11.5px', padding: '0 6px' }}
+                      >
+                        <option value={2}>2 spaces</option>
+                        <option value={4}>4 spaces</option>
+                      </select>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+                      <label htmlFor="ws-font-size" style={{ color: 'var(--text-primary)' }}>
+                        Font Size
+                      </label>
+                      <select
+                        id="ws-font-size"
+                        aria-label="Editor font size"
+                        value={fontSize}
+                        onChange={(e) => setFontSize(Number(e.target.value))}
+                        style={{ height: '26px', fontSize: '11.5px', padding: '0 6px' }}
+                      >
+                        {[12, 13, 14, 15, 16, 18].map((sz) => (
+                          <option key={sz} value={sz}>
+                            {sz}px
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setAutocompleteEnabled((prev) => {
-                      const next = !prev;
-                      try {
-                        localStorage.setItem('code_royale_autocomplete', next ? '1' : '0');
-                      } catch {
-                        // ignore
-                      }
-                      return next;
-                    });
-                  }}
-                  title={autocompleteEnabled ? 'Disable code autocomplete' : 'Enable code autocomplete'}
-                  style={{
-                    background: autocompleteEnabled ? 'var(--verdict-ac-bg)' : 'var(--bg-secondary)',
-                    border: autocompleteEnabled ? '1px solid var(--verdict-ac-border)' : '1px solid var(--border-subtle)',
-                    borderRadius: '5px',
-                    color: autocompleteEnabled ? 'var(--verdict-ac)' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: '2px 7px',
-                    fontSize: '10.5px',
-                    fontWeight: 700,
-                    height: '26px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  {autocompleteEnabled ? 'AC: ON' : 'AC: OFF'}
-                </button>
-
-                <button
-                  onClick={() => setWordWrap((w) => (w === 'on' ? 'off' : 'on'))}
-                  title="Toggle word wrap"
-                  style={{
-                    background: wordWrap === 'on' ? 'var(--accent-amber-bg)' : 'transparent',
-                    border: wordWrap === 'on' ? '1px solid var(--accent-amber-border)' : '1px solid transparent',
-                    borderRadius: '5px',
-                    color: wordWrap === 'on' ? 'var(--accent-amber)' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: '4px',
-                    display: 'inline-flex',
-                  }}
-                >
-                  <WrapText size={14} />
-                </button>
-
-                <button
+                  aria-label="Copy code"
                   onClick={handleCopyCode}
                   title="Copy code"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: copiedCode ? 'var(--verdict-ac)' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: '4px',
-                    display: 'inline-flex',
-                  }}
+                  className="cr-ws-icon-btn"
                 >
-                  {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+                  {copiedCode ? (
+                    <Check size={14} color="var(--verdict-ac)" aria-hidden="true" />
+                  ) : (
+                    <Copy size={14} aria-hidden="true" />
+                  )}
                 </button>
 
-                <button
-                  onClick={handleResetCode}
-                  title="Reset to starter code"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: '4px',
-                    display: 'inline-flex',
-                  }}
-                >
-                  <RotateCcw size={14} />
-                </button>
+                {confirmingReset ? (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={performResetCode}
+                      className="btn-danger"
+                      style={{ height: '26px', padding: '0 8px', fontSize: '11px' }}
+                    >
+                      Confirm Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingReset(false)}
+                      className="btn-ghost"
+                      style={{ height: '26px', padding: '0 7px', fontSize: '11px' }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Reset code to starter template"
+                    onClick={() => setConfirmingReset(true)}
+                    title="Reset to starter code"
+                    className="cr-ws-icon-btn"
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                  </button>
+                )}
 
                 <button
+                  type="button"
+                  aria-label={isEditorExpanded ? 'Restore split view' : 'Expand code editor'}
+                  aria-pressed={isEditorExpanded}
                   onClick={() => setIsEditorExpanded(!isEditorExpanded)}
                   title={isEditorExpanded ? 'Restore split view' : 'Expand code editor'}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: '4px',
-                    display: 'inline-flex',
-                  }}
+                  className="cr-ws-icon-btn"
                 >
-                  {isEditorExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  {isEditorExpanded ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
                 </button>
               </div>
             </div>
 
-            <div style={{ flex: 1, minHeight: 0 }}>
+            <div style={{ flex: 1, minHeight: 0, pointerEvents: draggingAxis ? 'none' : 'auto' }}>
               <Editor
                 height="100%"
                 path={`file:///${problem.id}/${selectedLanguage}`}
                 language={selectedLanguage}
-                defaultValue={getInitialDraft(problem, selectedLanguage)}
+                defaultValue={initialDraft}
                 theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+                loading={<EditorSkeleton />}
                 onMount={handleEditorMount}
                 onChange={handleEditorChange}
-                options={{
-                  fontSize,
-                  tabSize,
-                  insertSpaces: true,
-                  autoIndent: 'advanced',
-                  formatOnPaste: false,
-                  formatOnType: false,
-                  wordWrap,
-                  minimap: { enabled: false },
-                  scrollBeyondLastLine: false,
-                  lineNumbers: 'on',
-                  automaticLayout: true,
-                  smoothScrolling: true,
-                  cursorBlinking: 'smooth',
-                  cursorSmoothCaretAnimation: 'on',
-                  bracketPairColorization: { enabled: true },
-                  guides: { bracketPairs: true, indentation: true },
-                  fontFamily: "'JetBrains Mono', Consolas, monospace",
-                  fontLigatures: true,
-                  padding: { top: 12, bottom: 12 },
-                  quickSuggestions: autocompleteEnabled,
-                  suggestOnTriggerCharacters: autocompleteEnabled,
-                  wordBasedSuggestions: autocompleteEnabled ? 'matchingDocuments' : 'off',
-                  parameterHints: { enabled: autocompleteEnabled },
-                  acceptSuggestionOnEnter: autocompleteEnabled ? 'on' : 'off',
-                  tabCompletion: autocompleteEnabled ? 'on' : 'off',
-                  inlineSuggest: { enabled: autocompleteEnabled },
-                  snippetSuggestions: autocompleteEnabled ? 'inline' : 'none',
-                }}
+                options={editorOptions}
               />
             </div>
 
-            {/* Editor Status Footer */}
-            <div
-              style={{
-                height: '26px',
-                backgroundColor: 'var(--bg-tertiary)',
-                borderTop: '1px solid var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0 12px',
-                fontSize: '11px',
-                color: 'var(--text-muted)',
-                fontFamily: 'var(--font-mono)',
-                flexShrink: 0,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span className="cr-tabular">Ln {cursorPos.line}, Col {cursorPos.column}</span>
-                <span>{lastSavedAt ? `Saved ${lastSavedAt}` : 'Auto-save ready'}</span>
-              </div>
-              <div className="cr-kbd-desktop-only" style={{ alignItems: 'center', gap: '10px' }}>
-                <span>Ctrl+Enter: Run</span>
-                <span>Ctrl+Shift+Enter: Submit</span>
-              </div>
-            </div>
+            <EditorStatusFooter ref={footerRef} />
           </div>
 
-          {/* VERTICAL RESIZER */}
+          {/* VERTICAL 1px HAIRLINE RESIZER */}
           {!isConsoleCollapsed && (
             <div
+              role="separator"
+              tabIndex={0}
+              aria-orientation="horizontal"
+              aria-label="Resize code editor and testcase console"
+              aria-valuemin={22}
+              aria-valuemax={82}
+              aria-valuenow={Math.round(editorHeightPct)}
               className="split-handle-v"
               data-dragging={draggingAxis === 'v'}
-              onMouseDown={() => setDraggingAxis('v')}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                setDraggingAxis('v');
+              }}
               onDoubleClick={() => setEditorHeightPct(62)}
-              title="Drag to resize console (double-click to reset)"
-            >
-              <GripHorizontal size={12} color="var(--text-dim)" />
-            </div>
+              onKeyDown={handleVerticalResizerKey}
+              title="Drag to resize console (double-click or Enter to reset)"
+            />
           )}
 
-          {/* BOTTOM-RIGHT: Testcase / Console Output */}
+          {/* BOTTOM-RIGHT: Testcase / Console Drawer */}
           <div
+            className={`cr-ws-console-panel ${isConsoleCollapsed ? 'is-collapsed' : ''}`}
             style={{
-              flex: isConsoleCollapsed ? '0 0 38px' : 1,
-              minHeight: isConsoleCollapsed ? '38px' : '120px',
-              backgroundColor: 'var(--bg-secondary)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '10px',
+              flex: isConsoleCollapsed ? '0 0 37px' : 1,
+              minHeight: isConsoleCollapsed ? '37px' : '120px',
+              background: 'var(--bg-primary)',
+              borderTop: isConsoleCollapsed ? '1px solid var(--border-subtle)' : 'none',
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
             }}
           >
             {(isRunning || isSubmitting) && <div className="cr-exec-bar" />}
+
             {/* Console Tabs Header */}
             <div
               style={{
-                height: '38px',
+                height: '36px',
                 borderBottom: isConsoleCollapsed ? 'none' : '1px solid var(--border-subtle)',
-                backgroundColor: 'var(--bg-tertiary)',
+                background: 'var(--bg-secondary)',
                 display: 'flex',
-                alignItems: 'center',
+                alignItems: 'stretch',
                 justifyContent: 'space-between',
                 padding: '0 10px',
                 flexShrink: 0,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <div className="cr-ws-tablist-group" role="tablist" aria-label="Console views">
                 <button
+                  type="button"
+                  role="tab"
+                  id="ws-console-tab-testcase"
+                  aria-selected={consoleTab === 'testcase'}
                   onClick={() => {
                     setConsoleTab('testcase');
                     setIsConsoleCollapsed(false);
                   }}
-                  style={{
-                    background: consoleTab === 'testcase' ? 'var(--bg-secondary)' : 'transparent',
-                    color: consoleTab === 'testcase' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    border: consoleTab === 'testcase' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
+                  onKeyDown={(e) => handleConsoleTabKeyDown(e, 'testcase')}
+                  className="cr-ws-tab"
                 >
-                  <TerminalIcon size={13} color="var(--accent-amber)" />
+                  <span className="cr-ws-tab-icon">
+                    <TerminalIcon size={13} aria-hidden="true" />
+                  </span>
                   Testcase
                 </button>
 
                 <button
+                  type="button"
+                  role="tab"
+                  id="ws-console-tab-result"
+                  aria-selected={consoleTab === 'result'}
                   onClick={() => {
                     setConsoleTab('result');
                     setIsConsoleCollapsed(false);
                   }}
-                  style={{
-                    background: consoleTab === 'result' ? 'var(--bg-secondary)' : 'transparent',
-                    color: consoleTab === 'result' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    border: consoleTab === 'result' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
+                  onKeyDown={(e) => handleConsoleTabKeyDown(e, 'result')}
+                  className="cr-ws-tab"
                 >
-                  <CheckCircle2 size={13} color="var(--verdict-ac)" />
+                  <span className="cr-ws-tab-icon">
+                    <CheckCircle2 size={13} aria-hidden="true" />
+                  </span>
                   Test Result
                 </button>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                {runResult && <VerdictBadge verdict={runResult.verdict} size="sm" />}
+                {isRunning || isSubmitting ? (
+                  <VerdictBadge
+                    verdict="PENDING"
+                    size="sm"
+                    label={isSubmitting ? 'Judging' : 'Running'}
+                  />
+                ) : (
+                  runResult && (
+                    <>
+                      <VerdictBadge verdict={runResult.verdict} size="sm" />
+                      <span
+                        className="cr-tabular cr-kbd-desktop-only"
+                        style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-secondary)' }}
+                      >
+                        {runResult.runtimeMs}ms
+                      </span>
+                    </>
+                  )
+                )}
+
                 <button
+                  type="button"
+                  aria-label={isConsoleCollapsed ? 'Expand console drawer' : 'Collapse console drawer'}
+                  aria-expanded={!isConsoleCollapsed}
                   onClick={() => setIsConsoleCollapsed(!isConsoleCollapsed)}
                   title={isConsoleCollapsed ? 'Expand console' : 'Collapse console'}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    padding: '4px',
-                  }}
+                  className="cr-ws-icon-btn"
                 >
-                  {isConsoleCollapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                  {isConsoleCollapsed ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
                 </button>
               </div>
             </div>
 
             {!isConsoleCollapsed && (
-              <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px' }}>
+              <div
+                role="tabpanel"
+                aria-labelledby={`ws-console-tab-${consoleTab}`}
+                style={{ flex: 1, overflowY: 'auto', padding: '12px 14px' }}
+              >
                 {consoleTab === 'testcase' ? (
                   <div>
+                    {deletedCaseBackup && (
+                      <div style={{ marginBottom: '10px' }}>
+                        <InlineNotice variant="info" onDismiss={() => setDeletedCaseBackup(null)}>
+                          <span>
+                            Removed test case.{' '}
+                            <button
+                              type="button"
+                              onClick={handleUndoRemoveCase}
+                              style={{
+                                background: 'transparent',
+                                border: 'none',
+                                color: 'inherit',
+                                fontWeight: 700,
+                                textDecoration: 'underline',
+                                cursor: 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              Undo
+                            </button>
+                          </span>
+                        </InlineNotice>
+                      </div>
+                    )}
+
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
                       {customTestCases.map((tc, idx) => (
                         <div key={tc.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                           <button
+                            type="button"
+                            aria-selected={activeTestCaseIndex === idx}
                             onClick={() => setActiveTestCaseIndex(idx)}
-                            style={{
-                              background: activeTestCaseIndex === idx ? 'var(--bg-tertiary)' : 'transparent',
-                              color: activeTestCaseIndex === idx ? 'var(--text-primary)' : 'var(--text-secondary)',
-                              border: activeTestCaseIndex === idx ? '1px solid var(--border-medium)' : '1px solid var(--border-subtle)',
-                              padding: '4px 10px',
-                              borderRadius: '6px',
-                              cursor: 'pointer',
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                            }}
+                            className="cr-ws-case-pill"
                           >
-                            Case {idx + 1}
+                            <span className="cr-tabular">Case {idx + 1}</span>
                             {tc.matchAnyLine && (
-                              <span style={{ fontSize: '9px', background: 'var(--accent-purple-bg)', color: 'var(--accent-purple)', padding: '0 4px', borderRadius: '4px' }}>
+                              <span
+                                style={{
+                                  fontSize: '9.5px',
+                                  fontFamily: 'var(--font-mono)',
+                                  background: 'var(--accent-amber-bg)',
+                                  color: 'var(--accent-amber)',
+                                  padding: '0 4px',
+                                  borderRadius: '4px',
+                                  fontWeight: 700,
+                                }}
+                              >
                                 ANY
                               </span>
                             )}
                           </button>
                           {customTestCases.length > 1 && (
                             <button
+                              type="button"
+                              aria-label={`Remove Case ${idx + 1}`}
                               onClick={() => handleRemoveCustomCase(idx)}
-                              title="Remove case"
-                              style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '2px' }}
+                              title={`Remove Case ${idx + 1}`}
+                              className="cr-ws-icon-btn"
+                              style={{ minWidth: '24px', minHeight: '24px', padding: '2px' }}
                             >
-                              <Trash2 size={12} />
+                              <Trash2 size={12} aria-hidden="true" />
                             </button>
                           )}
                         </div>
                       ))}
 
                       <button
+                        type="button"
                         onClick={handleAddCustomCase}
                         className="btn-secondary"
-                        style={{ padding: '4px 9px', fontSize: '11.5px' }}
+                        style={{ height: '28px', padding: '0 9px', fontSize: '11.5px' }}
                       >
-                        <Plus size={12} /> Custom
+                        <Plus size={12} aria-hidden="true" /> Custom
                       </button>
                     </div>
 
                     {activeCase && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        {/* Quick Converter for Linked List / Binary Tree */}
                         {problem.problemType === 'linked_list' && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-tertiary)', padding: '7px 10px', borderRadius: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-amber)' }}>Quick List:</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              background: 'var(--bg-secondary)',
+                              border: '1px solid var(--border-subtle)',
+                              padding: '7px 10px',
+                              borderRadius: '8px',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <label
+                              htmlFor="ws-quick-list"
+                              style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-amber)' }}
+                            >
+                              Quick List:
+                            </label>
                             <input
+                              id="ws-quick-list"
                               type="text"
+                              aria-label="Linked list values space-separated"
                               placeholder="e.g. 1 2 3 4 5"
                               value={quickListStr}
                               onChange={(e) => setQuickListStr(e.target.value)}
@@ -2229,7 +2424,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             <button
                               type="button"
                               className="btn-secondary"
-                              style={{ padding: '3px 9px', fontSize: '11px' }}
+                              style={{ height: '28px', padding: '0 9px', fontSize: '11.5px' }}
                               onClick={() => {
                                 const formatted = formatLinkedListInput(quickListStr);
                                 setCustomTestCases((prev) =>
@@ -2243,19 +2438,38 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                         )}
 
                         {problem.problemType === 'binary_tree' && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-tertiary)', padding: '7px 10px', borderRadius: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-purple)' }}>Quick Tree:</span>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              background: 'var(--bg-secondary)',
+                              border: '1px solid var(--border-subtle)',
+                              padding: '7px 10px',
+                              borderRadius: '8px',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <label
+                              htmlFor="ws-quick-tree-vals"
+                              style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-blue)' }}
+                            >
+                              Quick Tree:
+                            </label>
                             <input
                               type="number"
+                              aria-label="Binary tree levels"
                               min={0}
                               max={10}
                               value={quickTreeLevels}
                               onChange={(e) => setQuickTreeLevels(Number(e.target.value))}
                               title="Levels (0 for empty)"
-                              style={{ width: '58px', height: '28px', fontSize: '12px', textAlign: 'center' }}
+                              style={{ width: '58px', height: '28px', fontSize: '12px', textAlign: 'center', fontFamily: 'var(--font-mono)' }}
                             />
                             <input
+                              id="ws-quick-tree-vals"
                               type="text"
+                              aria-label="Binary tree level-order values"
                               placeholder="level order e.g. 1 null 2 3"
                               value={quickTreeStr}
                               onChange={(e) => setQuickTreeStr(e.target.value)}
@@ -2264,7 +2478,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             <button
                               type="button"
                               className="btn-secondary"
-                              style={{ padding: '3px 9px', fontSize: '11px' }}
+                              style={{ height: '28px', padding: '0 9px', fontSize: '11.5px' }}
                               onClick={() => {
                                 const formatted = formatBinaryTreeInput(quickTreeLevels, quickTreeStr);
                                 setCustomTestCases((prev) =>
@@ -2279,7 +2493,17 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                         <div className="cr-grid-2">
                           <div>
-                            <label htmlFor="workspace-custom-input" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+                            <label
+                              htmlFor="workspace-custom-input"
+                              style={{
+                                fontSize: '11px',
+                                color: 'var(--text-secondary)',
+                                fontWeight: 600,
+                                letterSpacing: '0.04em',
+                                display: 'block',
+                                marginBottom: '4px',
+                              }}
+                            >
                               INPUT
                             </label>
                             <textarea
@@ -2293,13 +2517,28 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                   prev.map((c, i) => (i === activeTestCaseIndex ? { ...c, input: val } : c))
                                 );
                               }}
-                              style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
+                              style={{
+                                width: '100%',
+                                fontFamily: 'var(--font-mono)',
+                                fontSize: '12.5px',
+                                background: 'var(--bg-code)',
+                              }}
                             />
                           </div>
 
                           <div>
-                            <label htmlFor="workspace-custom-expected" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                              <span>{activeCase.matchAnyLine ? 'ACCEPTED ANSWERS (ANY LINE)' : 'EXPECTED OUTPUT (optional)'}</span>
+                            <label
+                              htmlFor="workspace-custom-expected"
+                              style={{
+                                fontSize: '11px',
+                                color: 'var(--text-secondary)',
+                                fontWeight: 600,
+                                letterSpacing: '0.04em',
+                                display: 'block',
+                                marginBottom: '4px',
+                              }}
+                            >
+                              {activeCase.matchAnyLine ? 'ACCEPTED ANSWERS (ANY LINE)' : 'EXPECTED OUTPUT (OPTIONAL)'}
                             </label>
                             <textarea
                               id="workspace-custom-expected"
@@ -2312,7 +2551,12 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                   prev.map((c, i) => (i === activeTestCaseIndex ? { ...c, expectedOutput: val } : c))
                                 );
                               }}
-                              style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
+                              style={{
+                                width: '100%',
+                                fontFamily: 'var(--font-mono)',
+                                fontSize: '12.5px',
+                                background: 'var(--bg-code)',
+                              }}
                             />
                           </div>
                         </div>
@@ -2322,7 +2566,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div>
+                  <div aria-live="polite">
                     {runError && (
                       <div style={{ marginBottom: '12px' }}>
                         <InlineNotice variant="error" onDismiss={() => setRunError(null)}>
@@ -2331,34 +2575,76 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       </div>
                     )}
 
-                    {!runResult && !runError && (
-                      <div style={{ color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', padding: '26px' }}>
-                        Click <strong>Run</strong> (or press <code>Ctrl+Enter</code>) to execute your code against the test cases.
+                    {(isRunning || isSubmitting) && !runResult && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            background: 'var(--accent-blue-bg)',
+                            border: '1px solid var(--accent-blue-border)',
+                          }}
+                        >
+                          <VerdictBadge
+                            verdict="PENDING"
+                            size="sm"
+                            label={isSubmitting ? 'Judging hidden suite...' : 'Executing test cases...'}
+                          />
+                          <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                            {customTestCases.length} case(s)
+                          </span>
+                        </div>
+                        <Skeleton width="42%" height={14} />
+                        <Skeleton width="100%" height={48} borderRadius={8} />
+                        <Skeleton width="78%" height={48} borderRadius={8} />
                       </div>
                     )}
 
+                    {!isRunning && !isSubmitting && !runResult && !runError && (
+                      <EmptyState
+                        icon={<TerminalIcon size={18} />}
+                        title="No test run output yet"
+                        description="Run your code against the sample cases (Ctrl+Enter) to inspect stdout, output diffs, and runtime."
+                        action={
+                          <button type="button" onClick={handleRunCode} className="btn-secondary">
+                            <Play size={13} color="var(--accent-amber)" aria-hidden="true" />
+                            Run Sample Tests
+                          </button>
+                        }
+                      />
+                    )}
+
                     {runResult && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', opacity: isRunning || isSubmitting ? 0.55 : 1 }}>
                         {/* Verdict Summary Banner + Military Radio Line */}
                         <div
                           style={{
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '6px',
-                            padding: '10px 14px',
+                            padding: '10px 12px',
                             borderRadius: '8px',
                             background: getVerdictMeta(runResult.verdict).bg,
                             border: `1px solid ${getVerdictMeta(runResult.verdict).border}`,
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                               <VerdictBadge verdict={runResult.verdict} size="md" />
-                              <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                {runResult.passedTestCases}/{runResult.totalTestCases} cases passed
+                              <span
+                                className="cr-tabular"
+                                style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}
+                              >
+                                {runResult.passedTestCases}/{runResult.totalTestCases} passed
                               </span>
                             </div>
-                            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                            <span
+                              className="cr-tabular"
+                              style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-secondary)' }}
+                            >
                               Runtime: <strong style={{ color: 'var(--text-primary)' }}>{runResult.runtimeMs} ms</strong>
                             </span>
                           </div>
@@ -2369,9 +2655,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             });
                             return (
                               <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <Radio size={12} color={getVerdictMeta(runResult.verdict).color} />
+                                <Radio size={12} color={getVerdictMeta(runResult.verdict).color} aria-hidden="true" />
                                 <span>
-                                  <strong>[{comms.callsign}]</strong> {comms.headline}
+                                  <strong style={{ color: 'var(--text-primary)' }}>[{comms.callsign}]</strong> {comms.headline}
                                 </span>
                               </div>
                             );
@@ -2380,16 +2666,11 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                         {runResult.verdict === 'COMPILE_ERROR' && runResult.errorMessage && (
                           <pre
+                            className="cr-ws-code-block"
                             style={{
-                              background: 'var(--verdict-ce-bg)',
-                              border: '1px solid var(--verdict-ce-border)',
-                              color: 'var(--text-primary)',
-                              padding: '12px',
-                              borderRadius: '8px',
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: '12px',
-                              whiteSpace: 'pre-wrap',
-                              overflowX: 'auto',
+                              background: getVerdictMeta('COMPILE_ERROR').bg,
+                              borderColor: getVerdictMeta('COMPILE_ERROR').border,
+                              padding: '10px 12px',
                             }}
                           >
                             {runResult.errorMessage}
@@ -2402,88 +2683,52 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                               {runResult.results.map((r, idx) => (
                                 <button
                                   key={r.id}
+                                  type="button"
+                                  aria-selected={activeResultCaseIndex === idx}
                                   onClick={() => setActiveResultCaseIndex(idx)}
-                                  style={{
-                                    background: activeResultCaseIndex === idx ? 'var(--bg-tertiary)' : 'transparent',
-                                    color: 'var(--text-primary)',
-                                    border:
-                                      activeResultCaseIndex === idx
-                                        ? '1px solid var(--border-medium)'
-                                        : '1px solid var(--border-subtle)',
-                                    padding: '4px 10px',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '12px',
-                                    fontWeight: 600,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                  }}
+                                  className="cr-ws-case-pill"
                                 >
-                                  <span
-                                    style={{
-                                      width: '7px',
-                                      height: '7px',
-                                      borderRadius: '50%',
-                                      background: r.passed ? 'var(--verdict-ac)' : 'var(--verdict-wa)',
-                                    }}
-                                  />
-                                  Case {r.index}
+                                  {r.passed ? (
+                                    <Check size={12} color="var(--verdict-ac)" aria-hidden="true" />
+                                  ) : (
+                                    <X size={12} color="var(--verdict-wa)" aria-hidden="true" />
+                                  )}
+                                  <span className="cr-tabular">Case {r.index}</span>
+                                  <span className="cr-sr-only">{r.passed ? 'Passed' : 'Failed'}</span>
                                 </button>
                               ))}
                             </div>
 
                             {activeResultCase && (
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                     <VerdictBadge verdict={activeResultCase.verdict} size="sm" />
                                     {activeResultCase.matchAnyLine && (
-                                      <span style={{ fontSize: '11px', background: 'var(--accent-purple-bg)', color: 'var(--accent-purple)', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
-                                        Match-Any-Line Rule
-                                      </span>
+                                      <span className="cr-pl-struct-tag">Match-Any-Line</span>
                                     )}
                                   </div>
-                                  <span style={{ color: 'var(--text-muted)' }}>{activeResultCase.runtimeMs} ms</span>
+                                  <span
+                                    className="cr-tabular"
+                                    style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-secondary)' }}
+                                  >
+                                    {activeResultCase.runtimeMs} ms
+                                  </span>
                                 </div>
 
                                 <div>
-                                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                                  <div style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                                     Input
                                   </div>
-                                  <pre
-                                    style={{
-                                      background: 'var(--bg-code)',
-                                      border: '1px solid var(--border-subtle)',
-                                      padding: '8px 10px',
-                                      borderRadius: '6px',
-                                      fontFamily: 'var(--font-mono)',
-                                      fontSize: '12px',
-                                      color: 'var(--text-primary)',
-                                      whiteSpace: 'pre-wrap',
-                                    }}
-                                  >
-                                    {activeResultCase.input || '(empty)'}
-                                  </pre>
+                                  <pre className="cr-ws-code-block">{activeResultCase.input || '(empty)'}</pre>
                                 </div>
 
                                 {activeResultCase.userStdout && (
                                   <div>
-                                    <div style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                                       Stdout (Your Debug Logs)
                                     </div>
-                                    <pre
-                                      style={{
-                                        background: 'var(--bg-code)',
-                                        border: '1px solid var(--accent-amber-border)',
-                                        padding: '8px 10px',
-                                        borderRadius: '6px',
-                                        fontFamily: 'var(--font-mono)',
-                                        fontSize: '12px',
-                                        color: 'var(--text-secondary)',
-                                        whiteSpace: 'pre-wrap',
-                                      }}
-                                    >
+                                    <pre className="cr-ws-code-block" style={{ borderColor: 'var(--accent-amber-border)' }}>
                                       {activeResultCase.userStdout}
                                     </pre>
                                   </div>
@@ -2497,43 +2742,22 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                     actual={activeResultCase.actualOutput || ''}
                                   />
                                 ) : (
-                                  <div style={{ display: 'grid', gridTemplateColumns: activeResultCase.expectedOutput ? '1fr 1fr' : '1fr', gap: '10px' }}>
+                                  <div
+                                    className={activeResultCase.expectedOutput ? 'cr-grid-2' : undefined}
+                                    style={!activeResultCase.expectedOutput ? { display: 'grid', gridTemplateColumns: '1fr', gap: '10px' } : undefined}
+                                  >
                                     <div>
-                                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                                      <div style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                                         Output
                                       </div>
-                                      <pre
-                                        style={{
-                                          background: 'var(--bg-code)',
-                                          border: '1px solid var(--border-subtle)',
-                                          padding: '8px 10px',
-                                          borderRadius: '6px',
-                                          fontFamily: 'var(--font-mono)',
-                                          fontSize: '12px',
-                                          color: 'var(--text-primary)',
-                                          whiteSpace: 'pre-wrap',
-                                        }}
-                                      >
-                                        {activeResultCase.actualOutput || '(empty)'}
-                                      </pre>
+                                      <pre className="cr-ws-code-block">{activeResultCase.actualOutput || '(empty)'}</pre>
                                     </div>
                                     {activeResultCase.expectedOutput !== undefined && activeResultCase.expectedOutput !== '' && (
                                       <div>
-                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                                           {activeResultCase.matchAnyLine ? 'Accepted Answers (Any Line)' : 'Expected Output'}
                                         </div>
-                                        <pre
-                                          style={{
-                                            background: 'var(--bg-code)',
-                                            border: '1px solid var(--border-subtle)',
-                                            padding: '8px 10px',
-                                            borderRadius: '6px',
-                                            fontFamily: 'var(--font-mono)',
-                                            fontSize: '12px',
-                                            color: 'var(--verdict-ac)',
-                                            whiteSpace: 'pre-wrap',
-                                          }}
-                                        >
+                                        <pre className="cr-ws-code-block" style={{ color: 'var(--verdict-ac)' }}>
                                           {activeResultCase.expectedOutput}
                                         </pre>
                                       </div>
@@ -2543,19 +2767,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                                 {(activeResultCase.stderr || activeResultCase.errorMessage) && (
                                   <div>
-                                    <div style={{ fontSize: '11px', color: 'var(--verdict-re)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--verdict-re)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                                       Stderr / Error
                                     </div>
                                     <pre
+                                      className="cr-ws-code-block"
                                       style={{
                                         background: 'var(--verdict-re-bg)',
-                                        border: '1px solid var(--verdict-re-border)',
-                                        padding: '8px 10px',
-                                        borderRadius: '6px',
-                                        fontFamily: 'var(--font-mono)',
-                                        fontSize: '12px',
-                                        color: 'var(--text-primary)',
-                                        whiteSpace: 'pre-wrap',
+                                        borderColor: 'var(--verdict-re-border)',
                                       }}
                                     >
                                       {activeResultCase.stderr || activeResultCase.errorMessage}
@@ -2575,6 +2794,16 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           </div>
         </div>
       </div>
+
+      <ProblemListPopover
+        problemId={problem.id}
+        anchorRef={listBtnRef}
+        isOpen={showListMenu}
+        onClose={() => setShowListMenu(false)}
+        problemLists={problemLists}
+        onToggleProblemInList={toggleProblemInList}
+        onCreateProblemList={(name) => createProblemList(name)}
+      />
 
       <SubmissionModal
         result={submissionResult}

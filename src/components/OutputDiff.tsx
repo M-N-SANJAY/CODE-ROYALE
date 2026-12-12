@@ -15,89 +15,60 @@ export const OutputDiff: React.FC<OutputDiffProps> = ({ expected, actual }) => {
   const maxLen = Math.max(expLines.length, actLines.length);
 
   return (
-    <div
-      style={{
-        border: '1px solid var(--border-medium)',
-        borderRadius: '8px',
-        overflow: 'hidden',
-        background: 'var(--bg-code)',
-        fontFamily: 'var(--font-mono)',
-        fontSize: '12px',
-      }}
-    >
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '40px 1fr 1fr',
-          borderBottom: '1px solid var(--border-subtle)',
-          background: 'var(--bg-tertiary)',
-          color: 'var(--text-muted)',
-          fontSize: '11px',
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '0.4px',
-        }}
-      >
-        <div style={{ padding: '6px 8px', textAlign: 'center', borderRight: '1px solid var(--border-subtle)' }}>#</div>
-        <div style={{ padding: '6px 10px', borderRight: '1px solid var(--border-subtle)', color: 'var(--verdict-wa)' }}>
-          Your Output
-        </div>
-        <div style={{ padding: '6px 10px', color: 'var(--verdict-ac)' }}>Expected Output</div>
-      </div>
+    <div className="cr-diff-wrap">
+      <table className="cr-diff-table" aria-label="Output comparison">
+        <thead>
+          <tr>
+            <th scope="col" className="cr-diff-col-ln">#</th>
+            <th scope="col">Your Output</th>
+            <th scope="col">Expected Output</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: maxLen }).map((_, idx) => {
+            const actLine = actLines[idx] ?? '';
+            const expLine = expLines[idx] ?? '';
+            const actMissing = idx >= actLines.length;
+            const expMissing = idx >= expLines.length;
+            const differs =
+              actMissing ||
+              expMissing ||
+              actLine.replace(/[ \t]+$/, '') !== expLine.replace(/[ \t]+$/, '');
 
-      {Array.from({ length: maxLen }).map((_, idx) => {
-        const actLine = actLines[idx] ?? '';
-        const expLine = expLines[idx] ?? '';
-        const actMissing = idx >= actLines.length;
-        const expMissing = idx >= expLines.length;
-        const differs = actMissing || expMissing || actLine.replace(/[ \t]+$/, '') !== expLine.replace(/[ \t]+$/, '');
-
-        return (
-          <div
-            key={idx}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '40px 1fr 1fr',
-              borderBottom: idx < maxLen - 1 ? '1px solid var(--border-subtle)' : 'none',
-            }}
-          >
-            <div
-              style={{
-                padding: '5px 8px',
-                textAlign: 'center',
-                color: 'var(--text-dim)',
-                borderRight: '1px solid var(--border-subtle)',
-                userSelect: 'none',
-              }}
-            >
-              {idx + 1}
-            </div>
-            <div
-              style={{
-                padding: '5px 10px',
-                borderRight: '1px solid var(--border-subtle)',
-                background: differs ? 'var(--verdict-wa-bg)' : 'transparent',
-                color: differs ? 'var(--verdict-wa)' : 'var(--text-primary)',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-              }}
-            >
-              {actMissing ? <span style={{ opacity: 0.45, fontStyle: 'italic' }}>&lt;missing&gt;</span> : actLine || ' '}
-            </div>
-            <div
-              style={{
-                padding: '5px 10px',
-                background: differs ? 'var(--verdict-ac-bg)' : 'transparent',
-                color: differs ? 'var(--verdict-ac)' : 'var(--text-primary)',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-              }}
-            >
-              {expMissing ? <span style={{ opacity: 0.45, fontStyle: 'italic' }}>&lt;missing&gt;</span> : expLine || ' '}
-            </div>
-          </div>
-        );
-      })}
+            return (
+              <tr key={idx}>
+                <td className="cr-diff-col-ln cr-tabular">{idx + 1}</td>
+                <td className={`cr-diff-cell-actual ${differs ? 'is-diff' : ''}`}>
+                  {differs && (
+                    <>
+                      <span className="cr-diff-marker" aria-hidden="true">−</span>
+                      <span className="cr-sr-only">Mismatch actual: </span>
+                    </>
+                  )}
+                  {actMissing ? (
+                    <span className="cr-diff-missing">&lt;missing&gt;</span>
+                  ) : (
+                    actLine || ' '
+                  )}
+                </td>
+                <td className={`cr-diff-cell-expected ${differs ? 'is-diff' : ''}`}>
+                  {differs && (
+                    <>
+                      <span className="cr-diff-marker" aria-hidden="true">+</span>
+                      <span className="cr-sr-only">Mismatch expected: </span>
+                    </>
+                  )}
+                  {expMissing ? (
+                    <span className="cr-diff-missing">&lt;missing&gt;</span>
+                  ) : (
+                    expLine || ' '
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 };
