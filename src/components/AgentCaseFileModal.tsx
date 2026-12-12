@@ -1,5 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import {
+  ArrowRight,
+  ChevronRight,
   Cpu,
   FileWarning,
   Link2,
@@ -10,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CampaignSector } from '../types';
+import { getSectorStatusMeta, useDialogFocusTrap } from './warfare/warfareUtils';
 
 interface AgentCaseFileModalProps {
   sector: CampaignSector | null;
@@ -30,247 +33,151 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
   onClose,
   onJumpToSector,
 }) => {
-  useEffect(() => {
-    if (!sector) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [sector, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const isOpen = Boolean(sector && sector.caseFile);
+  useDialogFocusTrap(isOpen, dialogRef, onClose);
 
   if (!sector || !sector.caseFile) return null;
   const cf = sector.caseFile;
+  const statusMeta = getSectorStatusMeta(sector);
+
+  const statusBadgeLabel =
+    sector.status === 'conquered'
+      ? 'Division Conquered'
+      : pendingMission
+      ? 'Pre-Op Briefing'
+      : statusMeta.label;
 
   return (
-    <div
-      className="cr-modal-backdrop"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0, 0, 0, 0.68)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 2100,
-        padding: '14px',
-      }}
-      onClick={onClose}
-    >
+    <div className="cr-wf-modal-backdrop is-centered cr-modal-backdrop" onClick={onClose}>
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Agent Case File Briefing"
-        className="cr-modal-panel"
+        aria-labelledby="cr-wf-dossier-title"
+        tabIndex={-1}
+        className="cr-wf-modal-panel cr-modal-panel"
+        style={{ maxWidth: '780px', maxHeight: '90vh' }}
         onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '100%',
-          maxWidth: '800px',
-          maxHeight: '90vh',
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-medium)',
-          borderRadius: '12px',
-          boxShadow: 'var(--shadow-lg)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
       >
-        {/* Top Classified Header */}
-        <div
-          style={{
-            padding: '16px 20px',
-            borderBottom: '1px solid var(--border-subtle)',
-            background: 'var(--bg-primary)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '14px',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-              <span
-                className="cr-pill"
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '10px',
-                  background: 'var(--accent-amber-bg)',
-                  color: 'var(--accent-amber)',
-                  border: '1px solid var(--accent-amber-border)',
-                }}
-              >
-                DECLASSIFIED BRIEFING : {cf.dossierCode}
-              </span>
-              <span
-                style={{
-                  fontSize: '10.5px',
-                  fontWeight: 800,
-                  padding: '3px 8px',
-                  borderRadius: '4px',
-                  background: 'var(--bg-tertiary)',
-                  color: 'var(--text-secondary)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                {cf.division}
-              </span>
-            </div>
-
-            <h2 style={{ margin: 0, fontSize: '23px', fontWeight: 900, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-              {cf.callsign}{' '}
-              <span style={{ fontSize: '14px', fontWeight: 700, color: sector.themeColor }}>
-                ({sector.code} • {cf.rank})
-              </span>
-            </h2>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '3px', fontWeight: 600 }}>
-              {sector.title}
-            </div>
-            {pendingMission && (
-              <div
-                style={{
-                  marginTop: '8px',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  background: 'rgba(16, 185, 129, 0.14)',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
-                  color: 'var(--verdict-ac)',
-                  fontSize: '11.5px',
-                  fontWeight: 800,
-                }}
-              >
-                PRE-DEPLOYMENT BRIEFING REQUIRED FOR: {pendingMission.title} ({pendingMission.codename})
+        {/* Top Dossier Header */}
+        <div className="cr-wf-modal-head">
+          <div className="cr-wf-modal-head-row">
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                <span className="cr-wf-badge cr-wf-tone-amber cr-mono">
+                  {cf.dossierCode}
+                </span>
+                <span className="cr-wf-badge cr-wf-tone-neutral">
+                  {cf.division}
+                </span>
+                <span
+                  className={`cr-wf-badge ${
+                    sector.status === 'conquered' ? 'cr-wf-tone-success' : 'cr-wf-tone-amber'
+                  }`}
+                >
+                  {statusBadgeLabel}
+                </span>
               </div>
-            )}
-          </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-            <span
-              className="cr-stamp"
-              style={{
-                fontSize: '10px',
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                padding: '4px 10px',
-                borderRadius: '5px',
-                border: `1px solid ${sector.status === 'conquered' ? 'var(--verdict-ac-border)' : 'var(--accent-amber-border)'}`,
-                color: sector.status === 'conquered' ? 'var(--verdict-ac)' : 'var(--accent-amber)',
-                background: sector.status === 'conquered' ? 'var(--verdict-ac-bg)' : 'var(--accent-amber-bg)',
-                userSelect: 'none',
-              }}
-            >
-              {sector.status === 'conquered'
-                ? 'AGENT RECRUITED'
-                : pendingMission
-                  ? 'PRE-OP BRIEFING'
-                  : 'EYES ONLY : TOP SECRET'}
-            </span>
+              <h2 id="cr-wf-dossier-title" className="cr-wf-h2">
+                {cf.callsign}{' '}
+                <span className="cr-mono" style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                  ({sector.code} · {cf.rank})
+                </span>
+              </h2>
+
+              <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                {sector.title} — {sector.subtitle}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={onClose}
-              style={{
-                background: 'var(--bg-tertiary)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '8px',
-                padding: '7px',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-              }}
+              aria-label="Close division dossier"
+              className="cr-wf-icon-close"
             >
-              <X size={18} />
+              <X size={16} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </div>
-        </div>
 
-        {/* Body */}
-        <div style={{ padding: '22px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          {cf.stopPointNote && (
+          {pendingMission && (
             <div
               style={{
-                padding: '10px 14px',
-                borderRadius: '9px',
-                background: 'rgba(16, 185, 129, 0.12)',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
-                color: 'var(--verdict-ac)',
+                padding: '8px 12px',
+                borderRadius: '8px',
+                background: 'var(--verdict-ac-bg)',
+                border: '1px solid var(--verdict-ac-border)',
                 fontSize: '12.5px',
-                fontWeight: 800,
+                fontWeight: 600,
+              }}
+              className="cr-wf-text-success"
+            >
+              Mission target: {pendingMission.title} ({pendingMission.codename})
+            </div>
+          )}
+        </div>
+
+        {/* Body (Flat Hairline-Divided Sections) */}
+        <div className="cr-wf-modal-body">
+          {cf.stopPointNote && (
+            <div
+              className="cr-wf-case-section"
+              style={{
+                background: 'var(--verdict-ac-bg)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
+                fontSize: '13px',
+                fontWeight: 600,
               }}
             >
-              <Sparkles size={15} />
-              {cf.stopPointNote}
+              <Sparkles size={15} strokeWidth={1.5} className="cr-wf-text-success" aria-hidden="true" />
+              <span className="cr-wf-text-success">{cf.stopPointNote}</span>
             </div>
           )}
 
           {/* Narrative Summary */}
-          <div
-            style={{
-              background: 'var(--bg-tertiary)',
-              borderLeft: `3px solid ${sector.themeColor}`,
-              borderRadius: '8px',
-              padding: '14px 16px',
-            }}
-          >
-            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.08em', marginBottom: '6px' }}>
-              SQUAD ROLE &amp; OVERVIEW
-            </div>
-            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-primary)', lineHeight: 1.65 }}>
+          <div className="cr-wf-case-section">
+            <h3 className="cr-wf-section-h3">Squad Role &amp; Overview</h3>
+            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-primary)', lineHeight: 1.6, maxWidth: '72ch' }}>
               {cf.roleSummary}
             </p>
           </div>
 
-          {/* Combat Powers */}
-          <div>
-            <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--accent-amber)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Zap size={14} /> KEY SKILLS &amp; WHAT YOU&apos;LL MASTER
-            </div>
-            <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
+          {/* Key Skills */}
+          <div className="cr-wf-case-section">
+            <h3 className="cr-wf-section-h3">
+              <Zap size={13} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
+              Key Skills &amp; Objectives
+            </h3>
+            <ul className="cr-wf-powers-list">
               {cf.powers.map((pw, idx) => (
-                <div
-                  key={idx}
-                  className="cr-card-interactive"
-                  style={{
-                    background: 'var(--bg-tertiary)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: '8px',
-                    padding: '10px 12px',
-                    fontSize: '12.5px',
-                    color: 'var(--text-secondary)',
-                    lineHeight: 1.5,
-                    display: 'flex',
-                    gap: '8px',
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <span style={{ color: sector.themeColor, fontWeight: 900 }}>▸</span>
+                <li key={idx} className="cr-wf-powers-item">
+                  <ChevronRight
+                    size={14}
+                    strokeWidth={1.5}
+                    className="cr-wf-text-amber"
+                    style={{ flexShrink: 0, marginTop: '3px' }}
+                    aria-hidden="true"
+                  />
                   <span>{pw}</span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
-          {/* Scope & Algorithmic Techniques */}
+          {/* Topics Covered */}
           {cf.scopeTopics.length > 0 && (
-            <div>
-              <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Target size={14} /> TOPICS COVERED
-              </div>
-              <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+            <div className="cr-wf-case-section">
+              <h3 className="cr-wf-section-h3">
+                <Target size={13} strokeWidth={1.5} aria-hidden="true" />
+                Topics Covered
+              </h3>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {cf.scopeTopics.map((topic) => (
-                  <span
-                    key={topic}
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      padding: '4px 10px',
-                      borderRadius: '6px',
-                      background: 'var(--bg-primary)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
+                  <span key={topic} className="cr-wf-badge cr-wf-tone-neutral">
                     {topic}
                   </span>
                 ))}
@@ -280,10 +187,11 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
 
           {/* Complexity Profile Table */}
           {cf.complexityProfile.length > 0 && (
-            <div>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--accent-cyan)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Cpu size={14} /> SPEED &amp; MEMORY GUIDE
-              </div>
+            <div className="cr-wf-case-section">
+              <h3 className="cr-wf-section-h3">
+                <Cpu size={13} strokeWidth={1.5} aria-hidden="true" />
+                Speed &amp; Memory Guide
+              </h3>
               <div className="cr-table-wrap">
                 <table className="cr-table" style={{ fontSize: '12.5px' }}>
                   <thead>
@@ -297,10 +205,10 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                     {cf.complexityProfile.map((row, idx) => (
                       <tr key={idx}>
                         <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{row.operation}</td>
-                        <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--verdict-ac)', fontWeight: 700 }}>
+                        <td className="cr-mono cr-wf-text-success" style={{ fontWeight: 600 }}>
                           {row.time}
                         </td>
-                        <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-purple)', fontWeight: 700 }}>
+                        <td className="cr-mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                           {row.space}
                         </td>
                       </tr>
@@ -313,20 +221,33 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
 
           {/* Field Doctrine / Pitfalls */}
           {cf.doctrine.length > 0 && (
-            <div>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--verdict-wa)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <FileWarning size={14} /> FIELD TIPS &amp; COMMON MISTAKES
-              </div>
-              <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+            <div className="cr-wf-case-section">
+              <h3 className="cr-wf-section-h3">
+                <FileWarning size={13} strokeWidth={1.5} className="cr-wf-text-danger" aria-hidden="true" />
+                Field Tips &amp; Common Mistakes
+              </h3>
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: '18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  fontSize: '13px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  maxWidth: '72ch',
+                }}
+              >
                 {cf.doctrine.map((d, idx) => (
                   <li key={idx}>
                     {d.split(/(`[^`]+`)/g).map((seg, sIdx) =>
                       seg.startsWith('`') && seg.endsWith('`') ? (
                         <code
                           key={sIdx}
+                          className="cr-mono"
                           style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: '11.5px',
+                            fontSize: '12px',
                             padding: '1px 5px',
                             borderRadius: '4px',
                             background: 'var(--bg-tertiary)',
@@ -348,18 +269,12 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
 
           {/* Cross-Agent Joint Ops Unlocked */}
           {sector.unlocksCrossMissions && sector.unlocksCrossMissions.length > 0 && (
-            <div
-              style={{
-                background: 'var(--bg-tertiary)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '10px',
-                padding: '14px 16px',
-              }}
-            >
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--accent-purple)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Link2 size={14} /> JOINT-OPS UNLOCKS ACROSS OTHER DIVISIONS
-              </div>
-              <p style={{ margin: '0 0 10px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+            <div className="cr-wf-case-section">
+              <h3 className="cr-wf-section-h3">
+                <Link2 size={13} strokeWidth={1.5} aria-hidden="true" />
+                Joint-Ops Unlocks Across Other Divisions
+              </h3>
+              <p style={{ margin: '0 0 10px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
                 Conquering {sector.agentName} ({sector.code}) provides field clearance for these gated joint operations:
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -371,16 +286,18 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: '10px',
-                      padding: '7px 10px',
-                      borderRadius: '7px',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
                       background: 'var(--bg-secondary)',
                       border: '1px solid var(--border-subtle)',
-                      fontSize: '12px',
+                      fontSize: '12.5px',
                     }}
                   >
                     <span>
                       <strong style={{ color: 'var(--text-primary)' }}>{u.missionTitle}</strong>{' '}
-                      <span style={{ color: 'var(--text-muted)' }}>in {u.sectorCode} ({u.agentName})</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        in <span className="cr-mono">{u.sectorCode}</span> ({u.agentName})
+                      </span>
                     </span>
                     {onJumpToSector && (
                       <button
@@ -389,10 +306,10 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                           onJumpToSector(u.sectorId);
                           onClose();
                         }}
-                        className="btn-secondary"
-                        style={{ padding: '3px 9px', fontSize: '11px' }}
+                        className="cr-wf-chip-btn"
                       >
-                        View Sector
+                        View Division
+                        <ArrowRight size={12} strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -403,44 +320,36 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div
-          style={{
-            padding: '14px 20px',
-            borderTop: '1px solid var(--border-subtle)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px',
-            flexWrap: 'wrap',
-            background: 'var(--bg-tertiary)',
-          }}
-        >
-          <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Shield size={13} color={sector.themeColor} />
+        <div className="cr-wf-modal-footer">
+          <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <Shield size={14} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
             Badge on Conquest: <strong style={{ color: 'var(--text-primary)' }}>{sector.badgeTitle}</strong>
           </span>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+
+          <div className="cr-wf-modal-footer-actions">
             {pendingMission && onConfirmDeploy ? (
               <>
-                <button type="button" onClick={onClose} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '12.5px' }}>
+                <button type="button" onClick={onClose} className="btn-secondary">
                   Cancel
                 </button>
-                <button type="button" onClick={onConfirmDeploy} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
-                  Acknowledge Dossier &amp; Launch Mission →
+                <button type="button" onClick={onConfirmDeploy} className="btn-primary">
+                  Launch Mission
+                  <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </>
             ) : nextPlayableMission && onLaunchNextMission ? (
               <>
-                <button type="button" onClick={onClose} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '12.5px' }}>
-                  Acknowledge Briefing
+                <button type="button" onClick={onClose} className="btn-secondary">
+                  Close Dossier
                 </button>
-                <button type="button" onClick={onLaunchNextMission} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
-                  Deploy: {nextPlayableMission.codename} →
+                <button type="button" onClick={onLaunchNextMission} className="btn-primary">
+                  Deploy {nextPlayableMission.codename}
+                  <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </>
             ) : (
-              <button type="button" onClick={onClose} className="btn-primary" style={{ padding: '8px 18px', fontSize: '13px' }}>
-                Acknowledge Briefing &amp; Enter Theater
+              <button type="button" onClick={onClose} className="btn-primary">
+                Close Briefing
               </button>
             )}
           </div>

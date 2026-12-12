@@ -1,17 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUp,
+  ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  CircleDot,
   Compass,
   EyeOff,
   Flame,
   Link2,
+  ListTree,
   Lock,
+  Map as MapIcon,
   Play,
   Plus,
   Radio,
@@ -19,7 +23,7 @@ import {
   Shield,
   Skull,
   Sparkles,
-  Swords,
+  Tag,
   Trash2,
   Unlock,
   ZoomIn,
@@ -34,13 +38,22 @@ import {
   CampaignSector,
   Problem,
 } from '../types';
-import { BATTLE_TIERS, getBattleTier } from '../utils/battleTiers';
+import { BATTLE_TIERS } from '../utils/battleTiers';
+import { getWorkspaceTierStyle } from '../utils/workspaceSemantics';
 import { AgentCaseFileModal } from './AgentCaseFileModal';
 import { EmptyState } from './ui/EmptyState';
 import { InlineNotice } from './ui/InlineNotice';
 import { Skeleton, SkeletonTableRows } from './ui/Skeleton';
 import { NodeLocatorModal } from './warfare/NodeLocatorModal';
 import { TacticalMapCanvas, TrackTab } from './warfare/TacticalMapCanvas';
+import {
+  getScrollBehavior,
+  getSectorArcKey,
+  getSectorStatusMeta,
+  getSpeakerTone,
+  WARFARE_ARC_GROUPS,
+  WarfareArcKey,
+} from './warfare/warfareUtils';
 
 interface WarfareCampaignProps {
   onSelectProblem: (problem: Problem, sectorId?: string) => void;
@@ -48,21 +61,36 @@ interface WarfareCampaignProps {
   onActiveSectorChange?: (sectorId: string | null) => void;
 }
 
-function speakerTone(speaker: string): { color: string; bg: string; border: string } {
-  const key = speaker.toUpperCase();
-  if (key.includes('VANCE')) {
-    return { color: 'var(--accent-amber)', bg: 'var(--accent-amber-bg)', border: 'var(--accent-amber-border)' };
-  }
-  if (key.includes('ARIA')) {
-    return { color: 'var(--accent-cyan)', bg: 'rgba(6, 182, 212, 0.1)', border: 'rgba(6, 182, 212, 0.28)' };
-  }
-  if (key.includes('KNOX')) {
-    return { color: 'var(--verdict-ac)', bg: 'var(--verdict-ac-bg)', border: 'var(--verdict-ac-border)' };
-  }
-  if (key.includes('ECLIPSE') || key.includes('KANE')) {
-    return { color: 'var(--verdict-wa)', bg: 'var(--verdict-wa-bg)', border: 'var(--verdict-wa-border)' };
-  }
-  return { color: 'var(--accent-purple)', bg: 'var(--accent-purple-bg)', border: 'var(--accent-purple-border)' };
+const ARC_ORDER: WarfareArcKey[] = [
+  '0_PROLOGUE',
+  '1_ACT1',
+  '2_ACT2',
+  '3_ACT3',
+  '4_VAULT',
+];
+
+function resolveFrontierSectorId(sectors: CampaignSector[]): string {
+  const firstPending = sectors.find(
+    (s) =>
+      !s.isStandalone &&
+      s.track !== 'BLACK_VAULT' &&
+      s.status === 'unlocked' &&
+      s.playableMainSolved < s.playableMainTotal
+  );
+  if (firstPending) return firstPending.id;
+  const firstActive = sectors.find(
+    (s) => !s.isStandalone && s.track !== 'BLACK_VAULT' && s.status === 'unlocked'
+  );
+  return firstActive?.id || sectors[0]?.id || 'N00';
+}
+
+function trackForSector(sec: CampaignSector): TrackTab {
+  if (sec.isStandalone) return 'ARSENAL';
+  if (sec.track === 'BLACK_VAULT') return 'BLACK_VAULT';
+  if (sec.tier === 1) return 'ACT1';
+  if (sec.tier === 2) return 'ACT2';
+  if (sec.tier === 3) return 'ACT3';
+  return 'INTERVIEW';
 }
 
 function renderDialogueLine(line: string, keyPrefix: string) {
@@ -70,7 +98,7 @@ function renderDialogueLine(line: string, keyPrefix: string) {
   if (!trimmed) return null;
   if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
     return (
-      <div key={keyPrefix} className="cr-script-slug">
+      <div key={keyPrefix} className="cr-wf-script-slug">
         {trimmed}
       </div>
     );
@@ -78,33 +106,27 @@ function renderDialogueLine(line: string, keyPrefix: string) {
   const match = trimmed.match(/^([A-Z0-9.\s[\]-]{2,32}):\s*(.+)$/);
   if (match) {
     const [, rawSpeaker, dialogue] = match;
-    const tone = speakerTone(rawSpeaker);
+    const tone = getSpeakerTone(rawSpeaker);
     return (
-      <div key={keyPrefix} className="cr-script-line">
-        <span
-          className="cr-speaker-tag"
-          style={{ color: tone.color, background: tone.bg, border: `1px solid ${tone.border}` }}
-        >
-          {rawSpeaker.trim()}
-        </span>
+      <div key={keyPrefix} className="cr-wf-script-line">
+        <span className={`cr-wf-speaker-tag cr-wf-tone-${tone}`}>{rawSpeaker.trim()}</span>
         <span style={{ color: 'var(--text-primary)' }}>{dialogue}</span>
       </div>
     );
   }
   return (
-    <div key={keyPrefix} style={{ fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+    <div key={keyPrefix} style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--text-secondary)', maxWidth: '72ch' }}>
       {trimmed}
     </div>
   );
 }
 
-const TRACK_TABS: Array<{ id: TrackTab; label: string; jumpX: number; color: string }> = [
-  { id: 'INTERVIEW', label: 'Interview Front', jumpX: 345, color: '#38bdf8' },
-  { id: 'ACT1', label: 'Act I: Breach (N01–N09)', jumpX: 660, color: '#60a5fa' },
-  { id: 'ACT2', label: 'Act II: IronCore (N10–N22)', jumpX: 1620, color: '#34d399' },
-  { id: 'ACT3', label: 'Act III: Black-Ops (N23–N29)', jumpX: 2560, color: '#f43f5e' },
-  { id: 'BLACK_VAULT', label: 'Black-Vault (Optional)', jumpX: 3050, color: '#94a3b8' },
-  { id: 'ARSENAL', label: 'Arsenal Range', jumpX: 140, color: '#f59e0b' },
+const TRACK_TABS: Array<{ id: TrackTab; label: string; jumpX: number }> = [
+  { id: 'INTERVIEW', label: 'Interview Front', jumpX: 345 },
+  { id: 'ACT1', label: 'Act I (N01–N09)', jumpX: 660 },
+  { id: 'ACT2', label: 'Act II (N10–N22)', jumpX: 1620 },
+  { id: 'ACT3', label: 'Act III (N23–N29)', jumpX: 2560 },
+  { id: 'ARSENAL', label: 'Arsenal Range', jumpX: 140 },
 ];
 
 export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
@@ -116,50 +138,60 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
   const [campaign, setCampaign] = useState<CampaignResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<{
+    variant: 'success' | 'info' | 'error';
+    text: string;
+  } | null>(null);
 
-  const [selectedSectorId, setSelectedSectorId] = useState<string>(initialSectorId || 'N01');
+  const [selectedSectorId, setSelectedSectorId] = useState<string>(initialSectorId || '');
   const [activeTrack, setActiveTrack] = useState<TrackTab>('INTERVIEW');
+  const [viewMode, setViewMode] = useState<'campaign' | 'map'>('campaign');
   const [showBlackVault, setShowBlackVault] = useState(false);
   const [mapZoomPct, setMapZoomPct] = useState<number>(100);
+  const [isFitZoom, setIsFitZoom] = useState(false);
   const [showMissionTags, setShowMissionTags] = useState(false);
   const [showStoryRibbon, setShowStoryRibbon] = useState(false);
   const [showAdminAssign, setShowAdminAssign] = useState(false);
   const [locatorOpen, setLocatorOpen] = useState(false);
   const [caseFileSector, setCaseFileSector] = useState<CampaignSector | null>(null);
-  const [pendingDeployMission, setPendingDeployMission] = useState<CampaignMission | null>(null);
+  const [launchingMissionId, setLaunchingMissionId] = useState<string | null>(null);
+  const [confirmRemoveMissionId, setConfirmRemoveMissionId] = useState<string | null>(null);
   const [togglingSkip, setTogglingSkip] = useState(false);
 
-  const mapTopRef = useRef<HTMLDivElement | null>(null);
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
   const opsPanelRef = useRef<HTMLDivElement | null>(null);
+  const mapPanTimerRef = useRef<number | null>(null);
+  const opsScrollTimerRef = useRef<number | null>(null);
   const initialScrolledRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const BRIEFED_KEY = `code_royale_briefed_sectors_${currentUser.id}`;
-  const [briefedSectors, setBriefedSectors] = useState<Set<string>>(() => {
+  const [briefedMap, setBriefedMap] = useState<Record<string, string[]>>({});
+
+  const briefedSectors = useMemo(() => {
+    const cached = briefedMap[BRIEFED_KEY];
+    if (cached) return new Set(cached);
     try {
-      const raw = localStorage.getItem(`code_royale_briefed_sectors_${currentUser.id}`);
+      const raw = localStorage.getItem(BRIEFED_KEY);
       const arr = raw ? JSON.parse(raw) : [];
-      return new Set(Array.isArray(arr) ? arr : []);
+      return new Set<string>(Array.isArray(arr) ? arr : []);
     } catch {
-      return new Set();
+      return new Set<string>();
     }
-  });
+  }, [BRIEFED_KEY, briefedMap]);
 
   const markSectorBriefed = useCallback(
     (sectorId: string) => {
-      setBriefedSectors((prev) => {
-        if (prev.has(sectorId)) return prev;
-        const next = new Set(prev);
-        next.add(sectorId);
-        try {
-          localStorage.setItem(BRIEFED_KEY, JSON.stringify(Array.from(next)));
-        } catch {
-          // ignore storage quota errors
-        }
-        return next;
-      });
+      if (briefedSectors.has(sectorId)) return;
+      const nextArr = Array.from(new Set([...Array.from(briefedSectors), sectorId]));
+      try {
+        localStorage.setItem(BRIEFED_KEY, JSON.stringify(nextArr));
+      } catch {
+        // ignore storage quota errors
+      }
+      setBriefedMap((prev) => ({ ...prev, [BRIEFED_KEY]: nextArr }));
     },
-    [BRIEFED_KEY]
+    [BRIEFED_KEY, briefedSectors]
   );
 
   // Arsenal battle tier filter
@@ -174,25 +206,47 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
   const [attachXp, setAttachXp] = useState<number>(150);
   const [attaching, setAttaching] = useState(false);
 
+  const clearScheduledTimers = useCallback(() => {
+    if (mapPanTimerRef.current !== null) {
+      window.clearTimeout(mapPanTimerRef.current);
+      mapPanTimerRef.current = null;
+    }
+    if (opsScrollTimerRef.current !== null) {
+      window.clearTimeout(opsScrollTimerRef.current);
+      opsScrollTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearScheduledTimers();
+    };
+  }, [clearScheduledTimers]);
+
+  const applyCampaignData = useCallback((data: CampaignResponse) => {
+    setCampaign(data);
+    setSelectedSectorId((prev) => {
+      if (prev && data.sectors.some((s) => s.id === prev)) return prev;
+      return resolveFrontierSectorId(data.sectors);
+    });
+  }, []);
+
   const loadCampaign = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const data = await api.getCampaign();
-      setCampaign(data);
-      setSelectedSectorId((prev) => {
-        if (data.sectors.some((s) => s.id === prev)) return prev;
-        const firstActive = data.sectors.find(
-          (s) => !s.isStandalone && s.track !== 'BLACK_VAULT' && s.status === 'unlocked'
-        );
-        return firstActive?.id || data.sectors[0]?.id || 'N01';
-      });
+      if (!mountedRef.current) return;
+      applyCampaignData(data);
     } catch (err) {
+      if (!mountedRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load Operation IronHorizon.');
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
-  }, []);
+  }, [applyCampaignData]);
 
   useEffect(() => {
     let active = true;
@@ -200,14 +254,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       .getCampaign()
       .then((data) => {
         if (!active) return;
-        setCampaign(data);
-        setSelectedSectorId((prev) => {
-          if (data.sectors.some((s) => s.id === prev)) return prev;
-          const firstActive = data.sectors.find(
-            (s) => !s.isStandalone && s.track !== 'BLACK_VAULT' && s.status === 'unlocked'
-          );
-          return firstActive?.id || data.sectors[0]?.id || 'N01';
-        });
+        applyCampaignData(data);
       })
       .catch((err) => {
         if (!active) return;
@@ -219,9 +266,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyCampaignData]);
 
-  // Global Ctrl+K / Cmd+K shortcut to open Tactical Node Locator
+  // Global Ctrl+K / Cmd+K shortcut to open Division Locator
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -253,21 +300,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
   );
 
   const selectedSector = useMemo(
-    () => sectorMap.get(selectedSectorId) || sectors[0] || null,
-    [sectorMap, selectedSectorId, sectors]
+    () => (selectedSectorId ? sectorMap.get(selectedSectorId) : null) || orderedSectors[0] || null,
+    [sectorMap, selectedSectorId, orderedSectors]
   );
 
   const recommendedSectorId = useMemo(() => {
-    const interviewPending = orderedSectors.find(
-      (s) =>
-        !s.isStandalone &&
-        s.track !== 'BLACK_VAULT' &&
-        s.status === 'unlocked' &&
-        s.playableMainSolved < s.playableMainTotal
-    );
-    if (interviewPending) return interviewPending.id;
-    const anyUnlocked = orderedSectors.find((s) => !s.isStandalone && s.status === 'unlocked');
-    return anyUnlocked?.id || 'N01';
+    if (orderedSectors.length === 0) return null;
+    return resolveFrontierSectorId(orderedSectors);
   }, [orderedSectors]);
 
   const includeVaultOnMap =
@@ -282,82 +321,136 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
   );
 
   const scrollMapToX = useCallback(
-    (mapX: number, behavior: ScrollBehavior = 'smooth') => {
+    (mapX: number, behavior?: ScrollBehavior) => {
       const vp = mapViewportRef.current;
       if (!vp) return;
       const scale = mapZoomPct / 100;
       const targetLeft = Math.max(0, mapX * scale - vp.clientWidth * 0.42);
-      vp.scrollTo({ left: targetLeft, behavior });
+      vp.scrollTo({ left: targetLeft, behavior: behavior ?? getScrollBehavior() });
     },
     [mapZoomPct]
   );
 
-  const selectAndRevealDivision = useCallback(
-    (sectorId: string, scrollToOps = true) => {
+  const syncTrackForSector = useCallback((sec: CampaignSector) => {
+    if (sec.track === 'BLACK_VAULT') {
+      setShowBlackVault(true);
+    }
+    setActiveTrack((prev) => {
+      if (prev === 'INTERVIEW' && sec.track !== 'BLACK_VAULT' && !sec.isStandalone) return prev;
+      const target = trackForSector(sec);
+      if (prev === target) return prev;
+      if (prev === 'ACT1' && sec.tier === 1) return prev;
+      if (prev === 'ACT2' && sec.tier === 2) return prev;
+      if (prev === 'ACT3' && sec.tier === 3) return prev;
+      if (prev === 'BLACK_VAULT' && sec.track === 'BLACK_VAULT') return prev;
+      if (prev === 'ARSENAL' && sec.isStandalone) return prev;
+      return sec.track === 'BLACK_VAULT' ? 'BLACK_VAULT' : sec.isStandalone ? 'ARSENAL' : 'INTERVIEW';
+    });
+  }, []);
+
+  const selectDivision = useCallback(
+    (sectorId: string, options?: { panMap?: boolean; scrollToStage?: boolean }) => {
       const sec = sectorMap.get(sectorId);
       setSelectedSectorId(sectorId);
       setBindSlotId('');
       setAttachProblemId('');
       setShowAdminAssign(false);
-      if (sec?.track === 'BLACK_VAULT') setShowBlackVault(true);
+      setConfirmRemoveMissionId(null);
+      setActionNotice(null);
+      if (sec) syncTrackForSector(sec);
       onActiveSectorChange?.(sectorId);
-      if (sec) {
-        window.setTimeout(() => scrollMapToX(sec.mapX, 'smooth'), 20);
+
+      clearScheduledTimers();
+      if (sec && options?.panMap) {
+        mapPanTimerRef.current = window.setTimeout(() => {
+          scrollMapToX(sec.mapX);
+          mapPanTimerRef.current = null;
+        }, 20);
       }
-      if (scrollToOps) {
-        window.setTimeout(() => {
-          opsPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 65);
+      if (options?.scrollToStage) {
+        opsScrollTimerRef.current = window.setTimeout(() => {
+          opsPanelRef.current?.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
+          opsScrollTimerRef.current = null;
+        }, 40);
       }
     },
-    [sectorMap, onActiveSectorChange, scrollMapToX]
+    [sectorMap, syncTrackForSector, onActiveSectorChange, clearScheduledTimers, scrollMapToX]
   );
 
-  const scrollBackToMap = useCallback(() => {
-    mapTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const sec = sectorMap.get(selectedSectorId);
-    if (sec) {
-      window.setTimeout(() => scrollMapToX(sec.mapX, 'smooth'), 40);
-    }
-  }, [sectorMap, selectedSectorId, scrollMapToX]);
-
-  // If returning from a mission workspace, scroll cleanly down to that division's Operations List
+  // If returning from a mission workspace, scroll cleanly to that division's operations
   useEffect(() => {
     if (!initialSectorId || !campaign || initialScrolledRef.current) return;
     initialScrolledRef.current = true;
     const sec = campaign.sectors.find((s) => s.id === initialSectorId);
     if (sec) {
-      window.setTimeout(() => {
-        scrollMapToX(sec.mapX, 'auto');
-        opsPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 90);
+      opsScrollTimerRef.current = window.setTimeout(() => {
+        if (viewMode === 'map') {
+          scrollMapToX(sec.mapX, 'auto');
+        }
+        opsPanelRef.current?.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
+        opsScrollTimerRef.current = null;
+      }, 60);
     }
-  }, [initialSectorId, campaign, scrollMapToX]);
+  }, [initialSectorId, campaign, viewMode, scrollMapToX]);
 
   const handleTrackChange = (track: TrackTab) => {
     setActiveTrack(track);
     if (track === 'BLACK_VAULT') setShowBlackVault(true);
+
     if (track === 'ARSENAL') {
-      selectAndRevealDivision('ARSENAL', true);
+      selectDivision('ARSENAL', { panMap: viewMode === 'map' });
       return;
     }
-    const meta = TRACK_TABS.find((t) => t.id === track);
-    if (meta) window.setTimeout(() => scrollMapToX(meta.jumpX, 'smooth'), 20);
+
+    // If current division isn't in the selected arc, move to the first active/available division in that arc
+    const matchesTrack = (s: CampaignSector) => {
+      if (track === 'INTERVIEW') return s.track !== 'BLACK_VAULT' && !s.isStandalone;
+      if (track === 'ACT1') return s.tier === 1;
+      if (track === 'ACT2') return s.tier === 2;
+      if (track === 'ACT3') return s.tier === 3;
+      if (track === 'BLACK_VAULT') return s.track === 'BLACK_VAULT';
+      return true;
+    };
+
+    if (!selectedSector || !matchesTrack(selectedSector)) {
+      const inTrack = orderedSectors.filter(matchesTrack);
+      const firstActiveInTrack =
+        inTrack.find((s) => s.status === 'unlocked' && s.playableMainSolved < s.playableMainTotal) ||
+        inTrack.find((s) => s.status === 'unlocked') ||
+        inTrack[0];
+      if (firstActiveInTrack) {
+        setSelectedSectorId(firstActiveInTrack.id);
+        onActiveSectorChange?.(firstActiveInTrack.id);
+      }
+    }
+
+    if (viewMode === 'map') {
+      const meta = TRACK_TABS.find((t) => t.id === track);
+      const jumpX = track === 'BLACK_VAULT' ? 3050 : meta?.jumpX;
+      if (jumpX !== undefined) {
+        clearScheduledTimers();
+        mapPanTimerRef.current = window.setTimeout(() => {
+          scrollMapToX(jumpX);
+          mapPanTimerRef.current = null;
+        }, 20);
+      }
+    }
   };
 
   const handleFitZoom = () => {
     const vp = mapViewportRef.current;
     if (!vp) return;
-    const fitPct = Math.max(55, Math.min(100, Math.floor(((vp.clientWidth - 20) / mapWidth) * 100)));
+    const fitPct = Math.max(30, Math.min(100, Math.floor(((vp.clientWidth - 16) / mapWidth) * 100)));
     setMapZoomPct(fitPct);
-    vp.scrollTo({ left: 0, behavior: 'smooth' });
+    setIsFitZoom(true);
+    vp.scrollTo({ left: 0, behavior: getScrollBehavior() });
   };
 
   const handleCanvasSelectSector = useCallback(
     (sectorId: string) => {
-      selectAndRevealDivision(sectorId, true);
+      selectDivision(sectorId, { panMap: true, scrollToStage: false });
     },
-    [selectAndRevealDivision]
+    [selectDivision]
   );
 
   // Consecutive Navigation (< Prev / Next >)
@@ -377,7 +470,35 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       ? navOrderedList[selectedNavIndex + 1]
       : null;
 
-  // Categorized missions for the Tabbed Ops Deck
+  // Filtered divisions for the Left Progression Rail
+  const railGroups = useMemo(() => {
+    const visible = orderedSectors.filter((s) => {
+      if (!includeVaultOnMap && s.track === 'BLACK_VAULT') return false;
+      if (activeTrack === 'ACT1') return s.tier === 1;
+      if (activeTrack === 'ACT2') return s.tier === 2;
+      if (activeTrack === 'ACT3') return s.tier === 3;
+      if (activeTrack === 'BLACK_VAULT') return s.track === 'BLACK_VAULT';
+      if (activeTrack === 'ARSENAL') return s.isStandalone;
+      return true;
+    });
+
+    const buckets = new Map<WarfareArcKey, CampaignSector[]>();
+    for (const s of visible) {
+      const k = getSectorArcKey(s);
+      const list = buckets.get(k) || [];
+      list.push(s);
+      buckets.set(k, list);
+    }
+
+    return ARC_ORDER.filter((key) => buckets.has(key)).map((key) => {
+      const meta = WARFARE_ARC_GROUPS[key];
+      const items = buckets.get(key)!;
+      const cleared = items.filter((s) => s.status === 'conquered' || s.status === 'skipped').length;
+      return { key, meta, items, cleared, total: items.length };
+    });
+  }, [orderedSectors, includeVaultOnMap, activeTrack]);
+
+  // Categorized missions for the Division Operations Stage
   const categorizedMissions = useMemo(() => {
     const list = selectedSector?.missions ?? [];
     if (selectedSector?.isStandalone) {
@@ -385,8 +506,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
         arsenalTierFilter === 'ALL'
           ? list
           : list.filter(
-              (m) =>
-                (m.battleTier || getBattleTier(m.problemRating).name) === arsenalTierFilter
+              (m) => getWorkspaceTierStyle(m.problemRating).name === arsenalTierFilter
             );
       return { primary: filtered, jointSide: [] as CampaignMission[], boss: [] as CampaignMission[] };
     }
@@ -398,6 +518,15 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       boss: list.filter((m) => m.missionType === 'boss' || m.isBossHidden),
     };
   }, [selectedSector, arsenalTierFilter]);
+
+  const nextRecommendedMissionId = useMemo(() => {
+    if (!selectedSector) return null;
+    const playable = selectedSector.missions.filter(
+      (m) => m.isPlayable && !m.isRedacted && !m.missionLocked
+    );
+    const nextUnsolved = playable.find((m) => m.status !== 'solved');
+    return nextUnsolved?.id || null;
+  }, [selectedSector]);
 
   const unplannedSlots = useMemo(() => {
     if (!selectedSector) return [];
@@ -421,11 +550,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
 
   const launchMissionDirectly = async (mission: CampaignMission) => {
     if (!mission.problemId || mission.isRedacted || mission.missionLocked) return;
+    setActionNotice(null);
     const local = problems.find((p) => p.id === mission.problemId);
     if (local) {
       onSelectProblem({ ...local, title: mission.problemTitle || local.title }, mission.sectorId);
       return;
     }
+    setLaunchingMissionId(mission.id);
     try {
       const res = await api.getProblem(mission.problemId);
       await refreshProblems();
@@ -434,32 +565,35 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
         mission.sectorId
       );
     } catch {
-      setError(`Could not load mission "${mission.problemTitle}".`);
+      setActionNotice({
+        variant: 'error',
+        text: `Could not load mission "${mission.problemTitle}". Check connection and try again.`,
+      });
+    } finally {
+      if (mountedRef.current) setLaunchingMissionId(null);
     }
-  };
-
-  const handleDeployMission = async (mission: CampaignMission) => {
-    if (!mission.problemId || mission.isRedacted || mission.missionLocked) return;
-    if (!(mission.isBossHiddenForPlayers && isAdmin) && !briefedSectors.has(mission.sectorId)) {
-      const sec = sectorMap.get(mission.sectorId) || null;
-      if (sec) {
-        setPendingDeployMission(mission);
-        setCaseFileSector(sec);
-        return;
-      }
-    }
-    await launchMissionDirectly(mission);
   };
 
   const handleToggleSkip = async (sector: CampaignSector) => {
     setTogglingSkip(true);
+    setActionNotice(null);
     try {
-      await api.toggleSectorSkip(sector.id, !sector.isSkipped);
+      const nextSkipped = !sector.isSkipped;
+      await api.toggleSectorSkip(sector.id, nextSkipped);
       await loadCampaign();
+      setActionNotice({
+        variant: 'info',
+        text: nextSkipped
+          ? `${sector.code} bypassed. Act I division N01 is now open; you can restore and solve Bootcamp anytime.`
+          : `${sector.code} restored to active progression.`,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to toggle Veteran Bypass.');
+      setActionNotice({
+        variant: 'error',
+        text: err instanceof Error ? err.message : 'Failed to toggle Veteran Bypass.',
+      });
     } finally {
-      setTogglingSkip(false);
+      if (mountedRef.current) setTogglingSkip(false);
     }
   };
 
@@ -467,7 +601,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     e.preventDefault();
     if (!selectedSector || !attachProblemId) return;
     setAttaching(true);
-    setError(null);
+    setActionNotice(null);
     try {
       await api.addCampaignMission(selectedSector.id, {
         missionId: bindSlotId || undefined,
@@ -482,59 +616,89 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       setAttachCodename('');
       setAttachStoryHook('');
       await loadCampaign();
+      setActionNotice({
+        variant: 'success',
+        text: `Mission assigned to ${selectedSector.code}.`,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to assign operation.');
+      setActionNotice({
+        variant: 'error',
+        text: err instanceof Error ? err.message : 'Failed to assign operation.',
+      });
     } finally {
-      setAttaching(false);
+      if (mountedRef.current) setAttaching(false);
     }
   };
 
-  const handleRemoveMission = async (sectorId: string, missionOrProblemId: string) => {
+  const handleRemoveMission = async (sectorId: string, missionId: string, title: string) => {
+    setActionNotice(null);
     try {
-      await api.removeCampaignMission(sectorId, missionOrProblemId);
+      await api.removeCampaignMission(sectorId, missionId);
+      setConfirmRemoveMissionId(null);
       await loadCampaign();
+      setActionNotice({
+        variant: 'info',
+        text: `Removed "${title}" from division ledger.`,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to detach operation.');
+      setActionNotice({
+        variant: 'error',
+        text: err instanceof Error ? err.message : 'Failed to detach operation.',
+      });
     }
   };
 
-  const statusBadgeMeta = (sec: CampaignSector) => {
-    switch (sec.status) {
-      case 'conquered':
-        return { label: 'CONQUERED', color: 'var(--verdict-ac)', bg: 'var(--verdict-ac-bg)', border: 'var(--verdict-ac-border)' };
-      case 'skipped':
-        return { label: 'BYPASSED', color: 'var(--accent-cyan)', bg: 'rgba(6, 182, 212, 0.1)', border: 'rgba(6, 182, 212, 0.3)' };
-      case 'recon':
-        return { label: 'RECON CLEAR', color: 'var(--accent-cyan)', bg: 'rgba(6, 182, 212, 0.1)', border: 'rgba(6, 182, 212, 0.3)' };
-      case 'unlocked':
-        return {
-          label: sec.isStandalone ? 'LIVE-FIRE' : 'ACTIVE FRONT',
-          color: 'var(--accent-amber)',
-          bg: 'var(--accent-amber-bg)',
-          border: 'var(--accent-amber-border)',
-        };
-      default:
-        return { label: 'LOCKED', color: 'var(--text-muted)', bg: 'var(--bg-tertiary)', border: 'var(--border-subtle)' };
-    }
+  const openCaseFileForSector = (sec: CampaignSector) => {
+    markSectorBriefed(sec.id);
+    setCaseFileSector(sec);
   };
 
   if (loading && !campaign) {
     return (
       <div className="cr-container-wide" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div className="cr-surface" style={{ padding: '16px 18px', display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <Skeleton width={230} height={20} />
-            <Skeleton width={310} height={12} />
+            <Skeleton width={240} height={24} />
+            <Skeleton width={360} height={14} />
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <Skeleton width={116} height={32} borderRadius={8} />
-            <Skeleton width={128} height={32} borderRadius={8} />
+            <Skeleton width={132} height={34} borderRadius={8} />
+            <Skeleton width={132} height={34} borderRadius={8} />
           </div>
         </div>
-        <div className="cr-surface" style={{ padding: '16px', height: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Skeleton width="92%" height="84%" borderRadius={10} />
+        <div className="cr-wf-telemetry">
+          <Skeleton width={120} height={18} />
+          <Skeleton width={180} height={18} />
+          <Skeleton width={140} height={18} />
         </div>
-        <SkeletonTableRows rows={5} cols={4} />
+        <div className="cr-wf-split">
+          <div className="cr-surface" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Skeleton width="60%" height={14} />
+            <Skeleton width="100%" height={38} />
+            <Skeleton width="100%" height={38} />
+            <Skeleton width="100%" height={38} />
+            <Skeleton width="100%" height={38} />
+            <Skeleton width="100%" height={38} />
+          </div>
+          <SkeletonTableRows rows={5} cols={4} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!campaign && error) {
+    return (
+      <div className="cr-container-wide">
+        <EmptyState
+          icon={<Radio size={18} strokeWidth={1.5} aria-hidden="true" />}
+          title="Unable to load Operation IronHorizon"
+          description={error}
+          action={
+            <button type="button" onClick={() => void loadCampaign()} className="btn-primary">
+              Retry Connection
+            </button>
+          }
+        />
       </div>
     );
   }
@@ -545,203 +709,143 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       : 100
     : 0;
 
-  const renderMissionRow = (
-    mission: CampaignMission,
-    displayIndex: number,
-    variant: 'primary' | 'joint' | 'boss'
-  ) => {
+  const arsenalTotal = sectorMap.get('ARSENAL')?.missions.length || 6;
+  const recommendedSector = recommendedSectorId ? sectorMap.get(recommendedSectorId) || null : null;
+
+  const trackClearedSummary = (trackId: TrackTab): string => {
+    const list = orderedSectors.filter((s) => {
+      if (trackId === 'INTERVIEW') return s.track !== 'BLACK_VAULT' && !s.isStandalone;
+      if (trackId === 'ACT1') return s.tier === 1;
+      if (trackId === 'ACT2') return s.tier === 2;
+      if (trackId === 'ACT3') return s.tier === 3;
+      if (trackId === 'ARSENAL') return s.isStandalone;
+      return false;
+    });
+    if (trackId === 'ARSENAL') {
+      const ars = sectorMap.get('ARSENAL');
+      return ars ? `${ars.playableMainSolved}/${ars.playableMainTotal}` : '0/0';
+    }
+    const done = list.filter((s) => s.status === 'conquered' || s.status === 'skipped').length;
+    return `${done}/${list.length}`;
+  };
+
+  const renderMissionRow = (mission: CampaignMission, displayIndex: number) => {
     const isBoss = mission.missionType === 'boss' || mission.isBossHidden;
     const bossAdminOverride = Boolean(mission.isBossHiddenForPlayers && isAdmin);
     const hiddenLocked = mission.isRedacted;
     const isSolved = mission.status === 'solved';
     const isAttempted = mission.status === 'attempted';
     const isPlayable = mission.isPlayable && !mission.missionLocked && !hiddenLocked;
-    const tierMeta = getBattleTier(mission.problemRating);
+    const isNextUp = mission.id === nextRecommendedMissionId;
     const isJoint = mission.requiredSectors.length > 0;
-
     const isSideRecon = !isBoss && !isJoint && mission.missionType === 'side_quest';
+    const tierStyle = getWorkspaceTierStyle(mission.problemRating);
+    const isLaunching = launchingMissionId === mission.id;
+    const isConfirmingRemove = confirmRemoveMissionId === mission.id;
 
-    const rowClass = `cr-ops-row ${
-      isSolved
-        ? 'is-solved'
-        : variant === 'boss'
-        ? 'is-boss'
-        : variant === 'joint'
-        ? 'is-joint'
-        : 'is-primary'
-    }`;
+    const rowClasses = [
+      'cr-wf-mission-row',
+      isBoss ? 'is-boss' : isNextUp && !isSolved ? 'is-next' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const nodeToneClass = isSolved
+      ? 'is-solved'
+      : isBoss
+      ? 'is-boss'
+      : isAttempted || isNextUp
+      ? 'is-active'
+      : mission.missionLocked || hiddenLocked
+      ? 'is-locked'
+      : '';
 
     return (
-      <div
-        key={mission.id}
-        className={rowClass}
-        style={{ opacity: hiddenLocked ? 0.78 : 1 }}
-      >
-        {/* Left: Tactical Marker (No numeric bulletin on Final Boss) + Core Mission Brief */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flex: 1, minWidth: 0 }}>
-          {isBoss ? (
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '9px',
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: isSolved ? 'var(--verdict-ac-bg)' : 'var(--verdict-wa-bg)',
-                border: `1px solid ${isSolved ? 'var(--verdict-ac-border)' : 'var(--verdict-wa-border)'}`,
-                color: isSolved ? 'var(--verdict-ac)' : 'var(--verdict-wa)',
-              }}
-            >
-              {isSolved ? <CheckCircle2 size={17} /> : hiddenLocked ? <EyeOff size={16} /> : <Skull size={17} />}
-            </div>
-          ) : (
-            <div
-              className="cr-tabular"
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '8px',
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                background: isSolved
-                  ? 'var(--verdict-ac-bg)'
-                  : isJoint
-                  ? 'var(--accent-amber-bg)'
-                  : isSideRecon
-                  ? 'var(--accent-purple-bg)'
-                  : 'var(--bg-tertiary)',
-                border: `1px solid ${
-                  isSolved
-                    ? 'var(--verdict-ac-border)'
-                    : isJoint
-                    ? 'var(--accent-amber-border)'
-                    : isSideRecon
-                    ? 'var(--accent-purple-border)'
-                    : 'var(--border-subtle)'
-                }`,
-                color: isSolved
-                  ? 'var(--verdict-ac)'
-                  : isJoint
-                  ? 'var(--accent-amber)'
-                  : isSideRecon
-                  ? 'var(--accent-purple)'
-                  : mission.missionLocked
-                  ? 'var(--text-muted)'
-                  : 'var(--text-primary)',
-              }}
-            >
+      <div key={mission.id} className={rowClasses}>
+        <div className="cr-wf-mission-main">
+          <div className="cr-wf-mission-track">
+            <div className={`cr-wf-mission-node ${nodeToneClass}`} aria-hidden="true">
               {isSolved ? (
-                <CheckCircle2 size={15} />
+                <CheckCircle2 size={15} strokeWidth={1.5} />
+              ) : isBoss ? (
+                hiddenLocked ? (
+                  <EyeOff size={14} strokeWidth={1.5} />
+                ) : (
+                  <Skull size={15} strokeWidth={1.5} />
+                )
               ) : mission.missionLocked ? (
-                <Lock size={13} />
+                <Lock size={13} strokeWidth={1.5} />
+              ) : isAttempted ? (
+                <CircleDot size={14} strokeWidth={1.5} />
               ) : isJoint ? (
-                <Link2 size={14} />
+                <Link2 size={14} strokeWidth={1.5} />
               ) : isSideRecon ? (
-                <Compass size={14} />
+                <Compass size={14} strokeWidth={1.5} />
               ) : (
                 String(displayIndex).padStart(2, '0')
               )}
             </div>
-          )}
+          </div>
 
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {/* Clean Tactical Meta Strip (No cluttered bulletins on Final Boss) */}
+            {/* Status & Codename Strip */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-              {isBoss ? (
-                <span
-                  className="cr-pill"
-                  style={{
-                    background: 'var(--verdict-wa-bg)',
-                    color: 'var(--verdict-wa)',
-                    border: '1px solid var(--verdict-wa-border)',
-                    fontSize: '10px',
-                    padding: '1px 7px',
-                    letterSpacing: '0.07em',
-                  }}
-                >
-                  FINAL BOSS
-                </span>
-              ) : isJoint ? (
-                <span
-                  className="cr-pill"
-                  style={{
-                    background: 'var(--accent-amber-bg)',
-                    color: 'var(--accent-amber)',
-                    border: '1px solid var(--accent-amber-border)',
-                    fontSize: '10px',
-                    padding: '1px 7px',
-                  }}
-                >
-                  JOINT OP
-                </span>
-              ) : isSideRecon ? (
-                <span
-                  className="cr-pill"
-                  style={{
-                    background: 'var(--accent-purple-bg)',
-                    color: 'var(--accent-purple)',
-                    border: '1px solid var(--accent-purple-border)',
-                    fontSize: '10px',
-                    padding: '1px 7px',
-                  }}
-                >
-                  RECON
-                </span>
-              ) : null}
-
+              {isBoss && (
+                <span className="cr-wf-badge cr-wf-tone-danger">Final Boss</span>
+              )}
+              {!isBoss && isJoint && (
+                <span className="cr-wf-badge cr-wf-tone-amber">Joint Op</span>
+              )}
+              {!isBoss && isSideRecon && (
+                <span className="cr-wf-badge cr-wf-tone-info">Recon</span>
+              )}
               {!isBoss && (
-                <span className="cr-tabular" style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.03em' }}>
+                <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
                   {mission.codename}
                 </span>
               )}
-              {bossAdminOverride && (
-                <span className="cr-pill" style={{ background: 'var(--verdict-wa-bg)', color: 'var(--verdict-wa)', border: '1px solid var(--verdict-wa-border)' }}>
-                  ADMIN OVERRIDE
-                </span>
+              {isNextUp && !isSolved && !isAttempted && (
+                <span className="cr-wf-badge cr-wf-tone-amber">Next Objective</span>
               )}
               {isAttempted && !isSolved && (
-                <span className="cr-pill" style={{ background: 'var(--accent-amber-bg)', color: 'var(--accent-amber)', border: '1px solid var(--accent-amber-border)' }}>
-                  ATTEMPTED
-                </span>
+                <span className="cr-wf-badge cr-wf-tone-amber">In Progress</span>
+              )}
+              {isSolved && (
+                <span className="cr-wf-badge cr-wf-tone-success">Cleared</span>
+              )}
+              {bossAdminOverride && (
+                <span className="cr-wf-badge cr-wf-tone-danger">Admin Override</span>
               )}
             </div>
 
-            {/* Problem Title */}
+            {/* Mission Title */}
             <div>
               {isPlayable ? (
                 <button
                   type="button"
-                  onClick={() => void handleDeployMission(mission)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    padding: 0,
-                    margin: 0,
-                    textAlign: 'left',
-                    fontSize: '14px',
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    cursor: 'pointer',
-                  }}
+                  disabled={isLaunching}
+                  onClick={() => void launchMissionDirectly(mission)}
+                  className="cr-wf-mission-title"
                 >
                   {mission.problemTitle}
                 </button>
               ) : (
-                <span style={{ fontSize: '14px', fontWeight: 700, color: hiddenLocked ? 'var(--verdict-wa)' : 'var(--text-primary)' }}>
-                  {hiddenLocked ? 'CLASSIFIED CITADEL OBJECTIVE' : mission.problemTitle}
+                <span
+                  className={hiddenLocked ? 'cr-wf-text-danger' : undefined}
+                  style={{
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    color: hiddenLocked ? undefined : 'var(--text-primary)',
+                  }}
+                >
+                  {hiddenLocked ? 'Classified Citadel Objective' : mission.problemTitle}
                 </span>
               )}
             </div>
 
-            {/* Live Field Radio Hook */}
+            {/* Field Radio Hook */}
             {hiddenLocked ? (
-              <div style={{ fontSize: '12px', lineHeight: 1.45, color: 'var(--text-secondary)' }}>
+              <div style={{ fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)', maxWidth: '72ch' }}>
                 Clear every Primary Operation in this division to decrypt Final Boss telemetry.
               </div>
             ) : (
@@ -749,64 +853,48 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                 const match = mission.storyHook.trim().match(/^([A-Z0-9.\s[\]-]{2,32}):\s*(.+)$/);
                 if (match) {
                   const [, rawSpk, body] = match;
-                  const tone = speakerTone(rawSpk);
+                  const tone = getSpeakerTone(rawSpk);
                   return (
-                    <div className="cr-hook-line">
+                    <div className="cr-wf-hook-line">
                       <span
-                        style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: '10px',
-                          fontWeight: 700,
-                          color: tone.color,
-                          letterSpacing: '0.04em',
-                          flexShrink: 0,
-                        }}
+                        className={`cr-mono cr-wf-text-${tone}`}
+                        style={{ fontSize: '11px', fontWeight: 600, flexShrink: 0 }}
                       >
                         {rawSpk.trim()}:
                       </span>
-                      <span style={{ color: 'var(--text-secondary)' }}>{body}</span>
+                      <span>{body}</span>
                     </div>
                   );
                 }
                 return (
-                  <div style={{ fontSize: '12px', lineHeight: 1.45, color: 'var(--text-secondary)' }}>
+                  <div style={{ fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)', maxWidth: '72ch' }}>
                     {mission.storyHook}
                   </div>
                 );
               })()
             )}
 
-            {/* Joint Clearance Chips & Optional Concept Tags */}
+            {/* Gate Chips & Optional Concept Tags */}
             {((mission.missingAgents.length > 0 && !hiddenLocked) ||
               (showMissionTags && !hiddenLocked && mission.tags.length > 0)) && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '3px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
                 {mission.missingAgents.map((gate) => (
                   <button
                     key={gate.sectorId}
                     type="button"
-                    onClick={() => selectAndRevealDivision(gate.sectorId, true)}
-                    className="cr-pill"
-                    style={{
-                      border: '1px solid var(--accent-amber-border)',
-                      background: 'var(--accent-amber-bg)',
-                      color: 'var(--accent-amber)',
-                      cursor: 'pointer',
-                    }}
+                    onClick={() =>
+                      selectDivision(gate.sectorId, { panMap: viewMode === 'map', scrollToStage: false })
+                    }
+                    className="cr-wf-chip-btn is-amber"
                   >
-                    <Link2 size={11} /> Needs [{gate.code}] {gate.agentName} →
+                    <Link2 size={12} strokeWidth={1.5} aria-hidden="true" />
+                    Needs <span className="cr-mono">{gate.code}</span> {gate.agentName}
+                    <ArrowRight size={12} strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 ))}
                 {showMissionTags &&
                   mission.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="cr-pill"
-                      style={{
-                        background: 'var(--bg-tertiary)',
-                        border: '1px solid var(--border-subtle)',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
+                    <span key={t} className="cr-wf-badge cr-wf-tone-neutral">
                       {t}
                     </span>
                   ))}
@@ -815,76 +903,102 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           </div>
         </div>
 
-        {/* Right: Telemetry Pills + Action Controls */}
-        <div className="cr-ops-row-right">
-          <div className="cr-ops-row-meta">
+        {/* Right: Monospace Telemetry + Action */}
+        <div className="cr-wf-ops-row-right">
+          <div className="cr-wf-ops-row-meta">
             {mission.complexityConstraint && !hiddenLocked && (
               <span
-                className="cr-tabular"
+                className="cr-mono cr-tabular"
                 style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '11px',
-                  padding: '2px 7px',
+                  fontSize: '11.5px',
+                  padding: '2px 8px',
                   borderRadius: '6px',
                   background: 'var(--bg-tertiary)',
                   border: '1px solid var(--border-subtle)',
-                  color: 'var(--accent-cyan)',
-                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  fontWeight: 500,
                 }}
               >
                 {mission.complexityConstraint}
               </span>
             )}
             {mission.problemRating && !hiddenLocked && (
-              <span
-                className="cr-pill cr-tabular"
-                style={{
-                  background: tierMeta.bg,
-                  color: tierMeta.color,
-                  border: `1px solid ${tierMeta.border}`,
-                }}
-              >
-                {tierMeta.label} {mission.problemRating}
+              <span className={`cr-pl-tier ${tierStyle.toneClass}`}>
+                <span
+                  aria-hidden="true"
+                  className="cr-pl-tier-dot"
+                  style={{ background: tierStyle.dotColor }}
+                />
+                {tierStyle.label}
+                <span className="cr-pl-tier-rating cr-tabular">{tierStyle.rating}</span>
               </span>
             )}
             <span
-              className="cr-tabular"
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                color: 'var(--accent-amber)',
-              }}
+              className="cr-mono cr-tabular cr-wf-text-amber"
+              style={{ fontSize: '12px', fontWeight: 600 }}
             >
               +{mission.xpReward} XP
             </span>
           </div>
 
-          <div className="cr-ops-row-actions">
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => void handleRemoveMission(mission.sectorId, mission.id)}
-                title="Remove/clear mission from slot"
-                aria-label="Remove mission"
-                className="btn-danger"
-                style={{ padding: '6px 8px' }}
-              >
-                <Trash2 size={13} />
-              </button>
-            )}
+          <div className="cr-wf-ops-row-actions">
+            {isAdmin &&
+              (isConfirmingRemove ? (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveMission(mission.sectorId, mission.id, mission.problemTitle)}
+                    className="btn-danger"
+                    style={{ padding: '5px 9px', fontSize: '12px' }}
+                  >
+                    Confirm Remove
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRemoveMissionId(null)}
+                    className="btn-secondary"
+                    style={{ padding: '5px 9px', fontSize: '12px' }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmRemoveMissionId(mission.id)}
+                  title="Remove mission from slot"
+                  aria-label={`Remove ${mission.problemTitle}`}
+                  className="btn-danger"
+                  style={{ padding: '6px 9px' }}
+                >
+                  <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              ))}
 
             {isPlayable ? (
               <button
                 type="button"
-                onClick={() => void handleDeployMission(mission)}
+                disabled={isLaunching}
+                onClick={() => void launchMissionDirectly(mission)}
                 className={isSolved ? 'btn-success' : isBoss ? 'btn-danger' : 'btn-primary'}
-                style={{ minWidth: '112px', fontSize: '12px', padding: '6px 12px' }}
+                style={{ minWidth: '112px', fontSize: '12.5px', padding: '6px 12px' }}
               >
-                <Play size={12} />
-                {isSolved ? 'Replay ✓' : isBoss ? 'Engage Boss' : 'Deploy →'}
+                {isSolved ? (
+                  <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <Play size={13} strokeWidth={1.5} aria-hidden="true" />
+                )}
+                {isLaunching
+                  ? 'Opening...'
+                  : isSolved
+                  ? 'Replay'
+                  : isBoss
+                  ? 'Engage Boss'
+                  : isAttempted
+                  ? 'Continue'
+                  : 'Deploy'}
               </button>
-            ) : !mission.isPlayable && isAdmin ? (
+            ) : !mission.isPlayable && !hiddenLocked && isAdmin ? (
               <button
                 type="button"
                 onClick={() => {
@@ -898,17 +1012,10 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               </button>
             ) : (
               <span
-                className="cr-pill"
-                style={{
-                  minWidth: '92px',
-                  justifyContent: 'center',
-                  padding: '5px 10px',
-                  background: hiddenLocked ? 'var(--verdict-wa-bg)' : 'var(--bg-tertiary)',
-                  border: `1px solid ${hiddenLocked ? 'var(--verdict-wa-border)' : 'var(--border-subtle)'}`,
-                  color: hiddenLocked ? 'var(--verdict-wa)' : 'var(--text-muted)',
-                }}
+                className={`cr-wf-badge ${hiddenLocked ? 'cr-wf-tone-danger' : 'cr-wf-tone-neutral'}`}
+                style={{ minWidth: '94px', justifyContent: 'center', padding: '4px 10px' }}
               >
-                {hiddenLocked ? 'CLASSIFIED' : 'LOCKED'}
+                {hiddenLocked ? 'Classified' : !mission.isPlayable ? 'Planned Slot' : 'Locked'}
               </span>
             )}
           </div>
@@ -919,208 +1026,215 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
 
   return (
     <div className="cr-container-wide" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      {/* ==================== 1. SLIM COMMAND HEADER ==================== */}
-      <div
-        className="cr-surface cr-panel-fade"
-        style={{
-          padding: '14px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0 }}>
-          <div
-            style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '9px',
-              background: 'var(--accent-amber-bg)',
-              border: '1px solid var(--accent-amber-border)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Swords size={18} color="var(--accent-amber)" />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: '17px', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-primary)', margin: 0 }}>
-                OPERATION IRONHORIZON
-              </h1>
-              {summary && (
-                <span
-                  className="cr-pill"
-                  style={{
-                    background: 'var(--accent-amber-bg)',
-                    color: 'var(--accent-amber)',
-                    border: '1px solid var(--accent-amber-border)',
-                  }}
-                >
-                  {summary.rankTitle}
-                </span>
-              )}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px', flexWrap: 'wrap' }}>
-              {summary && (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <div style={{ width: '84px', height: '5px', borderRadius: '999px', background: 'var(--bg-elevated)', overflow: 'hidden' }}>
-                      <div className="cr-xp-bar-fill" style={{ width: `${xpProgressPct}%`, height: '100%', background: 'var(--accent-amber)' }} />
-                    </div>
-                    <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                      {summary.totalXp} XP
-                    </span>
-                  </div>
-                  <span className="cr-tabular" style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                    Interview Front: <strong style={{ color: 'var(--text-primary)' }}>{summary.conqueredSectors}/{summary.totalSectors}</strong>
-                  </span>
-                  <span className="cr-tabular" style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--accent-amber)' }}>
-                    Live-Fire Range: {summary.arsenalSolved}/{sectorMap.get('ARSENAL')?.missions.length || 6}
-                    {summary.nextArsenalThreshold ? ` (Next Gate: ${summary.nextArsenalThreshold})` : ''}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
+      {/* ==================== 1. COMPACT COMMAND HEADER ==================== */}
+      <div className="cr-wf-header">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="cr-wf-h1">Operation IronHorizon</h1>
+          <p className="cr-wf-subtitle">
+            Structured DSA campaign across interconnected divisions, joint operations, and unmarked Live-Fire gates.
+          </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="cr-wf-header-actions">
           <button
             type="button"
             onClick={() => setLocatorOpen(true)}
             className="btn-secondary"
-            style={{ fontSize: '12px', padding: '6px 12px' }}
+            style={{ fontSize: '12.5px' }}
           >
-            <Compass size={14} color="var(--accent-amber)" />
-            Locate Node
-            <span
-              className="cr-tabular cr-kbd-desktop-only"
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '10px',
-                padding: '1px 5px',
-                borderRadius: '4px',
-                background: 'var(--bg-primary)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-muted)',
-              }}
-            >
-              Ctrl+K
-            </span>
+            <Compass size={14} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
+            Locate Division
+            <span className="cr-wf-kbd cr-kbd-desktop-only">Ctrl+K</span>
           </button>
 
           <button
             type="button"
+            aria-expanded={showStoryRibbon}
             onClick={() => setShowStoryRibbon((v) => !v)}
             className="btn-secondary"
-            style={{
-              fontSize: '12px',
-              padding: '6px 12px',
-              borderColor: showStoryRibbon ? 'var(--accent-amber-border)' : 'var(--border-medium)',
-              color: showStoryRibbon ? 'var(--accent-amber)' : 'var(--text-primary)',
-            }}
+            style={{ fontSize: '12.5px' }}
           >
-            <Radio size={14} />
-            Story Transmission
-            {showStoryRibbon ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            <Radio size={14} strokeWidth={1.5} aria-hidden="true" />
+            Campaign Brief
+            {showStoryRibbon ? (
+              <ChevronUp size={14} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" />
+            )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setShowBlackVault((v) => !v)}
-            className="btn-secondary"
-            style={{ fontSize: '12px', padding: '6px 11px' }}
-          >
-            {includeVaultOnMap ? 'Hide Black-Vault' : '+ Black-Vault (Opt)'}
-          </button>
+          {recommendedSector && (
+            <button
+              type="button"
+              onClick={() =>
+                selectDivision(recommendedSector.id, {
+                  panMap: viewMode === 'map',
+                  scrollToStage: viewMode === 'map',
+                })
+              }
+              className="btn-primary"
+              style={{ fontSize: '12.5px' }}
+            >
+              Continue <span className="cr-mono">{recommendedSector.code}</span>
+              <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Collapsible Story Transmission SITREP */}
-      {showStoryRibbon && (
-        <div className="cr-story-ribbon cr-panel-fade" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.07em', color: 'var(--accent-amber)' }}>
-                ENCRYPTED COMMS : TASK FORCE IRONHORIZON
+      {/* ==================== 2. SINGLE-ROW CAMPAIGN TELEMETRY ==================== */}
+      {summary && (
+        <div className="cr-wf-telemetry">
+          <div className="cr-wf-telemetry-group">
+            <span className="cr-wf-badge cr-wf-tone-amber">{summary.rankTitle}</span>
+
+            <div className="cr-wf-telemetry-item">
+              <div
+                role="progressbar"
+                aria-label="Campaign XP progress toward next rank"
+                aria-valuenow={summary.totalXp}
+                aria-valuemin={0}
+                aria-valuemax={Math.max(1, summary.nextRankXp ?? summary.totalXp)}
+                className="cr-wf-progress-track"
+              >
+                <div className="cr-wf-progress-fill cr-xp-bar-fill" style={{ width: `${xpProgressPct}%` }} />
+              </div>
+              <span className="cr-mono cr-tabular" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                {summary.totalXp}
+                {summary.nextRankXp ? ` / ${summary.nextRankXp} XP` : ' XP (MAX)'}
               </span>
-              <span className="cr-pill" style={{ background: 'var(--verdict-wa-bg)', color: 'var(--verdict-wa)', border: '1px solid var(--verdict-wa-border)' }}>
-                HOSTILE: VIKTOR KANE · OBSIDIAN ECLIPSE
-              </span>
+              {summary.nextRankTitle && (
+                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Next: {summary.nextRankTitle}
+                </span>
+              )}
             </div>
-            <span className="cr-tabular" style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
-              SQUAD: CPT. VANCE · LT. ARIA · SGT. KNOX · GHOST-7
+
+            <span className="cr-wf-telemetry-sep" aria-hidden="true" />
+
+            <span className="cr-wf-telemetry-item">
+              Divisions
+              <strong className="cr-mono cr-tabular" style={{ color: 'var(--text-primary)' }}>
+                {summary.conqueredSectors}/{summary.totalSectors}
+              </strong>
+            </span>
+
+            <span className="cr-wf-telemetry-sep" aria-hidden="true" />
+
+            <span className="cr-wf-telemetry-item">
+              Missions
+              <strong className="cr-mono cr-tabular" style={{ color: 'var(--text-primary)' }}>
+                {summary.solvedMissions}/{summary.totalPlayableMissions}
+              </strong>
             </span>
           </div>
 
-          {/* 3-Act Operational Campaign Strip */}
-          <div className="cr-grid-3">
+          <button
+            type="button"
+            onClick={() => handleTrackChange('ARSENAL')}
+            className="cr-wf-telemetry-btn"
+            title="Jump to Live-Fire Arsenal Range"
+          >
+            <Flame size={14} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
+            <span>Arsenal Range</span>
+            <span className="cr-mono cr-tabular cr-wf-text-amber" style={{ fontWeight: 600 }}>
+              {summary.arsenalSolved}/{arsenalTotal}
+            </span>
+            {summary.nextArsenalThreshold && (
+              <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                (Gate {summary.nextArsenalThreshold})
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* ==================== 3. COLLAPSIBLE CAMPAIGN BRIEF ==================== */}
+      {showStoryRibbon && (
+        <div className="cr-wf-story-panel cr-panel-fade">
+          <div className="cr-wf-story-head">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span className="cr-mono" style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                ENCRYPTED COMMS : TASK FORCE IRONHORIZON
+              </span>
+              <span className="cr-wf-badge cr-wf-tone-danger">Hostile: Viktor Kane · Obsidian Eclipse</span>
+            </div>
+            <span className="cr-mono" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+              Squad: CPT. VANCE · LT. ARIA · SGT. KNOX · GHOST-7
+            </span>
+          </div>
+
+          <div className="cr-wf-act-grid">
             {[
               {
-                act: 'ACT I : BORDER BREACH',
-                color: 'var(--accent-blue)',
+                track: 'ACT1' as TrackTab,
+                act: 'Act I — Border Breach',
                 summary:
                   "Reboot darkened Outpost Zero, smash through Viktor Kane's Northern Border Wall, clear Bunker One and the flooded Red Dam, splice the tunnel cables, and crack the Outer Firewall guarding IronCore.",
                 ids: ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'N09'],
               },
               {
-                act: 'ACT II : OPERATION IRONCORE',
-                color: 'var(--verdict-ac)',
+                track: 'ACT2' as TrackTab,
+                act: 'Act II — Operation IronCore',
                 summary:
                   "Rappel deep inside Kane's underground IronCore missile complex, break rotated blast locks and server trees, pull trapped Bravo Squad out of the flooded tunnels, and shatter the central command vault.",
                 ids: ['N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N17', 'N18', 'N19', 'N20', 'N21', 'N22'],
               },
               {
-                act: 'ACT III : CITADEL ZERO',
-                color: 'var(--verdict-wa)',
+                track: 'ACT3' as TrackTab,
+                act: 'Act III — Citadel Zero',
                 summary:
                   "Storm the blizzard-lashed peak of Citadel Zero, patch hijacked missile firmware, outsmart Kane's counterfeit broadcasts, shatter the Mass Prime Shield Array, and pull the launch abort switch.",
                 ids: ['N23', 'N24', 'N25', 'N26', 'N27', 'N28', 'N29'],
               },
             ].map((stage) => {
               const cleared = stage.ids.filter((id) => sectorMap.get(id)?.status === 'conquered').length;
+              const pct = Math.round((cleared / stage.ids.length) * 100);
               return (
-                <div
+                <button
                   key={stage.act}
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-subtle)',
-                    borderTop: `2px solid ${stage.color}`,
-                    background: 'var(--bg-primary)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                  }}
+                  type="button"
+                  aria-pressed={activeTrack === stage.track}
+                  onClick={() => handleTrackChange(stage.track)}
+                  className="cr-wf-act-cell"
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                    <span style={{ fontSize: '10.5px', fontWeight: 700, color: stage.color, letterSpacing: '0.05em' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
+                    <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {stage.act}
                     </span>
-                    <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                    <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
                       {cleared}/{stage.ids.length}
                     </span>
                   </div>
-                  <div style={{ fontSize: '12px', lineHeight: 1.45, color: 'var(--text-secondary)' }}>
+                  <div className="cr-wf-progress-track" style={{ width: '100%', height: '3px' }}>
+                    <div className="cr-wf-progress-fill is-success" style={{ width: `${pct}%` }} />
+                  </div>
+                  <div style={{ fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
                     {stage.summary}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
 
-          {/* Live Opening Intercept */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
+          <div className="cr-wf-transcript">
             {renderDialogueLine('[FORWARD COMMAND : EASTERN DEFENSE GRID]', 'ribbon-0')}
-            {renderDialogueLine('CPT. VANCE: "Former defense chief Viktor Kane just turned our own security grid against us under Obsidian Eclipse. Three border outposts went dark in seconds, Bravo Squad is cut off behind the wall, and his missile clock at Citadel Zero is already ticking."', 'ribbon-1')}
-            {renderDialogueLine('LT. ARIA: "Every division between here and the mountain peak runs a different digital lock. Crack each sector in order and we can trace Kane straight from the border wall down into IronCore and up to the launch deck."', 'ribbon-2')}
-            {renderDialogueLine('SGT. KNOX: "Don\'t rely on chapter labels alone, Ghost-7. Drop into Hangar Delta\'s Live-Fire Range between acts—solving unmarked emergencies under pressure keeps your reflexes sharp when Kane throws curveballs."', 'ribbon-3')}
-            {renderDialogueLine('VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... so Vance finally brought Ghost-7 out of the shadows. Twenty-nine fortified zones stand between your little squad and my launch console. Come break them—if you can."', 'ribbon-4')}
+            {renderDialogueLine(
+              'CPT. VANCE: "Former defense chief Viktor Kane just turned our own security grid against us under Obsidian Eclipse. Three border outposts went dark in seconds, Bravo Squad is cut off behind the wall, and his missile clock at Citadel Zero is already ticking."',
+              'ribbon-1'
+            )}
+            {renderDialogueLine(
+              'LT. ARIA: "Every division between here and the mountain peak runs a different digital lock. Crack each sector in order and we can trace Kane straight from the border wall down into IronCore and up to the launch deck."',
+              'ribbon-2'
+            )}
+            {renderDialogueLine(
+              'SGT. KNOX: "Don\'t rely on chapter labels alone, Ghost-7. Drop into Hangar Delta\'s Live-Fire Range between acts—solving unmarked emergencies under pressure keeps your reflexes sharp when Kane throws curveballs."',
+              'ribbon-3'
+            )}
+            {renderDialogueLine(
+              'VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... so Vance finally brought Ghost-7 out of the shadows. Twenty-nine fortified zones stand between your little squad and my launch console. Come break them—if you can."',
+              'ribbon-4'
+            )}
           </div>
         </div>
       )}
@@ -1131,312 +1245,403 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
         </InlineNotice>
       )}
 
-      {/* ==================== ALWAYS-VISIBLE TACTICAL MAP ==================== */}
-      <div ref={mapTopRef} style={{ display: 'flex', flexDirection: 'column', gap: '10px', scrollMarginTop: '68px' }}>
-        {/* UNIFIED TRACK & ZOOM STRIP */}
-        <div
-          className="cr-surface"
-          style={{
-            padding: '8px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div className="cr-track-strip">
-            {TRACK_TABS.map((t) => {
-              const active = activeTrack === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleTrackChange(t.id)}
-                  style={{
-                    padding: '5px 10px',
-                    borderRadius: '7px',
-                    border: `1px solid ${active ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
-                    background: active ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
-                    color: active ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                    fontSize: '12px',
-                    fontWeight: active ? 600 : 500,
-                    cursor: 'pointer',
-                    transition: 'border-color var(--ease-fast), background-color var(--ease-fast), color var(--ease-fast)',
-                  }}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
+      {/* ==================== 4. UNIFIED CAMPAIGN TOOLBAR ==================== */}
+      <div className="cr-wf-toolbar">
+        <div className="cr-wf-track-strip" role="group" aria-label="Campaign arc filter">
+          {TRACK_TABS.map((t) => {
+            const active = activeTrack === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleTrackChange(t.id)}
+                className="cr-wf-tab-btn"
+              >
+                <span>{t.label}</span>
+                <span className="cr-mono cr-tabular" style={{ fontSize: '11px', opacity: 0.85 }}>
+                  {trackClearedSummary(t.id)}
+                </span>
+              </button>
+            );
+          })}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', borderRadius: '7px', border: '1px solid var(--border-subtle)', overflow: 'hidden' }}>
+          <button
+            type="button"
+            aria-pressed={includeVaultOnMap}
+            onClick={() => {
+              const next = !showBlackVault;
+              setShowBlackVault(next);
+              if (next) {
+                setActiveTrack('BLACK_VAULT');
+                const firstVault = orderedSectors.find((s) => s.track === 'BLACK_VAULT');
+                if (firstVault) selectDivision(firstVault.id, { panMap: viewMode === 'map' });
+              } else if (activeTrack === 'BLACK_VAULT') {
+                handleTrackChange('INTERVIEW');
+              }
+            }}
+            className="cr-wf-tab-btn"
+          >
+            {includeVaultOnMap ? 'Black-Vault: Shown' : '+ Black-Vault (Opt)'}
+          </button>
+        </div>
+
+        <div className="cr-wf-toolbar-right">
+          {viewMode === 'map' && (
+            <div className="cr-wf-zoom-group" role="group" aria-label="Map zoom controls">
               <button
                 type="button"
-                onClick={() => setMapZoomPct((z) => Math.max(55, z - 15))}
-                style={{ padding: '5px 8px', background: 'var(--bg-primary)', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex' }}
+                onClick={() => {
+                  setIsFitZoom(false);
+                  setMapZoomPct((z) => Math.max(45, z - 15));
+                }}
                 title="Zoom Out"
                 aria-label="Zoom out map"
+                className="cr-wf-zoom-btn"
               >
-                <ZoomOut size={13} />
+                <ZoomOut size={14} strokeWidth={1.5} aria-hidden="true" />
               </button>
-              {[75, 100, 125].map((pct) => (
-                <button
-                  key={pct}
-                  type="button"
-                  onClick={() => setMapZoomPct(pct)}
-                  className="cr-tabular"
-                  style={{
-                    padding: '5px 8px',
-                    border: 'none',
-                    borderLeft: '1px solid var(--border-subtle)',
-                    background: mapZoomPct === pct ? 'var(--bg-tertiary)' : 'var(--bg-primary)',
-                    color: mapZoomPct === pct ? 'var(--accent-amber)' : 'var(--text-muted)',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {pct}%
-                </button>
-              ))}
+              <span
+                className="cr-wf-zoom-btn cr-mono cr-tabular"
+                style={{ cursor: 'default', minWidth: '52px', color: 'var(--text-primary)' }}
+              >
+                {mapZoomPct}%
+              </span>
               <button
                 type="button"
-                onClick={handleFitZoom}
-                style={{
-                  padding: '5px 9px',
-                  border: 'none',
-                  borderLeft: '1px solid var(--border-subtle)',
-                  background: 'var(--bg-primary)',
-                  color: 'var(--text-secondary)',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
+                onClick={() => {
+                  setIsFitZoom(false);
+                  setMapZoomPct((z) => Math.min(135, z + 15));
                 }}
+                title="Zoom In"
+                aria-label="Zoom in map"
+                className="cr-wf-zoom-btn"
+              >
+                <ZoomIn size={14} strokeWidth={1.5} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={isFitZoom}
+                onClick={handleFitZoom}
+                className="cr-wf-zoom-btn"
               >
                 Fit
               </button>
-              <button
-                type="button"
-                onClick={() => setMapZoomPct((z) => Math.min(135, z + 15))}
-                style={{ padding: '5px 8px', border: 'none', borderLeft: '1px solid var(--border-subtle)', background: 'var(--bg-primary)', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex' }}
-                title="Zoom In"
-                aria-label="Zoom in map"
-              >
-                <ZoomIn size={13} />
-              </button>
             </div>
-          </div>
-        </div>
+          )}
 
-        {/* TACTICAL HEX MAP */}
-        <div style={{ position: 'relative' }}>
-          <TacticalMapCanvas
-            viewportRef={mapViewportRef}
-            mapWidth={mapWidth}
-            mapHeight={mapHeight}
-            mapZoomPct={mapZoomPct}
-            includeVaultOnMap={includeVaultOnMap}
-            mapSectors={mapSectors}
-            sectorMap={sectorMap}
-            selectedSectorId={selectedSector?.id || null}
-            activeTrack={activeTrack}
-            briefedSectors={briefedSectors}
-            onSelectSector={handleCanvasSelectSector}
-          />
-
-          {/* Compact Tactical Objective Dock */}
-          <div className="cr-command-dock">
-            <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-secondary)', padding: '0 4px' }}>
-              Select any division hex to jump to its Operations List below
-            </span>
-            {recommendedSectorId && sectorMap.get(recommendedSectorId) && (
-              <button
-                type="button"
-                onClick={() => selectAndRevealDivision(recommendedSectorId, true)}
-                className="btn-primary"
-                style={{ fontSize: '11.5px', padding: '5px 11px' }}
-              >
-                Next Objective: [{sectorMap.get(recommendedSectorId)?.code}] {sectorMap.get(recommendedSectorId)?.agentName} ↓
-              </button>
-            )}
+          <div className="cr-wf-seg-group" role="tablist" aria-label="Warfare layout mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'campaign'}
+              onClick={() => setViewMode('campaign')}
+              className="cr-wf-seg-btn"
+            >
+              <ListTree size={14} strokeWidth={1.5} aria-hidden="true" />
+              Campaign
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'map'}
+              onClick={() => {
+                setViewMode('map');
+                if (selectedSector) {
+                  clearScheduledTimers();
+                  mapPanTimerRef.current = window.setTimeout(() => {
+                    scrollMapToX(selectedSector.mapX, 'auto');
+                    mapPanTimerRef.current = null;
+                  }, 30);
+                }
+              }}
+              className="cr-wf-seg-btn"
+            >
+              <MapIcon size={14} strokeWidth={1.5} aria-hidden="true" />
+              Tactical Map
+            </button>
           </div>
         </div>
       </div>
 
-      {/* ==================== ALWAYS-ACCESSIBLE DIVISION OPERATIONS LIST BELOW MAP ==================== */}
-      {selectedSector && (
-        <div
-          ref={opsPanelRef}
-          className="cr-surface cr-panel-fade"
-          style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '14px', scrollMarginTop: '68px' }}
-        >
-          {/* Top Navigation Bar: Scroll to Map + Division Stepper + Tags Toggle */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              flexWrap: 'wrap',
-              paddingBottom: '12px',
-              borderBottom: '1px solid var(--border-subtle)',
-            }}
-          >
-            <button type="button" onClick={scrollBackToMap} className="btn-secondary" style={{ fontSize: '12px', padding: '6px 12px' }}>
-              <ArrowUp size={14} /> Scroll Up to Tactical Map
-            </button>
+      {/* ==================== 5. OPTIONAL TACTICAL MAP VIEW ==================== */}
+      {viewMode === 'map' && (
+        <TacticalMapCanvas
+          viewportRef={mapViewportRef}
+          mapWidth={mapWidth}
+          mapHeight={mapHeight}
+          mapZoomPct={mapZoomPct}
+          includeVaultOnMap={includeVaultOnMap}
+          mapSectors={mapSectors}
+          sectorMap={sectorMap}
+          selectedSectorId={selectedSector?.id || null}
+          activeTrack={activeTrack}
+          briefedSectors={briefedSectors}
+          onSelectSector={handleCanvasSelectSector}
+          onInspectOperations={(id) => selectDivision(id, { panMap: false, scrollToStage: true })}
+        />
+      )}
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                disabled={!prevSector}
-                onClick={() => prevSector && selectAndRevealDivision(prevSector.id, false)}
-                className="btn-secondary"
-                style={{ fontSize: '11.5px', padding: '5px 10px' }}
-              >
-                <ChevronLeft size={14} /> {prevSector ? `${prevSector.code} Prev` : 'Start'}
-              </button>
-
-              <button
-                type="button"
-                disabled={!nextSector}
-                onClick={() => nextSector && selectAndRevealDivision(nextSector.id, false)}
-                className="btn-secondary"
-                style={{ fontSize: '11.5px', padding: '5px 10px' }}
-              >
-                {nextSector ? `Next ${nextSector.code}` : 'End'} <ChevronRight size={14} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowMissionTags((v) => !v)}
-                title="Show/Hide algorithm concept tags on mission rows"
-                className="btn-secondary"
-                style={{
-                  fontSize: '11.5px',
-                  padding: '5px 10px',
-                  borderColor: showMissionTags ? 'var(--accent-amber-border)' : 'var(--border-medium)',
-                  color: showMissionTags ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                }}
-              >
-                {showMissionTags ? 'Tags: Visible' : 'Tags: Hidden'}
-              </button>
-            </div>
+      {/* ==================== 6. MASTER-DETAIL CAMPAIGN STAGE ==================== */}
+      <div className={viewMode === 'campaign' ? 'cr-wf-split' : undefined}>
+        {/* Mobile Compact Division Selector Strip (Campaign Mode <= 1024px) */}
+        {viewMode === 'campaign' && (
+          <div className="cr-wf-mobile-rail" aria-label="Division selector">
+            {railGroups.flatMap((g) => g.items).map((sec) => {
+              const isSelected = selectedSector?.id === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  aria-current={isSelected ? 'true' : undefined}
+                  onClick={() => selectDivision(sec.id)}
+                  className="cr-wf-tab-btn"
+                  style={
+                    isSelected
+                      ? {
+                          background: 'var(--accent-amber-bg)',
+                          borderColor: 'var(--accent-amber-border)',
+                        }
+                      : undefined
+                  }
+                >
+                  <span className="cr-mono cr-tabular" style={{ fontWeight: 700 }}>
+                    {sec.code}
+                  </span>
+                  <span>{sec.agentName}</span>
+                </button>
+              );
+            })}
           </div>
+        )}
 
-            {/* Selected Division Header Strip */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '5px' }}>
-                  <span
-                    className="cr-tabular cr-pill"
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      background: 'var(--bg-tertiary)',
-                      border: '1px solid var(--border-medium)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    {selectedSector.code} · {selectedSector.agentRank.toUpperCase()}
-                  </span>
-                  <span
-                    className="cr-pill"
-                    style={{
-                      background: statusBadgeMeta(selectedSector).bg,
-                      color: statusBadgeMeta(selectedSector).color,
-                      border: `1px solid ${statusBadgeMeta(selectedSector).border}`,
-                    }}
-                  >
-                    {statusBadgeMeta(selectedSector).label}
-                  </span>
-                  <span style={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', color: 'var(--text-muted)' }}>
-                    {selectedSector.codename}
-                  </span>
+        {/* Desktop Sticky Left Division Rail */}
+        {viewMode === 'campaign' && (
+          <aside className="cr-wf-rail" aria-label="Campaign divisions">
+            {railGroups.map((group) => {
+              const pct = group.total > 0 ? Math.round((group.cleared / group.total) * 100) : 0;
+              return (
+                <div key={group.key} className="cr-wf-rail-group">
+                  <div className="cr-wf-rail-group-hdr">
+                    <span>{group.meta.title}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div className="cr-wf-progress-track" style={{ width: '40px', height: '3px' }}>
+                        <div className="cr-wf-progress-fill is-success" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="cr-mono cr-tabular">
+                        {group.cleared}/{group.total}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="cr-wf-rail-list">
+                    {group.items.map((sec) => {
+                      const isSelected = selectedSector?.id === sec.id;
+                      const isConquered = sec.status === 'conquered';
+                      const isSkipped = sec.status === 'skipped' || sec.status === 'recon';
+                      const isLocked = sec.status === 'locked';
+                      const nodeClass = isConquered
+                        ? 'is-conquered'
+                        : isSkipped
+                        ? 'is-info'
+                        : isLocked
+                        ? ''
+                        : 'is-active';
+
+                      return (
+                        <button
+                          key={sec.id}
+                          type="button"
+                          aria-current={isSelected ? 'true' : undefined}
+                          onClick={() => selectDivision(sec.id)}
+                          className="cr-wf-rail-item"
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                            <div className="cr-wf-rail-spine" aria-hidden="true">
+                              <span className={`cr-wf-rail-node ${nodeClass}`}>
+                                {isConquered ? (
+                                  <Check size={12} strokeWidth={2} />
+                                ) : isLocked ? (
+                                  <Lock size={11} strokeWidth={1.5} />
+                                ) : (
+                                  <CircleDot size={11} strokeWidth={1.5} />
+                                )}
+                              </span>
+                            </div>
+
+                            <span
+                              className="cr-mono cr-tabular"
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                color: isLocked ? 'var(--text-secondary)' : 'var(--text-primary)',
+                                flexShrink: 0,
+                              }}
+                            >
+                              {sec.code}
+                            </span>
+
+                            <div style={{ minWidth: 0 }}>
+                              <div
+                                style={{
+                                  fontSize: '13px',
+                                  fontWeight: isSelected ? 600 : 500,
+                                  color: isLocked ? 'var(--text-secondary)' : 'var(--text-primary)',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {sec.agentName}
+                              </div>
+                              {sec.arsenalRequiredCount > 0 && (
+                                <div className="cr-mono cr-tabular" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                  Gate {Math.min(sec.userArsenalSolved, sec.arsenalRequiredCount)}/{sec.arsenalRequiredCount} ARS
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <span
+                            className={`cr-mono cr-tabular ${isConquered ? 'cr-wf-text-success' : ''}`}
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: isConquered ? undefined : 'var(--text-secondary)',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {sec.playableMainSolved}/{sec.playableMainTotal}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </aside>
+        )}
+
+        {/* Right Active Division Stage */}
+        {selectedSector ? (
+          <div ref={opsPanelRef} className="cr-wf-stage cr-panel-fade">
+            {/* Division Header */}
+            <div className="cr-wf-stage-header">
+              <div className="cr-wf-stage-top">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                    <span className="cr-wf-badge cr-wf-tone-neutral cr-mono cr-tabular">
+                      {selectedSector.code} · {selectedSector.agentRank.toUpperCase()}
+                    </span>
+                    <span className={`cr-wf-badge cr-wf-tone-${getSectorStatusMeta(selectedSector).tone}`}>
+                      {getSectorStatusMeta(selectedSector).label}
+                    </span>
+                    <span className="cr-mono" style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                      {selectedSector.codename}
+                    </span>
+                  </div>
+
+                  <h2 className="cr-wf-h2">{selectedSector.agentName}</h2>
+                  <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                    {selectedSector.subtitle}
+                  </div>
                 </div>
 
-                <h2 style={{ fontSize: '19px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                  {selectedSector.agentName}{' '}
-                  <span style={{ fontSize: '13.5px', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                    — {selectedSector.subtitle}
-                  </span>
-                </h2>
-              </div>
+                <div className="cr-wf-stage-actions">
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <button
+                      type="button"
+                      disabled={!prevSector}
+                      onClick={() => prevSector && selectDivision(prevSector.id, { panMap: viewMode === 'map' })}
+                      className="btn-secondary"
+                      style={{ fontSize: '12px', padding: '6px 10px' }}
+                    >
+                      <ChevronLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+                      {prevSector ? prevSector.code : 'Start'}
+                    </button>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                {selectedSector.isSkippable && selectedSector.status !== 'conquered' && (
+                    <button
+                      type="button"
+                      disabled={!nextSector}
+                      onClick={() => nextSector && selectDivision(nextSector.id, { panMap: viewMode === 'map' })}
+                      className="btn-secondary"
+                      style={{ fontSize: '12px', padding: '6px 10px' }}
+                    >
+                      {nextSector ? nextSector.code : 'End'}
+                      <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {selectedSector.isSkippable && selectedSector.status !== 'conquered' && (
+                    <button
+                      type="button"
+                      disabled={togglingSkip}
+                      title="Bypass Bootcamp to unlock Act I (N01) immediately. Reversible anytime."
+                      onClick={() => void handleToggleSkip(selectedSector)}
+                      className="btn-secondary"
+                      style={{ fontSize: '12px', padding: '6px 11px' }}
+                    >
+                      {selectedSector.isSkipped ? (
+                        <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
+                      ) : (
+                        <Sparkles size={13} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
+                      )}
+                      {selectedSector.isSkipped ? 'Restore Bootcamp' : 'Fast-Forward Bypass'}
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    disabled={togglingSkip}
-                    onClick={() => void handleToggleSkip(selectedSector)}
+                    onClick={() => openCaseFileForSector(selectedSector)}
                     className="btn-secondary"
-                    style={{ fontSize: '12px', padding: '7px 12px' }}
+                    style={{ fontSize: '12.5px', padding: '6px 12px' }}
                   >
-                    {selectedSector.isSkipped ? <RotateCcw size={13} /> : <Sparkles size={13} color="var(--accent-amber)" />}
-                    {selectedSector.isSkipped ? 'Restore Bootcamp' : 'Fast-Forward Bypass'}
+                    <BookOpen size={14} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
+                    Field Dossier
+                    {!briefedSectors.has(selectedSector.id) && (
+                      <span className="cr-wf-badge cr-wf-tone-amber" style={{ padding: '0 6px' }}>
+                        Unread
+                      </span>
+                    )}
                   </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setCaseFileSector(selectedSector)}
-                  className="cr-dossier-card"
-                  style={{
-                    padding: '7px 13px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                    color: 'var(--accent-amber)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                  }}
-                >
-                  <BookOpen size={14} />
-                  Agent Case File &amp; Tactics
-                  {!briefedSectors.has(selectedSector.id) && (
-                    <span className="cr-unread-beacon">UNREAD</span>
-                  )}
-                </button>
+                </div>
               </div>
             </div>
 
-            {/* Lock / Arsenal Gate Banners (High-Contrast Dark & Light Safe) */}
+            {actionNotice && (
+              <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-primary)' }}>
+                <InlineNotice variant={actionNotice.variant} onDismiss={() => setActionNotice(null)}>
+                  {actionNotice.text}
+                </InlineNotice>
+              </div>
+            )}
+
+            {/* Lock / Arsenal Gate Notice Strip */}
             {selectedSector.status === 'locked' && (
-              <div
-                style={{
-                  padding: '12px 14px',
-                  borderRadius: '9px',
-                  border: '1px solid var(--accent-amber-border)',
-                  borderLeft: '3px solid var(--accent-amber)',
-                  background: 'var(--bg-primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                  flexWrap: 'wrap',
-                }}
-              >
+              <div className="cr-wf-lock-strip">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: 'var(--text-primary)' }}>
-                  <Shield size={16} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
+                  <Shield size={16} strokeWidth={1.5} className="cr-wf-text-amber" style={{ flexShrink: 0 }} aria-hidden="true" />
                   <div>
                     {selectedSector.lockReason === 'arsenal' || selectedSector.lockReason === 'both' ? (
                       <>
                         <strong>Arsenal Readiness Checkpoint:</strong> Solve{' '}
-                        <strong>{selectedSector.arsenalMissing} more drill(s)</strong> ({selectedSector.userArsenalSolved}/
-                        {selectedSector.arsenalRequiredCount}) in the Arsenal Range — practicing random problems without topic hints between chapters keeps your instincts sharp.
+                        <strong className="cr-mono cr-tabular">{selectedSector.arsenalMissing}</strong> more drill(s) (
+                        <span className="cr-mono cr-tabular">
+                          {selectedSector.userArsenalSolved}/{selectedSector.arsenalRequiredCount}
+                        </span>
+                        ) in the Arsenal Range — practicing unmarked problems between chapters keeps pattern recognition sharp.
                       </>
                     ) : (
                       <>
                         <strong>Prerequisite Clearance Needed:</strong> Conquer division(s){' '}
-                        <strong>{selectedSector.prerequisites.join(', ')}</strong> first.
+                        <strong className="cr-mono">{selectedSector.prerequisites.join(', ')}</strong> first.
                       </>
                     )}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   {selectedSector.prerequisites.map((pid) => {
                     const pSec = sectorMap.get(pid);
                     if (!pSec || pSec.status === 'conquered' || pSec.status === 'skipped') return null;
@@ -1444,288 +1649,390 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       <button
                         key={pid}
                         type="button"
-                        onClick={() => selectAndRevealDivision(pid, true)}
+                        onClick={() => selectDivision(pid, { panMap: viewMode === 'map' })}
                         className="btn-secondary"
                         style={{ fontSize: '12px', padding: '5px 11px' }}
                       >
-                        Go to [{pSec.code}] {pSec.agentName} →
+                        Go to <span className="cr-mono">{pSec.code}</span> {pSec.agentName}
+                        <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     );
                   })}
                   {selectedSector.arsenalLocked && (
                     <button
                       type="button"
-                      onClick={() => selectAndRevealDivision('ARSENAL', true)}
+                      onClick={() => selectDivision('ARSENAL', { panMap: viewMode === 'map' })}
                       className="btn-primary"
                       style={{ fontSize: '12px', padding: '5px 11px' }}
                     >
-                      <Flame size={13} /> Enter Arsenal Range →
+                      <Flame size={13} strokeWidth={1.5} aria-hidden="true" />
+                      Enter Arsenal Range
+                      <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
                     </button>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Live Field Briefing Comms Card */}
-            <div className="cr-script-card">
+            {/* Field Briefing Section (Spoiler-Safe) */}
+            <div className="cr-wf-brief-section">
               {selectedSector.storyBrief
                 .split('\n')
                 .map((line, idx) => renderDialogueLine(line, `brief-${selectedSector.id}-${idx}`))}
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px', paddingTop: '8px', borderTop: '1px solid rgba(148, 163, 184, 0.14)' }}>
-                {selectedSector.topics.map((tp) => (
-                  <span key={tp} className="cr-pill" style={{ background: 'rgba(148,163,184,0.12)', color: 'var(--text-secondary)' }}>
-                    {tp}
-                  </span>
-                ))}
-                {selectedSector.unlocksCrossMissions.map((u) => (
+              {(selectedSector.unlocksCrossMissions.length > 0 ||
+                (showMissionTags && !selectedSector.isStandalone && selectedSector.topics.length > 0)) && (
+                <div className="cr-wf-brief-meta">
+                  {showMissionTags &&
+                    !selectedSector.isStandalone &&
+                    selectedSector.topics.map((tp) => (
+                      <span key={tp} className="cr-wf-badge cr-wf-tone-neutral">
+                        {tp}
+                      </span>
+                    ))}
+                  {selectedSector.unlocksCrossMissions.map((u) => (
+                    <button
+                      key={`${u.sectorId}-${u.codename}`}
+                      type="button"
+                      onClick={() => selectDivision(u.sectorId, { panMap: viewMode === 'map' })}
+                      className="cr-wf-chip-btn is-success"
+                    >
+                      Unlocks <span className="cr-mono">{u.sectorCode}</span>
+                      <ArrowRight size={12} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Operations Progress & Filter Bar */}
+            <div className="cr-wf-ops-bar">
+              {selectedSector.isStandalone ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <button
-                    key={`${u.sectorId}-${u.codename}`}
-                    onClick={() => selectAndRevealDivision(u.sectorId, true)}
-                    style={{
-                      padding: '3px 9px',
-                      borderRadius: '999px',
-                      border: '1px solid var(--verdict-ac-border)',
-                      background: 'var(--verdict-ac-bg)',
-                      color: 'var(--verdict-ac)',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
+                    type="button"
+                    aria-pressed={arsenalTierFilter === 'ALL'}
+                    onClick={() => setArsenalTierFilter('ALL')}
+                    className="cr-wf-tier-pill"
                   >
-                    Unlocks [{u.sectorCode}] →
+                    All Tiers{' '}
+                    <span className="cr-mono cr-tabular">({selectedSector.missions.length})</span>
                   </button>
-                ))}
+                  {BATTLE_TIERS.map((bt) => {
+                    const tierPreview = getWorkspaceTierStyle(bt.minRating);
+                    const active = arsenalTierFilter === bt.name;
+                    return (
+                      <button
+                        key={bt.name}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setArsenalTierFilter(bt.name)}
+                        className="cr-wf-tier-pill"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="cr-pl-tier-dot"
+                          style={{ background: tierPreview.dotColor }}
+                        />
+                        {bt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                (() => {
+                  const totalAll = selectedSector.missions.length;
+                  const solvedAll = selectedSector.missions.filter((m) => m.status === 'solved').length;
+                  const pctCore =
+                    selectedSector.playableMainTotal > 0
+                      ? Math.round((selectedSector.playableMainSolved / selectedSector.playableMainTotal) * 100)
+                      : 0;
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <span className="cr-wf-group-title" style={{ color: 'var(--text-primary)' }}>
+                        Operations Ledger
+                      </span>
+                      <div
+                        role="progressbar"
+                        aria-label="Division core operations progress"
+                        aria-valuenow={selectedSector.playableMainSolved}
+                        aria-valuemin={0}
+                        aria-valuemax={Math.max(1, selectedSector.playableMainTotal)}
+                        className="cr-wf-progress-track"
+                        style={{ width: '96px' }}
+                      >
+                        <div className="cr-wf-progress-fill" style={{ width: `${pctCore}%` }} />
+                      </div>
+                      <span className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                        <strong style={{ color: 'var(--text-primary)' }}>
+                          {selectedSector.playableMainSolved}/{selectedSector.playableMainTotal}
+                        </strong>{' '}
+                        Core · {solvedAll}/{totalAll} Total
+                      </span>
+                    </div>
+                  );
+                })()
+              )}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                {!selectedSector.isStandalone && (
+                  <button
+                    type="button"
+                    aria-pressed={showMissionTags}
+                    onClick={() => setShowMissionTags((v) => !v)}
+                    title="Reveal or hide algorithm concept tags (kept hidden by default to prevent spoilers)"
+                    className="btn-secondary"
+                    style={{ fontSize: '12px', padding: '5px 10px' }}
+                  >
+                    <Tag size={13} strokeWidth={1.5} aria-hidden="true" />
+                    {showMissionTags ? 'Tags: Visible' : 'Tags: Hidden'}
+                  </button>
+                )}
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    aria-expanded={showAdminAssign}
+                    onClick={() => setShowAdminAssign((v) => !v)}
+                    className="btn-secondary"
+                    style={{ fontSize: '12px', padding: '5px 10px' }}
+                  >
+                    <Unlock size={13} strokeWidth={1.5} aria-hidden="true" />
+                    {showAdminAssign ? 'Hide Admin Assign' : 'Attach / Bind Problem'}
+                  </button>
+                )}
               </div>
             </div>
 
-          {/* Standalone Arsenal Tier Filter OR Unified Operations Progress Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-            {selectedSector.isStandalone ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => setArsenalTierFilter('ALL')}
-                  style={{
-                    padding: '5px 11px',
-                    borderRadius: '999px',
-                    border: `1px solid ${arsenalTierFilter === 'ALL' ? 'var(--accent-amber-border)' : 'var(--border-color)'}`,
-                    background: arsenalTierFilter === 'ALL' ? 'var(--accent-amber-bg)' : 'transparent',
-                    color: arsenalTierFilter === 'ALL' ? 'var(--accent-amber)' : 'var(--text-muted)',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  All Tiers ({selectedSector.missions.length})
-                </button>
-                {BATTLE_TIERS.map((bt) => (
-                  <button
-                    key={bt.name}
-                    onClick={() => setArsenalTierFilter(bt.name)}
-                    style={{
-                      padding: '5px 10px',
-                      borderRadius: '999px',
-                      border: `1px solid ${arsenalTierFilter === bt.name ? bt.color : 'var(--border-color)'}`,
-                      background: arsenalTierFilter === bt.name ? bt.bg : 'transparent',
-                      color: arsenalTierFilter === bt.name ? bt.color : 'var(--text-muted)',
-                      fontSize: '11px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {bt.label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              (() => {
-                const totalAll = selectedSector.missions.length;
-                const solvedAll = selectedSector.missions.filter((m) => m.status === 'solved').length;
-                const pctAll = totalAll > 0 ? Math.round((solvedAll / totalAll) * 100) : 0;
+            {/* Grouped Operations Progression List */}
+            {(() => {
+              let seq = 0;
+              const { primary, jointSide, boss } = categorizedMissions;
+              const totalVisible = primary.length + jointSide.length + boss.length;
+
+              if (totalVisible === 0) {
                 return (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '11.5px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)' }}>
-                      DIVISION OPERATIONS LEDGER
-                    </span>
-                    <div style={{ width: '104px', height: '5px', borderRadius: '999px', background: 'var(--bg-elevated)', overflow: 'hidden' }}>
-                      <div style={{ width: `${pctAll}%`, height: '100%', background: 'var(--accent-amber)' }} />
-                    </div>
-                    <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                      {solvedAll}/{totalAll} Cleared
-                    </span>
-                  </div>
-                );
-              })()
-            )}
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setShowAdminAssign((v) => !v)}
-                className="btn-secondary"
-                style={{ fontSize: '12px', padding: '5px 11px' }}
-              >
-                <Unlock size={13} /> {showAdminAssign ? 'Hide Admin Assignment' : 'Admin: + Attach / Bind Problem'}
-              </button>
-            )}
-          </div>
-
-          {/* Single Unified Vertical Operations List */}
-          {(() => {
-            let seq = 0;
-            const { primary, jointSide, boss } = categorizedMissions;
-            const totalVisible = primary.length + jointSide.length + boss.length;
-
-            if (totalVisible === 0) {
-              return (
-                <EmptyState
-                  icon={<Compass size={18} />}
-                  title="No matching operations"
-                  description="No operations match the active filter in this division."
-                  action={
-                    selectedSector.isStandalone && arsenalTierFilter !== 'ALL' ? (
-                      <button type="button" onClick={() => setArsenalTierFilter('ALL')} className="btn-secondary">
-                        Show All Tiers
-                      </button>
-                    ) : undefined
-                  }
-                />
-              );
-            }
-
-            if (selectedSector.isStandalone) {
-              return (
-                <div className="cr-ops-ledger">
-                  {primary.map((m) => renderMissionRow(m, ++seq, 'joint'))}
-                </div>
-              );
-            }
-
-            return (
-              <div className="cr-ops-ledger">
-                {primary.map((m) => renderMissionRow(m, ++seq, 'primary'))}
-                {jointSide.map((m) => renderMissionRow(m, ++seq, 'joint'))}
-                {boss.map((m) => renderMissionRow(m, 0, 'boss'))}
-              </div>
-            );
-          })()}
-
-          {/* Collapsible Admin Assignment Panel */}
-          {isAdmin && showAdminAssign && (
-            <form
-              onSubmit={(e) => void handleAttachMission(e)}
-              style={{
-                padding: '16px',
-                borderRadius: '10px',
-                border: '1px solid var(--border-subtle)',
-                background: 'var(--bg-elevated)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-cyan)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.06em' }}>
-                <Unlock size={14} /> ADMIN STUDIO : BIND OR ATTACH MISSION TO [{selectedSector.code}]
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
-                    Target Planned Slot (Optional)
-                  </label>
-                  <select
-                    value={bindSlotId}
-                    onChange={(e) => setBindSlotId(e.target.value)}
-                    style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                  >
-                    <option value="">-- Create New Operation Row --</option>
-                    {unplannedSlots.map((slot) => (
-                      <option key={slot.id} value={slot.id}>
-                        [{slot.codename}] {slot.problemTitle}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
-                    Platform Problem
-                  </label>
-                  <select
-                    value={attachProblemId}
-                    onChange={(e) => setAttachProblemId(e.target.value)}
-                    required
-                    style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                  >
-                    <option value="">-- Select Problem --</option>
-                    {availableProblemsToAttach.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title} ({p.difficulty})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
-                    Operation Type & XP
-                  </label>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <select
-                      value={attachType}
-                      onChange={(e) => setAttachType(e.target.value as CampaignMissionType)}
-                      style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                    >
-                      <option value="main">Primary Op</option>
-                      <option value="side_quest">Side / Recon Op</option>
-                      <option value="boss">Final Boss</option>
-                    </select>
-                    <input
-                      type="number"
-                      value={attachXp}
-                      onChange={(e) => setAttachXp(Number(e.target.value))}
-                      min={25}
-                      max={600}
-                      style={{ width: '74px', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  <div style={{ padding: '20px' }}>
+                    <EmptyState
+                      icon={<Compass size={18} strokeWidth={1.5} aria-hidden="true" />}
+                      title="No matching operations"
+                      description="No operations match the active filter in this division."
+                      action={
+                        selectedSector.isStandalone && arsenalTierFilter !== 'ALL' ? (
+                          <button
+                            type="button"
+                            onClick={() => setArsenalTierFilter('ALL')}
+                            className="btn-secondary"
+                          >
+                            Show All Tiers
+                          </button>
+                        ) : undefined
+                      }
                     />
                   </div>
-                </div>
-              </div>
+                );
+              }
 
-              {!bindSlotId && (
-                <div className="cr-grid-2">
-                  <input
-                    value={attachCodename}
-                    onChange={(e) => setAttachCodename(e.target.value)}
-                    placeholder="Optional Codename (e.g. CH04-OP04)"
-                    style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                  />
-                  <input
-                    value={attachStoryHook}
-                    onChange={(e) => setAttachStoryHook(e.target.value)}
-                    placeholder="Narrative Story Hook connecting to Operation IronHorizon..."
-                    style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px' }}
-                  />
-                </div>
-              )}
+              if (selectedSector.isStandalone) {
+                return (
+                  <div>
+                    <div className="cr-wf-group-hdr">
+                      <span className="cr-wf-group-title">Unmarked Live-Fire Drills</span>
+                      <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                        {primary.filter((m) => m.status === 'solved').length}/{primary.length} cleared
+                      </span>
+                    </div>
+                    <div>{primary.map((m) => renderMissionRow(m, ++seq))}</div>
+                  </div>
+                );
+              }
 
-              <div>
-                <button
-                  type="submit"
-                  disabled={attaching || !attachProblemId}
-                  className="btn-primary"
-                  style={{
-                    padding: '8px 16px',
-                    fontSize: '12.5px',
-                  }}
-                >
-                  <Plus size={14} /> {attaching ? 'Assigning...' : bindSlotId ? 'Bind Problem to Slot' : 'Attach New Operation'}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      )}
+              return (
+                <div>
+                  {primary.length > 0 && (
+                    <div>
+                      <div className="cr-wf-group-hdr">
+                        <span className="cr-wf-group-title">
+                          Primary Operations{boss.length > 0 ? ' — Required to Decrypt Boss' : ''}
+                        </span>
+                        <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                          {primary.filter((m) => m.status === 'solved').length}/{primary.length} cleared
+                        </span>
+                      </div>
+                      <div>{primary.map((m) => renderMissionRow(m, ++seq))}</div>
+                    </div>
+                  )}
+
+                  {jointSide.length > 0 && (
+                    <div>
+                      <div className="cr-wf-group-hdr">
+                        <span className="cr-wf-group-title">Joint &amp; Recon Operations</span>
+                        <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                          {jointSide.filter((m) => m.status === 'solved').length}/{jointSide.length} cleared
+                        </span>
+                      </div>
+                      <div>{jointSide.map((m) => renderMissionRow(m, ++seq))}</div>
+                    </div>
+                  )}
+
+                  {boss.length > 0 && (
+                    <div>
+                      <div className="cr-wf-group-hdr">
+                        <span className="cr-wf-group-title">Division Boss</span>
+                        <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                          {boss.filter((m) => m.status === 'solved').length}/{boss.length} cleared
+                        </span>
+                      </div>
+                      <div>{boss.map((m) => renderMissionRow(m, 0))}</div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Collapsible Admin Assignment Panel */}
+            {isAdmin && showAdminAssign && (
+              <form onSubmit={(e) => void handleAttachMission(e)} className="cr-wf-admin-form">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontSize: '12.5px', fontWeight: 600 }}>
+                  <Unlock size={14} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
+                  <span>
+                    Admin Studio: Bind or Attach Mission to <span className="cr-mono">{selectedSector.code}</span>
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+                  <div>
+                    <label htmlFor="wf-admin-slot" className="cr-wf-field-label">
+                      Target Planned Slot (Optional)
+                    </label>
+                    <select
+                      id="wf-admin-slot"
+                      value={bindSlotId}
+                      onChange={(e) => setBindSlotId(e.target.value)}
+                      style={{ width: '100%', fontSize: '12.5px' }}
+                    >
+                      <option value="">-- Create New Operation Row --</option>
+                      {unplannedSlots.map((slot) => (
+                        <option key={slot.id} value={slot.id}>
+                          [{slot.codename}] {slot.problemTitle}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="wf-admin-problem" className="cr-wf-field-label">
+                      Platform Problem *
+                    </label>
+                    <select
+                      id="wf-admin-problem"
+                      value={attachProblemId}
+                      onChange={(e) => setAttachProblemId(e.target.value)}
+                      required
+                      aria-required="true"
+                      style={{ width: '100%', fontSize: '12.5px' }}
+                    >
+                      <option value="">-- Select Problem --</option>
+                      {availableProblemsToAttach.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title} ({p.difficulty})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 92px', gap: '8px' }}>
+                    <div>
+                      <label htmlFor="wf-admin-type" className="cr-wf-field-label">
+                        Operation Type
+                      </label>
+                      <select
+                        id="wf-admin-type"
+                        value={attachType}
+                        onChange={(e) => setAttachType(e.target.value as CampaignMissionType)}
+                        style={{ width: '100%', fontSize: '12.5px' }}
+                      >
+                        <option value="main">Primary Op</option>
+                        <option value="side_quest">Side / Recon Op</option>
+                        <option value="boss">Final Boss</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="wf-admin-xp" className="cr-wf-field-label">
+                        XP Reward
+                      </label>
+                      <input
+                        id="wf-admin-xp"
+                        type="number"
+                        value={attachXp}
+                        onChange={(e) => setAttachXp(Number(e.target.value))}
+                        min={selectedSector.isStandalone ? 25 : 25}
+                        max={selectedSector.isStandalone ? 75 : 600}
+                        className="cr-mono cr-tabular"
+                        style={{ width: '100%', fontSize: '12.5px' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {selectedSector.isStandalone && (
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Arsenal Live-Fire drills clamp XP rewards between <span className="cr-mono">25</span> and{' '}
+                    <span className="cr-mono">75 XP</span>.
+                  </div>
+                )}
+
+                {!bindSlotId && (
+                  <div className="cr-grid-2">
+                    <div>
+                      <label htmlFor="wf-admin-codename" className="cr-wf-field-label">
+                        Codename (Optional)
+                      </label>
+                      <input
+                        id="wf-admin-codename"
+                        value={attachCodename}
+                        onChange={(e) => setAttachCodename(e.target.value)}
+                        placeholder="e.g. CH04-OP04"
+                        style={{ width: '100%', fontSize: '12.5px' }}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="wf-admin-hook" className="cr-wf-field-label">
+                        Narrative Story Hook
+                      </label>
+                      <input
+                        id="wf-admin-hook"
+                        value={attachStoryHook}
+                        onChange={(e) => setAttachStoryHook(e.target.value)}
+                        placeholder="Narrative Story Hook connecting to Operation IronHorizon..."
+                        style={{ width: '100%', fontSize: '12.5px' }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <button
+                    type="submit"
+                    disabled={attaching || !attachProblemId}
+                    className="btn-primary"
+                    style={{ fontSize: '12.5px' }}
+                  >
+                    <Plus size={14} strokeWidth={1.5} aria-hidden="true" />
+                    {attaching ? 'Assigning...' : bindSlotId ? 'Bind Problem to Slot' : 'Attach New Operation'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        ) : (
+          <EmptyState
+            icon={<Compass size={18} strokeWidth={1.5} aria-hidden="true" />}
+            title="No division selected"
+            description="Select a division from the campaign rail to inspect its mission briefings and launch problems."
+          />
+        )}
+      </div>
 
       {/* ==================== MODALS ==================== */}
       <NodeLocatorModal
@@ -1733,41 +2040,24 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
         sectors={orderedSectors}
         selectedSectorId={selectedSector?.id || null}
         recommendedSectorId={recommendedSectorId}
-        onSelectSector={(id) => selectAndRevealDivision(id, true)}
+        onSelectSector={(id) => selectDivision(id, { panMap: viewMode === 'map' })}
         onOpenCaseFile={(id) => {
           const sec = sectorMap.get(id);
-          if (sec) setCaseFileSector(sec);
+          if (sec) openCaseFileForSector(sec);
         }}
         onClose={() => setLocatorOpen(false)}
       />
 
       <AgentCaseFileModal
         sector={caseFileSector}
-        pendingMission={
-          pendingDeployMission
-            ? { title: pendingDeployMission.problemTitle, codename: pendingDeployMission.codename }
-            : null
-        }
         nextPlayableMission={
           caseFileNextPlayable
             ? { title: caseFileNextPlayable.problemTitle, codename: caseFileNextPlayable.codename }
             : null
         }
-        onConfirmDeploy={
-          pendingDeployMission
-            ? () => {
-                const missionToLaunch = pendingDeployMission;
-                if (caseFileSector) markSectorBriefed(caseFileSector.id);
-                setPendingDeployMission(null);
-                setCaseFileSector(null);
-                void launchMissionDirectly(missionToLaunch);
-              }
-            : undefined
-        }
         onLaunchNextMission={
-          !pendingDeployMission && caseFileNextPlayable
+          caseFileNextPlayable
             ? () => {
-                if (caseFileSector) markSectorBriefed(caseFileSector.id);
                 setCaseFileSector(null);
                 void launchMissionDirectly(caseFileNextPlayable);
               }
@@ -1775,11 +2065,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
         }
         onJumpToSector={(id) => {
           setCaseFileSector(null);
-          selectAndRevealDivision(id, true);
+          selectDivision(id, { panMap: viewMode === 'map' });
         }}
         onClose={() => {
-          if (caseFileSector) markSectorBriefed(caseFileSector.id);
-          setPendingDeployMission(null);
           setCaseFileSector(null);
         }}
       />

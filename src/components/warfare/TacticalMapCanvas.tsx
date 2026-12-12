@@ -1,7 +1,9 @@
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
 import { CampaignSector } from '../../types';
 import { TacticalNodeEmblem } from './TacticalNodeEmblem';
 import { hexPoints } from './hexGeometry';
+import { getSectorStatusMeta } from './warfareUtils';
 
 export type TrackTab = 'INTERVIEW' | 'ACT1' | 'ACT2' | 'ACT3' | 'BLACK_VAULT' | 'ARSENAL';
 
@@ -17,19 +19,26 @@ interface TacticalMapCanvasProps {
   activeTrack: TrackTab;
   briefedSectors: Set<string>;
   onSelectSector: (sectorId: string) => void;
+  onInspectOperations?: (sectorId: string) => void;
 }
 
-interface EdgeGeometry {
+interface StaticEdge {
   key: string;
+  preId: string;
+  secId: string;
   sx: number;
   sy: number;
   tx: number;
   ty: number;
   pathD: string;
-  isIncoming: boolean;
-  isOutgoing: boolean;
   isLongRange: boolean;
   isPreConquered: boolean;
+  matchesTrackPair: (track: TrackTab) => boolean;
+}
+
+interface EdgeGeometry extends StaticEdge {
+  isIncoming: boolean;
+  isOutgoing: boolean;
   dimByTrack: boolean;
 }
 
@@ -46,7 +55,6 @@ function buildPortDockedEdge(
   const dx = x2 - x1;
   const dy = y2 - y1;
 
-  // Case A: Same-column vertical link — dock along right flanks cleanly clear of labels
   if (Math.abs(dx) < 15) {
     const dir = dy >= 0 ? 1 : -1;
     const sx = x1 + 48;
@@ -63,7 +71,6 @@ function buildPortDockedEdge(
     };
   }
 
-  // Case B: Same-row multi-column skip — route over top corridor clear of [CODE] chips
   if (Math.abs(dy) <= 15 && dx > 340) {
     const sx = x1 + 40;
     const sy = y1 - 26;
@@ -80,7 +87,6 @@ function buildPortDockedEdge(
     };
   }
 
-  // Case C: Forward horizontal / diagonal — port-docked right-exit to left-entry
   const sx = x1 + 48;
   const sy = y1 + srcOffset;
   const tx = x2 - 52;
@@ -115,29 +121,6 @@ function splitAgentLabel(name: string): [string, string] {
   return [words.slice(0, splitIdx).join(' '), words.slice(splitIdx).join(' ')];
 }
 
-function sectorStatusShort(sec: CampaignSector): { label: string; color: string } {
-  switch (sec.status) {
-    case 'conquered':
-      return { label: 'CONQUERED', color: '#22c55e' };
-    case 'skipped':
-      return { label: 'BYPASSED', color: '#38bdf8' };
-    case 'recon':
-      return { label: 'RECON CLEAR', color: '#22d3ee' };
-    case 'unlocked':
-      return { label: sec.isStandalone ? 'LIVE-FIRE' : 'ACTIVE FRONT', color: sec.themeColor };
-    default:
-      return { label: 'LOCKED', color: '#94a3b8' };
-  }
-}
-
-interface SupplyEdgesLayerProps {
-  mapSectors: CampaignSector[];
-  sectorMap: Map<string, CampaignSector>;
-  includeVaultOnMap: boolean;
-  focusSectorId: string | null;
-  activeTrack: TrackTab;
-}
-
 function sectorMatchesTrack(s: CampaignSector, activeTrack: TrackTab): boolean {
   if (activeTrack === 'INTERVIEW') return s.track !== 'BLACK_VAULT';
   if (activeTrack === 'ACT1') return s.tier === 1;
@@ -148,9 +131,152 @@ function sectorMatchesTrack(s: CampaignSector, activeTrack: TrackTab): boolean {
   return true;
 }
 
+function getNodeStateStroke(sec: CampaignSector): string {
+  switch (sec.status) {
+    case 'conquered':
+      return 'var(--verdict-ac)';
+    case 'skipped':
+    case 'recon':
+      return 'var(--accent-blue)';
+    case 'unlocked':
+      return 'var(--accent-amber)';
+    default:
+      return 'var(--map-node-stroke-locked)';
+  }
+}
+
+interface StaticActZonesProps {
+  includeVaultOnMap: boolean;
+}
+
+const StaticActZones = memo<StaticActZonesProps>(({ includeVaultOnMap }) => (
+  <g pointerEvents="none" aria-hidden="true">
+    <rect
+      x={35}
+      y={50}
+      width={215}
+      height={875}
+      rx={12}
+      fill="var(--map-zone-bg)"
+      stroke="var(--map-zone-border)"
+    />
+    <text
+      x={142}
+      y={76}
+      textAnchor="middle"
+      fill="var(--map-zone-label)"
+      fontSize={11}
+      fontWeight={600}
+      fontFamily="var(--font-mono)"
+      letterSpacing="0.06em"
+    >
+      PROLOGUE &amp; RANGE
+    </text>
+
+    <rect
+      x={265}
+      y={50}
+      width={1015}
+      height={875}
+      rx={12}
+      fill="var(--map-zone-bg)"
+      stroke="var(--map-zone-border)"
+    />
+    <text
+      x={292}
+      y={76}
+      fill="var(--map-zone-label)"
+      fontSize={11}
+      fontWeight={600}
+      fontFamily="var(--font-mono)"
+      letterSpacing="0.06em"
+    >
+      ACT I — BORDER BREACH (N01–N09)
+    </text>
+
+    <rect
+      x={1295}
+      y={50}
+      width={1035}
+      height={875}
+      rx={12}
+      fill="var(--map-zone-bg)"
+      stroke="var(--map-zone-border)"
+    />
+    <text
+      x={1322}
+      y={76}
+      fill="var(--map-zone-label)"
+      fontSize={11}
+      fontWeight={600}
+      fontFamily="var(--font-mono)"
+      letterSpacing="0.06em"
+    >
+      ACT II — IRONCORE ASSAULT (N10–N22)
+    </text>
+
+    <rect
+      x={2345}
+      y={50}
+      width={605}
+      height={875}
+      rx={12}
+      fill="var(--map-zone-bg)"
+      stroke="var(--map-zone-border)"
+    />
+    <text
+      x={2372}
+      y={76}
+      fill="var(--map-zone-label)"
+      fontSize={11}
+      fontWeight={600}
+      fontFamily="var(--font-mono)"
+      letterSpacing="0.06em"
+    >
+      ACT III — CITADEL ZERO (N23–N29)
+    </text>
+
+    {includeVaultOnMap && (
+      <>
+        <rect
+          x={2970}
+          y={50}
+          width={255}
+          height={875}
+          rx={12}
+          fill="var(--map-zone-bg)"
+          stroke="var(--map-zone-border)"
+          strokeDasharray="6 4"
+        />
+        <text
+          x={3097}
+          y={76}
+          textAnchor="middle"
+          fill="var(--map-zone-label)"
+          fontSize={11}
+          fontWeight={600}
+          fontFamily="var(--font-mono)"
+          letterSpacing="0.06em"
+        >
+          BLACK-VAULT (OPT)
+        </text>
+      </>
+    )}
+  </g>
+));
+StaticActZones.displayName = 'StaticActZones';
+
+interface SupplyEdgesLayerProps {
+  mapSectors: CampaignSector[];
+  sectorMap: Map<string, CampaignSector>;
+  includeVaultOnMap: boolean;
+  focusSectorId: string | null;
+  activeTrack: TrackTab;
+}
+
 const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
   ({ mapSectors, sectorMap, includeVaultOnMap, focusSectorId, activeTrack }) => {
-    const { passiveEdges, focusedEdges } = useMemo(() => {
+    const staticEdges = useMemo(() => {
       const visibleIds = new Set(mapSectors.map((s) => s.id));
       const outgoingBySrc = new Map<string, CampaignSector[]>();
       const incomingByDst = new Map<string, CampaignSector[]>();
@@ -184,9 +310,7 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
         return Math.max(-15, Math.min(15, raw));
       };
 
-      const passive: EdgeGeometry[] = [];
-      const focused: EdgeGeometry[] = [];
-
+      const computed: StaticEdge[] = [];
       for (const sec of mapSectors) {
         if (!includeVaultOnMap && sec.track === 'BLACK_VAULT') continue;
         for (const preId of sec.prerequisites) {
@@ -197,62 +321,72 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
           const srcOffset = getOffset(outgoingBySrc.get(pre.id), sec.id);
           const dstOffset = getOffset(incomingByDst.get(sec.id), pre.id);
           const geom = buildPortDockedEdge(pre, sec, srcOffset, dstOffset);
-          const isIncoming = focusSectorId === sec.id;
-          const isOutgoing = focusSectorId === pre.id;
           const isLongRange = Math.abs(sec.mapX - pre.mapX) > 640;
           const isPreConquered = pre.status === 'conquered' || pre.status === 'skipped';
-          const dimByTrack =
-            !sectorMatchesTrack(sec, activeTrack) && !sectorMatchesTrack(pre, activeTrack);
 
-          const item: EdgeGeometry = {
+          computed.push({
             key: `${pre.id}->${sec.id}`,
+            preId: pre.id,
+            secId: sec.id,
             ...geom,
-            isIncoming,
-            isOutgoing,
             isLongRange,
             isPreConquered,
-            dimByTrack,
-          };
+            matchesTrackPair: (track) =>
+              sectorMatchesTrack(sec, track) || sectorMatchesTrack(pre, track),
+          });
+        }
+      }
+      return computed;
+    }, [mapSectors, sectorMap, includeVaultOnMap]);
 
-          if (isIncoming || isOutgoing) {
-            focused.push(item);
-          } else {
-            passive.push(item);
-          }
+    const { passiveEdges, focusedEdges } = useMemo(() => {
+      const passive: EdgeGeometry[] = [];
+      const focused: EdgeGeometry[] = [];
+      for (const edge of staticEdges) {
+        const isIncoming = focusSectorId === edge.secId;
+        const isOutgoing = focusSectorId === edge.preId;
+        const item: EdgeGeometry = {
+          ...edge,
+          isIncoming,
+          isOutgoing,
+          dimByTrack: !edge.matchesTrackPair(activeTrack),
+        };
+        if (isIncoming || isOutgoing) {
+          focused.push(item);
+        } else {
+          passive.push(item);
         }
       }
       return { passiveEdges: passive, focusedEdges: focused };
-    }, [mapSectors, sectorMap, includeVaultOnMap, focusSectorId, activeTrack]);
+    }, [staticEdges, focusSectorId, activeTrack]);
 
     return (
-      <g pointerEvents="none">
+      <g pointerEvents="none" aria-hidden="true">
         {passiveEdges.map((edge) => {
-          const stroke = edge.isPreConquered
-            ? 'rgba(16, 185, 129, 0.62)'
-            : 'rgba(100, 116, 139, 0.55)';
+          const stroke = edge.isPreConquered ? 'var(--map-edge-cleared)' : 'var(--map-edge-locked)';
           const baseOpacity = edge.dimByTrack
-            ? 0.11
+            ? 0.14
             : edge.isLongRange
-            ? 0.18
+            ? 0.25
             : edge.isPreConquered
-            ? 0.72
-            : 0.54;
+            ? 0.85
+            : 0.68;
           return (
             <g key={edge.key} opacity={baseOpacity}>
               <path
                 d={edge.pathD}
                 fill="none"
                 stroke={stroke}
-                strokeWidth={edge.isLongRange ? 1.2 : edge.isPreConquered ? 1.85 : 1.5}
+                strokeWidth={edge.isLongRange ? 1.2 : edge.isPreConquered ? 1.75 : 1.5}
                 strokeDasharray={edge.isLongRange ? '4 6' : undefined}
-                markerEnd={edge.isPreConquered ? 'url(#crArrowEmerald)' : 'url(#crArrowSlate)'}
+                markerEnd={edge.isPreConquered ? 'url(#crArrowEmerald)' : 'url(#crArrowMuted)'}
               />
               {!edge.isLongRange && (
                 <circle
                   cx={edge.sx}
                   cy={edge.sy}
-                  r={2.3}
-                  fill={edge.isPreConquered ? '#10b981' : '#64748b'}
+                  r={2.2}
+                  fill={edge.isPreConquered ? 'var(--verdict-ac)' : 'var(--map-node-stroke-locked)'}
                 />
               )}
             </g>
@@ -260,25 +394,18 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
         })}
 
         {focusedEdges.map((edge) => {
-          const stroke = edge.isIncoming ? '#38bdf8' : '#f59e0b';
+          const stroke = edge.isIncoming ? 'var(--accent-blue)' : 'var(--accent-amber)';
           return (
             <g key={`${edge.key}-focus`}>
               <path
                 d={edge.pathD}
                 fill="none"
                 stroke={stroke}
-                strokeWidth={6.5}
-                strokeOpacity={0.2}
-                strokeLinecap="round"
+                strokeWidth={2.2}
+                strokeDasharray={edge.isIncoming ? '6 4' : undefined}
+                markerEnd={edge.isIncoming ? 'url(#crArrowInfo)' : 'url(#crArrowAmber)'}
               />
-              <path
-                d={edge.pathD}
-                fill="none"
-                stroke={stroke}
-                strokeWidth={2.4}
-                markerEnd={edge.isIncoming ? 'url(#crArrowCyan)' : 'url(#crArrowAmber)'}
-              />
-              <circle cx={edge.sx} cy={edge.sy} r={3.2} fill={stroke} />
+              <circle cx={edge.sx} cy={edge.sy} r={3} fill={stroke} />
             </g>
           );
         })}
@@ -300,7 +427,7 @@ interface TacticalHexNodeProps {
 
 const OUTER_HEX = hexPoints(0, 0, 38);
 const INNER_HEX = hexPoints(0, 0, 30);
-const HALO_HEX = hexPoints(0, 0, 44);
+const FOCUS_HEX = hexPoints(0, 0, 44);
 const PROGRESS_RADIUS = 44;
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
 
@@ -319,60 +446,79 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
     const dashOffset = PROGRESS_CIRCUMFERENCE * (1 - ratio);
 
     const [line1, line2] = useMemo(() => splitAgentLabel(sec.agentName), [sec.agentName]);
-    const strokeTone = isConquered
-      ? '#22c55e'
-      : isSkipped
-      ? '#38bdf8'
-      : isLocked
-      ? '#475569'
-      : sec.themeColor;
+    const strokeTone = getNodeStateStroke(sec);
+    const statusMeta = getSectorStatusMeta(sec);
+
+    const ariaLabelParts = [
+      `${sec.code} ${sec.agentName}`,
+      statusMeta.label,
+      `${sec.playableMainSolved} of ${sec.playableMainTotal} core operations cleared`,
+    ];
+    if (sec.arsenalRequiredCount > 0) {
+      ariaLabelParts.push(
+        `Arsenal gate ${Math.min(sec.userArsenalSolved, sec.arsenalRequiredCount)} of ${sec.arsenalRequiredCount}`
+      );
+    }
+    if (isUnbriefed) {
+      ariaLabelParts.push('Dossier unread');
+    }
 
     return (
       <g
-        className="cr-hex-node"
+        className="cr-wf-hex-node"
+        tabIndex={0}
+        role="button"
+        aria-pressed={isSelected}
+        aria-label={ariaLabelParts.join(', ')}
         transform={`translate(${sec.mapX}, ${sec.mapY})`}
-        opacity={trackDimmed ? 0.28 : isLocked && !isSelected && !isHovered ? 0.72 : 1}
-        onMouseEnter={() => onHoverChange(sec.id)}
-        onMouseLeave={() => onHoverChange(null)}
+        opacity={trackDimmed ? 0.32 : 1}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'touch') onHoverChange(sec.id);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== 'touch') onHoverChange(null);
+        }}
+        onFocus={() => onHoverChange(sec.id)}
+        onBlur={() => onHoverChange(null)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onNodeClick(sec.id);
+          }
+        }}
         onClick={(e) => {
           e.stopPropagation();
           onNodeClick(sec.id);
         }}
       >
-        {/* Fast Pure-Vector Outer Halo (replaces heavy SVG GaussianBlur filter) */}
-        {(isSelected || isHovered) && (
-          <polygon
-            points={HALO_HEX}
-            fill="none"
-            stroke={strokeTone}
-            strokeOpacity={isSelected ? 0.34 : 0.24}
-            strokeWidth={isSelected ? 6 : 4}
-            pointerEvents="none"
-          />
-        )}
+        <polygon
+          className="cr-wf-hex-focus-ring"
+          points={FOCUS_HEX}
+          fill="none"
+          stroke="var(--border-focus)"
+          strokeWidth={2.5}
+        />
 
-        {/* Static Corner Lock-On Reticle for Selected Node */}
         {isSelected && (
           <circle
             cx={0}
             cy={0}
-            r={53}
+            r={52}
             fill="none"
-            stroke={sec.themeColor}
+            stroke="var(--accent-amber)"
             strokeWidth={1.5}
-            strokeDasharray="8 6"
+            strokeDasharray="6 5"
             pointerEvents="none"
           />
         )}
 
-        {/* Concentric Completion Progress Ring */}
         <circle
           cx={0}
           cy={0}
           r={PROGRESS_RADIUS}
           fill="none"
-          stroke="rgba(148, 163, 184, 0.16)"
-          strokeWidth={2.4}
+          stroke="var(--map-ring-track)"
+          strokeWidth={2.2}
         />
         {ratio > 0 && (
           <circle
@@ -381,7 +527,7 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
             r={PROGRESS_RADIUS}
             fill="none"
             stroke={strokeTone}
-            strokeWidth={2.7}
+            strokeWidth={2.5}
             strokeLinecap="round"
             strokeDasharray={PROGRESS_CIRCUMFERENCE}
             strokeDashoffset={dashOffset}
@@ -389,126 +535,155 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
           />
         )}
 
-        {/* Outer Armor Hex Shell */}
         <polygon
           points={OUTER_HEX}
-          fill={isSelected ? '#0f172a' : isHovered ? '#0d1424' : '#090e1a'}
+          fill={
+            isSelected
+              ? 'var(--map-node-fill-selected)'
+              : isHovered
+              ? 'var(--map-node-fill-hover)'
+              : 'var(--map-node-fill)'
+          }
           stroke={strokeTone}
-          strokeWidth={isSelected ? 2.6 : isHovered ? 2.2 : 1.7}
+          strokeWidth={isSelected ? 2.2 : isHovered ? 1.8 : 1.5}
         />
 
-        {/* Inner Recessed Armor Plate */}
         <polygon
           points={INNER_HEX}
-          fill={isConquered ? 'rgba(34, 197, 94, 0.14)' : `${strokeTone}18`}
+          fill={isLocked ? 'var(--map-node-inner-locked)' : 'transparent'}
           stroke={strokeTone}
-          strokeOpacity={0.42}
+          strokeOpacity={0.45}
           strokeWidth={1}
         />
 
-        {/* Bespoke Tactical Role Emblem */}
         <TacticalNodeEmblem sectorId={sec.id} color={strokeTone} isLocked={isLocked} />
 
-        {/* Code Callsign Chip */}
+        {/* Code Chip */}
         <g transform="translate(0, -52)" pointerEvents="none">
           <rect
-            x={-22}
-            y={-9}
-            width={44}
-            height={17}
-            rx={5}
-            fill="#0f172a"
+            x={-24}
+            y={-10}
+            width={48}
+            height={18}
+            rx={6}
+            fill="var(--map-chip-bg)"
             stroke={strokeTone}
-            strokeWidth={1.1}
+            strokeWidth={1}
           />
           <text
             x={0}
-            y={3.2}
+            y={3}
             textAnchor="middle"
-            fill={isLocked ? '#94a3b8' : '#f8fafc'}
-            fontSize={10}
-            fontWeight={900}
-            fontFamily="monospace"
+            fill={isLocked ? 'var(--map-label-secondary)' : 'var(--map-label-primary)'}
+            fontSize={11}
+            fontWeight={700}
+            fontFamily="var(--font-mono)"
           >
             {sec.code}
           </text>
         </g>
 
-        {/* Status Corner Badge */}
+        {/* Status Corner Marker */}
         {isConquered ? (
           <g transform="translate(27, -26)" pointerEvents="none">
-            <circle cx={0} cy={0} r={9} fill="#16a34a" stroke="#090e1a" strokeWidth={2} />
+            <circle cx={0} cy={0} r={9} fill="var(--verdict-ac)" stroke="var(--map-badge-stroke)" strokeWidth={2} />
             <path
               d="M-3.5 0 L-1 2.8 L4 -2.8"
               fill="none"
-              stroke="#fff"
-              strokeWidth={1.8}
+              stroke="var(--text-on-accent)"
+              strokeWidth={1.7}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </g>
         ) : isLocked ? (
           <g transform="translate(27, -26)" pointerEvents="none">
-            <circle cx={0} cy={0} r={8.5} fill="#334155" stroke="#090e1a" strokeWidth={2} />
-            <rect x={-3} y={-0.5} width={6} height={4.5} rx={1} fill="#cbd5e1" />
+            <circle
+              cx={0}
+              cy={0}
+              r={8.5}
+              fill="var(--map-chip-bg)"
+              stroke="var(--map-node-stroke-locked)"
+              strokeWidth={1.5}
+            />
+            <rect x={-3} y={-0.5} width={6} height={4.5} rx={1} fill="var(--map-label-secondary)" />
             <path
               d="M-2 -0.5 V-2.2 A2 2 0 0 1 2 -2.2 V-0.5"
               fill="none"
-              stroke="#cbd5e1"
+              stroke="var(--map-label-secondary)"
               strokeWidth={1.3}
             />
           </g>
         ) : isUnbriefed ? (
-          <circle cx={27} cy={-26} r={6} fill="#f59e0b" stroke="#090e1a" strokeWidth={2} />
+          <g transform="translate(27, -26)" pointerEvents="none">
+            <circle cx={0} cy={0} r={7.5} fill="var(--accent-amber)" stroke="var(--map-badge-stroke)" strokeWidth={2} />
+            <text
+              x={0}
+              y={3.5}
+              textAnchor="middle"
+              fill="var(--text-on-accent)"
+              fontSize={11}
+              fontWeight={700}
+              fontFamily="var(--font-mono)"
+            >
+              !
+            </text>
+          </g>
         ) : null}
 
-        {/* Arsenal Checkpoint Pill */}
+        {/* Arsenal Gate Badge */}
         {sec.arsenalRequiredCount > 0 && (
           <g transform="translate(0, 39)" pointerEvents="none">
+            <title>
+              Arsenal Gate: {Math.min(sec.userArsenalSolved, sec.arsenalRequiredCount)} of {sec.arsenalRequiredCount}{' '}
+              drills cleared
+            </title>
             <rect
-              x={-25}
-              y={-7}
-              width={50}
-              height={14}
-              rx={4}
-              fill={sec.arsenalLocked ? '#78350f' : '#064e3b'}
-              stroke={sec.arsenalLocked ? '#f59e0b' : '#34d399'}
+              x={-29}
+              y={-8}
+              width={58}
+              height={16}
+              rx={5}
+              fill="var(--map-chip-bg)"
+              stroke={sec.arsenalLocked ? 'var(--accent-amber)' : 'var(--verdict-ac)'}
               strokeWidth={1}
             />
             <text
               x={0}
-              y={3}
+              y={3.5}
               textAnchor="middle"
-              fill="#fef3c7"
-              fontSize={8.5}
-              fontWeight={900}
-              fontFamily="monospace"
+              fill="var(--map-label-primary)"
+              fontSize={11}
+              fontWeight={600}
+              fontFamily="var(--font-mono)"
             >
-              ARS {Math.min(sec.userArsenalSolved, sec.arsenalRequiredCount)}/{sec.arsenalRequiredCount}
+              {Math.min(sec.userArsenalSolved, sec.arsenalRequiredCount)}/{sec.arsenalRequiredCount} ARS
             </text>
           </g>
         )}
 
-        {/* Clear 2-Line Title */}
-        <g transform={`translate(0, ${sec.arsenalRequiredCount > 0 ? 59 : 54})`} pointerEvents="none">
+        {/* Clear 2-Line Division Title */}
+        <g transform={`translate(0, ${sec.arsenalRequiredCount > 0 ? 62 : 56})`} pointerEvents="none">
           <text
             x={0}
             y={0}
             textAnchor="middle"
-            fill={isSelected ? '#ffffff' : isLocked ? '#94a3b8' : '#e2e8f0'}
-            fontSize={11.5}
-            fontWeight={800}
+            fill={isLocked ? 'var(--map-label-secondary)' : 'var(--map-label-primary)'}
+            fontSize={12}
+            fontWeight={isSelected ? 700 : 600}
+            fontFamily="var(--font-sans)"
           >
             {line1}
           </text>
           {line2 && (
             <text
               x={0}
-              y={13}
+              y={14}
               textAnchor="middle"
-              fill={isSelected ? '#cbd5e1' : '#94a3b8'}
-              fontSize={10.5}
-              fontWeight={600}
+              fill="var(--map-label-secondary)"
+              fontSize={11}
+              fontWeight={500}
+              fontFamily="var(--font-sans)"
             >
               {line2}
             </text>
@@ -520,6 +695,9 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
 );
 TacticalHexNode.displayName = 'TacticalHexNode';
 
+/**
+ * Interactive SVG tactical dependency map for Operation IronHorizon.
+ */
 export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
   ({
     viewportRef,
@@ -533,12 +711,14 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
     activeTrack,
     briefedSectors,
     onSelectSector,
+    onInspectOperations,
   }) => {
     const [hoveredSectorId, setHoveredSectorId] = useState<string | null>(null);
     const [isPanning, setIsPanning] = useState(false);
 
     const dragStateRef = useRef({
       active: false,
+      pointerId: null as number | null,
       startX: 0,
       startY: 0,
       scrollLeft: 0,
@@ -546,6 +726,36 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
       moved: false,
     });
     const suppressNodeClickRef = useRef(false);
+    const suppressTimerRef = useRef<number | null>(null);
+
+    const clearDragState = useCallback(() => {
+      const d = dragStateRef.current;
+      if (!d.active) return;
+      if (d.moved) {
+        suppressNodeClickRef.current = true;
+        if (suppressTimerRef.current !== null) {
+          window.clearTimeout(suppressTimerRef.current);
+        }
+        suppressTimerRef.current = window.setTimeout(() => {
+          suppressNodeClickRef.current = false;
+          suppressTimerRef.current = null;
+        }, 60);
+      }
+      d.active = false;
+      d.pointerId = null;
+      setIsPanning(false);
+    }, []);
+
+    useEffect(() => {
+      const handleWindowBlur = () => clearDragState();
+      window.addEventListener('blur', handleWindowBlur);
+      return () => {
+        window.removeEventListener('blur', handleWindowBlur);
+        if (suppressTimerRef.current !== null) {
+          window.clearTimeout(suppressTimerRef.current);
+        }
+      };
+    }, [clearDragState]);
 
     const handleHoverChange = useCallback((sectorId: string | null) => {
       setHoveredSectorId(sectorId);
@@ -559,22 +769,28 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
       [onSelectSector]
     );
 
-    const handlePointerDown = (e: React.MouseEvent<HTMLDivElement>) => {
-      if (e.button !== 0 || !viewportRef.current) return;
+    const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !viewportRef.current) return;
       dragStateRef.current = {
         active: true,
+        pointerId: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
         scrollLeft: viewportRef.current.scrollLeft,
         scrollTop: viewportRef.current.scrollTop,
         moved: false,
       };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore if pointer capture is unavailable
+      }
       setIsPanning(true);
     };
 
-    const handlePointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
       const d = dragStateRef.current;
-      if (!d.active || !viewportRef.current) return;
+      if (!d.active || d.pointerId !== e.pointerId || !viewportRef.current) return;
       const dx = e.clientX - d.startX;
       const dy = e.clientY - d.startY;
       if (Math.abs(dx) > 5 || Math.abs(dy) > 5) d.moved = true;
@@ -584,138 +800,41 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
       }
     };
 
-    const handlePointerUp = () => {
+    const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
       const d = dragStateRef.current;
-      if (!d.active) return;
-      if (d.moved) {
-        suppressNodeClickRef.current = true;
-        window.setTimeout(() => {
-          suppressNodeClickRef.current = false;
-        }, 60);
+      if (!d.active || d.pointerId !== e.pointerId) return;
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // ignore
       }
-      d.active = false;
-      setIsPanning(false);
+      clearDragState();
     };
 
-    const hoveredSector = hoveredSectorId ? sectorMap.get(hoveredSectorId) || null : null;
+    const inspectedSector =
+      (hoveredSectorId ? sectorMap.get(hoveredSectorId) : null) ||
+      (selectedSectorId ? sectorMap.get(selectedSectorId) : null) ||
+      null;
     const focusSectorId = hoveredSectorId || selectedSectorId;
     const scaledWidth = Math.round((mapWidth * mapZoomPct) / 100);
     const scaledHeight = Math.round((mapHeight * mapZoomPct) / 100);
+    const inspectedMeta = inspectedSector ? getSectorStatusMeta(inspectedSector) : null;
 
     return (
-      <div style={{ position: 'relative' }}>
-        {/* Isolated 74x74px Corner Radar HUD Badge (desktop only to keep mobile clear) */}
-        <div
-          aria-hidden="true"
-          className="cr-desktop-only-hud"
-          style={{
-            position: 'absolute',
-            top: '14px',
-            right: '14px',
-            width: '74px',
-            height: '74px',
-            borderRadius: '50%',
-            background: 'rgba(9, 9, 11, 0.92)',
-            border: '1px solid rgba(255, 255, 255, 0.14)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            overflow: 'hidden',
-            contain: 'strict',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <div
-            style={{
-              position: 'absolute',
-              inset: '10px',
-              borderRadius: '50%',
-              border: '1px dashed rgba(56, 189, 248, 0.25)',
-            }}
-          />
-          <div
-            className="cr-mini-radar-sweep"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              borderRadius: '50%',
-              background:
-                'conic-gradient(from 0deg, rgba(56, 189, 248, 0.38) 0deg, rgba(56, 189, 248, 0) 68deg, transparent 360deg)',
-            }}
-          />
-          <span
-            style={{
-              position: 'relative',
-              fontSize: '8.5px',
-              fontWeight: 900,
-              letterSpacing: '0.08em',
-              color: '#38bdf8',
-              fontFamily: 'monospace',
-            }}
-          >
-            SAT-60
-          </span>
-        </div>
-
-        {/* Fast Opaque Hover Intel HUD */}
-        {hoveredSector && (
-          <div
-            style={{
-              position: 'absolute',
-              top: '14px',
-              left: '14px',
-              zIndex: 20,
-              pointerEvents: 'none',
-              width: '286px',
-              padding: '11px 13px',
-              borderRadius: '11px',
-              background: 'rgba(7, 11, 20, 0.96)',
-              border: `1px solid ${hoveredSector.themeColor}66`,
-              boxShadow: '0 10px 24px rgba(0, 0, 0, 0.5)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '3px' }}>
-              <span className="cr-tabular" style={{ fontSize: '11px', fontWeight: 900, color: hoveredSector.themeColor }}>
-                [{hoveredSector.code}] {hoveredSector.agentRank.toUpperCase()}
-              </span>
-              <span style={{ fontSize: '10px', fontWeight: 800, color: sectorStatusShort(hoveredSector).color }}>
-                {sectorStatusShort(hoveredSector).label}
-              </span>
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc', marginBottom: '2px' }}>
-              {hoveredSector.agentName}
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#94a3b8', marginBottom: '6px' }}>
-              {hoveredSector.subtitle}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#cbd5e1' }}>
-              <span className="cr-tabular">
-                Core Ops:{' '}
-                <strong>
-                  {hoveredSector.playableMainSolved}/{hoveredSector.playableMainTotal}
-                </strong>
-              </span>
-              {hoveredSector.prerequisites.length > 0 && (
-                <span>Prereqs: {hoveredSector.prerequisites.join(', ')}</span>
-              )}
-            </div>
-          </div>
-        )}
-
+      <div className="cr-wf-map-card">
         <div
           ref={viewportRef}
-          className="cr-holo-canvas"
-          onMouseDown={handlePointerDown}
-          onMouseMove={handlePointerMove}
-          onMouseUp={handlePointerUp}
-          onMouseLeave={handlePointerUp}
-          style={{
-            overflowX: 'auto',
-            overflowY: 'auto',
-            maxHeight: '590px',
-            cursor: isPanning ? 'grabbing' : 'grab',
-            userSelect: 'none',
-          }}
+          role="region"
+          aria-label="Operation IronHorizon tactical campaign map"
+          className="cr-wf-map-viewport"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          onLostPointerCapture={clearDragState}
+          style={{ cursor: isPanning ? 'grabbing' : 'grab' }}
         >
           <svg
             width={scaledWidth}
@@ -724,87 +843,54 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
             style={{ display: 'block' }}
           >
             <defs>
-              <marker id="crArrowSlate" viewBox="0 0 12 12" markerWidth="9" markerHeight="9" refX="10.2" refY="6" orient="auto">
-                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="#64748b" />
+              <marker
+                id="crArrowMuted"
+                viewBox="0 0 12 12"
+                markerWidth="9"
+                markerHeight="9"
+                refX="10.2"
+                refY="6"
+                orient="auto"
+              >
+                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="var(--map-node-stroke-locked)" />
               </marker>
-              <marker id="crArrowEmerald" viewBox="0 0 12 12" markerWidth="9" markerHeight="9" refX="10.2" refY="6" orient="auto">
-                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="#10b981" />
+              <marker
+                id="crArrowEmerald"
+                viewBox="0 0 12 12"
+                markerWidth="9"
+                markerHeight="9"
+                refX="10.2"
+                refY="6"
+                orient="auto"
+              >
+                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="var(--verdict-ac)" />
               </marker>
-              <marker id="crArrowCyan" viewBox="0 0 12 12" markerWidth="9" markerHeight="9" refX="10.2" refY="6" orient="auto">
-                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="#38bdf8" />
+              <marker
+                id="crArrowInfo"
+                viewBox="0 0 12 12"
+                markerWidth="9"
+                markerHeight="9"
+                refX="10.2"
+                refY="6"
+                orient="auto"
+              >
+                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="var(--accent-blue)" />
               </marker>
-              <marker id="crArrowAmber" viewBox="0 0 12 12" markerWidth="9" markerHeight="9" refX="10.2" refY="6" orient="auto">
-                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="#f59e0b" />
+              <marker
+                id="crArrowAmber"
+                viewBox="0 0 12 12"
+                markerWidth="9"
+                markerHeight="9"
+                refX="10.2"
+                refY="6"
+                orient="auto"
+              >
+                <path d="M 1,1.5 L 10.5,6 L 1,10.5 L 3.4,6 Z" fill="var(--accent-amber)" />
               </marker>
             </defs>
 
-            {/* Coordinate Grid Axis Lines */}
-            <g pointerEvents="none">
-              {Array.from({ length: includeVaultOnMap ? 15 : 13 }).map((_, idx) => {
-                const xPos = 140 + idx * 210;
-                return (
-                  <g key={`coord-${xPos}`}>
-                    <line
-                      x1={xPos}
-                      y1={18}
-                      x2={xPos}
-                      y2={mapHeight - 18}
-                      stroke="rgba(148,163,184,0.05)"
-                      strokeDasharray="3 6"
-                    />
-                    <text
-                      x={xPos}
-                      y={28}
-                      textAnchor="middle"
-                      fill="rgba(148,163,184,0.38)"
-                      fontSize={9.5}
-                      fontWeight={800}
-                      fontFamily="monospace"
-                    >
-                      GRID-{String(idx).padStart(2, '0')}
-                    </text>
-                  </g>
-                );
-              })}
-            </g>
+            <StaticActZones includeVaultOnMap={includeVaultOnMap} />
 
-            {/* Static Act Zone Glass Backdrop Panels */}
-            <g pointerEvents="none">
-              <rect x={35} y={50} width={215} height={875} rx={16} fill="rgba(56, 189, 248, 0.03)" stroke="rgba(56, 189, 248, 0.14)" />
-              <text x={142} y={76} textAnchor="middle" fill="#38bdf8" fontSize={11} fontWeight={900} letterSpacing="0.12em">
-                PROLOGUE & RANGE
-              </text>
-
-              <rect x={265} y={50} width={1015} height={875} rx={18} fill="rgba(96, 165, 250, 0.035)" stroke="rgba(96, 165, 250, 0.16)" />
-              <text x={292} y={78} fill="#60a5fa" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                ACT I : THE BORDER BREACH (FOUNDATIONS N01–N09)
-              </text>
-
-              <rect x={1295} y={50} width={1035} height={875} rx={18} fill="rgba(52, 211, 153, 0.035)" stroke="rgba(52, 211, 153, 0.16)" />
-              <text x={1322} y={78} fill="#34d399" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                ACT II : IRONCORE ASSAULT (INTERVIEW CORE N10–N22)
-              </text>
-
-              <rect x={2345} y={50} width={605} height={875} rx={18} fill="rgba(244, 63, 94, 0.04)" stroke="rgba(244, 63, 94, 0.2)" />
-              <text x={2372} y={78} fill="#fb7185" fontSize={11.5} fontWeight={900} letterSpacing="0.12em">
-                ACT III : CITADEL ZERO (N23–N29)
-              </text>
-
-              {includeVaultOnMap && (
-                <>
-                  <rect x={2970} y={50} width={255} height={875} rx={18} fill="rgba(148, 163, 184, 0.04)" stroke="rgba(148, 163, 184, 0.22)" strokeDasharray="6 4" />
-                  <text x={3097} y={78} textAnchor="middle" fill="#94a3b8" fontSize={11} fontWeight={900} letterSpacing="0.1em">
-                    BLACK-VAULT (OPT)
-                  </text>
-                </>
-              )}
-
-              {/* Subtle static concentric range rings in theater center */}
-              <circle cx={1490} cy={490} r={340} fill="none" stroke="rgba(56, 189, 248, 0.06)" />
-              <circle cx={1490} cy={490} r={190} fill="none" stroke="rgba(56, 189, 248, 0.05)" strokeDasharray="4 8" />
-            </g>
-
-            {/* Prerequisite Supply Lines */}
             <SupplyEdgesLayer
               mapSectors={mapSectors}
               sectorMap={sectorMap}
@@ -813,7 +899,6 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
               activeTrack={activeTrack}
             />
 
-            {/* Armored Hexagonal Nodes */}
             {mapSectors.map((sec) => {
               const isSelected = selectedSectorId === sec.id;
               const isHovered = hoveredSectorId === sec.id;
@@ -836,6 +921,106 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
               );
             })}
           </svg>
+        </div>
+
+        {/* Non-Overlapping Docked Telemetry & Map Legend */}
+        <div className="cr-wf-map-footer">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
+            {inspectedSector && inspectedMeta ? (
+              <>
+                <span
+                  className="cr-mono cr-tabular"
+                  style={{
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    padding: '2px 7px',
+                    borderRadius: '6px',
+                    background: 'var(--bg-tertiary)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {inspectedSector.code}
+                </span>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {inspectedSector.agentName}
+                </span>
+                <span className={`cr-wf-badge cr-wf-tone-${inspectedMeta.tone}`}>
+                  {inspectedMeta.shortLabel}
+                </span>
+                <span className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  {inspectedSector.playableMainSolved}/{inspectedSector.playableMainTotal} Core
+                </span>
+                {inspectedSector.prerequisites.length > 0 && (
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Prereqs:{' '}
+                    <span className="cr-mono" style={{ color: 'var(--text-primary)' }}>
+                      {inspectedSector.prerequisites.join(', ')}
+                    </span>
+                  </span>
+                )}
+                {onInspectOperations && (
+                  <button
+                    type="button"
+                    onClick={() => onInspectOperations(inspectedSector.id)}
+                    className="btn-secondary"
+                    style={{ padding: '4px 10px', fontSize: '12px' }}
+                  >
+                    Inspect Missions <ArrowDown size={13} strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                )}
+              </>
+            ) : (
+              <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                Select or focus any division node to inspect prerequisites and missions.
+              </span>
+            )}
+          </div>
+
+          <div className="cr-wf-map-legend" aria-label="Tactical map legend">
+            <span className="cr-wf-legend-item">
+              <span
+                aria-hidden="true"
+                style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--accent-amber)' }}
+              />
+              Active
+            </span>
+            <span className="cr-wf-legend-item">
+              <span
+                aria-hidden="true"
+                style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--verdict-ac)' }}
+              />
+              Conquered
+            </span>
+            <span className="cr-wf-legend-item">
+              <span
+                aria-hidden="true"
+                style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--accent-blue)' }}
+              />
+              Bypassed
+            </span>
+            <span className="cr-wf-legend-item">
+              <span
+                aria-hidden="true"
+                style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--map-node-stroke-locked)' }}
+              />
+              Locked
+            </span>
+            <span className="cr-wf-legend-item">
+              <span
+                aria-hidden="true"
+                style={{ width: '14px', height: '0', borderTop: '2px dashed var(--accent-blue)' }}
+              />
+              Prereq
+            </span>
+            <span className="cr-wf-legend-item">
+              <span
+                aria-hidden="true"
+                style={{ width: '14px', height: '0', borderTop: '2px solid var(--accent-amber)' }}
+              />
+              Unlocks
+            </span>
+          </div>
         </div>
       </div>
     );
