@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Save, Code, Sparkles } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { api } from '../services/api';
 import { Difficulty, FunctionSignature, Problem, ProblemType, TestCase } from '../types';
 import { getBattleTier } from '../utils/battleTiers';
+import { InlineNotice } from './ui/InlineNotice';
 import {
   FunctionSignatureBuilder,
   getDefaultSignatureForType,
@@ -45,6 +46,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
   const [constraints, setConstraints] = useState('1 <= n <= 10^5');
   const [contestPoints, setContestPoints] = useState(100);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [sampleCases, setSampleCases] = useState<TestCase[]>([
     { id: 'stc-1', input: '1 2 3', expectedOutput: '6', explanation: 'Sum is 6', matchAnyLine: false },
@@ -53,6 +55,15 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
   const [hiddenCases, setHiddenCases] = useState<TestCase[]>([
     { id: 'htc-1', input: '10 20', expectedOutput: '30', isHidden: true, matchAnyLine: false },
   ]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -77,6 +88,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
     e.preventDefault();
     if (!title.trim()) return;
     setSaving(true);
+    setFormError(null);
     try {
       const tplRes = await api
         .generateProblemTemplates({
@@ -114,7 +126,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
       if (onProblemCreated) onProblemCreated(newProb);
       onClose();
     } catch (err) {
-      alert((err as Error).message);
+      setFormError((err as Error).message);
     } finally {
       setSaving(false);
     }
@@ -123,26 +135,30 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
   return (
     <div
       className="cr-modal-backdrop"
+      onClick={onClose}
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0, 0, 0, 0.78)',
-        backdropFilter: 'blur(6px)',
+        background: 'rgba(0, 0, 0, 0.72)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 2500,
-        padding: '20px',
+        padding: '16px',
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={contestId ? 'Create and attach custom problem to contest' : 'Create custom problem'}
         className="cr-modal-panel"
+        onClick={(e) => e.stopPropagation()}
         style={{
           background: 'var(--bg-secondary)',
           border: '1px solid var(--border-medium)',
-          borderRadius: '16px',
+          borderRadius: '12px',
           width: '100%',
-          maxWidth: '960px',
+          maxWidth: '940px',
           maxHeight: '92vh',
           display: 'flex',
           flexDirection: 'column',
@@ -152,33 +168,41 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
       >
         <div
           style={{
-            padding: '16px 22px',
+            padding: '14px 20px',
             borderBottom: '1px solid var(--border-subtle)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '10px',
             background: 'var(--bg-tertiary)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Code size={18} color="var(--accent-amber)" />
-            <h3 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <Code size={18} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
+            <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               {contestId ? 'Create & Attach Custom Problem to Contest' : 'Create Custom Problem'}
             </h3>
           </div>
 
           <button
+            type="button"
+            aria-label="Close modal"
             onClick={onClose}
-            style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+            style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px' }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ flex: 1, overflowY: 'auto', padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <form onSubmit={handleSubmit} style={{ flex: 1, overflowY: 'auto', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {formError && (
+            <InlineNotice variant="error" onDismiss={() => setFormError(null)}>
+              <strong>Could not save problem:</strong> {formError}
+            </InlineNotice>
+          )}
           <ProblemStructureSelector value={problemType} onChange={handleTypeChange} />
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px' }}>
+          <div className="cr-grid-bento">
             <div>
               <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                 PROBLEM TITLE *
@@ -240,7 +264,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
             onGenerateTemplates={() => {}}
           />
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px' }}>
+          <div className="cr-grid-bento">
             <div>
               <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                 TAGS
@@ -261,7 +285,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '12px', background: 'var(--bg-tertiary)', padding: '10px 12px', borderRadius: '8px' }}>
+          <div className="cr-grid-2" style={{ background: 'var(--bg-tertiary)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
             <div>
               <label style={{ fontSize: '10.5px', color: 'var(--accent-purple)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                 COMPLEXITY THRESHOLD (OPTIONAL)
@@ -331,7 +355,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="cr-grid-2">
             <div>
               <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                 INPUT FORMAT
@@ -353,7 +377,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
             <textarea rows={2} value={constraints} onChange={(e) => setConstraints(e.target.value)} style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12px' }} />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="cr-grid-2">
             <TestCaseSection
               title="Sample Test Cases"
               subtitle="Shown in examples & Run Code."

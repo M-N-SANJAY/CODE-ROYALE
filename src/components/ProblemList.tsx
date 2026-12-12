@@ -11,10 +11,12 @@ import {
   Clock,
   Target,
   Bookmark,
+  RotateCcw,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { Problem } from '../types';
 import { AddProblemModal } from './AddProblemModal';
+import { EmptyState } from './ui/EmptyState';
 import { BATTLE_TIERS, getBattleTier } from '../utils/battleTiers';
 import { formatRating, getRatingTier } from '../utils/ratingTiers';
 
@@ -99,7 +101,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
         : undefined;
     return (
       <span
-        className={tierClass}
+        className={`cr-tabular ${tierClass || ''}`}
         style={{
           color: tier.color,
           background: tier.bg,
@@ -107,16 +109,33 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
           padding: '2px 9px',
           borderRadius: '999px',
           fontSize: '11px',
-          fontWeight: 800,
+          fontWeight: 700,
           display: 'inline-flex',
           alignItems: 'center',
           gap: '5px',
           whiteSpace: 'nowrap',
         }}
       >
-        {tier.label} • {prob.problemRating ?? 1000}
+        {tier.label} · {prob.problemRating ?? 1000}
       </span>
     );
+  };
+
+  const hasActiveFilters =
+    searchTerm.trim() !== '' ||
+    selectedDifficulty !== 'All' ||
+    selectedTier !== 'All' ||
+    selectedTag !== 'All' ||
+    selectedStatus !== 'All' ||
+    sortBy !== 'default';
+
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedDifficulty('All');
+    setSelectedTier('All');
+    setSelectedTag('All');
+    setSelectedStatus('All');
+    setSortBy('default');
   };
 
   const easyCount = problems.filter((p) => p.difficulty === 'Easy').length;
@@ -130,39 +149,40 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
   const liveContest = contests.find((c) => c.status === 'LIVE');
 
   return (
-    <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '28px 24px' }}>
+    <div className="cr-container">
       {/* Bento Grid Header */}
-      <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '18px', marginBottom: '26px' }}>
+      <div className="cr-grid-bento cr-stagger" style={{ marginBottom: '20px' }}>
         <div
-          className="royale-card cr-card-interactive"
+          className="cr-surface"
           style={{
-            padding: '24px 28px',
+            padding: '20px 22px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
+            gap: '16px',
           }}
         >
           <div>
-            <h2 style={{ fontSize: '24px', fontWeight: 900, marginBottom: '6px', color: 'var(--text-primary)', letterSpacing: '-0.4px' }}>
+            <h1 className="cr-page-title" style={{ marginBottom: '6px' }}>
               Arsenal Problemset
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', maxWidth: '560px', lineHeight: 1.55 }}>
+            </h1>
+            <p className="cr-page-subtitle" style={{ maxWidth: '560px', lineHeight: 1.55 }}>
               Select a target problem, write your solution, and verify complexity &amp; correctness.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '18px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
               <button
+                type="button"
                 onClick={() => setShowAddModal(true)}
-                className="btn-secondary"
-                style={{ borderColor: 'var(--accent-purple-border)', color: 'var(--accent-purple)' }}
+                className="btn-primary"
               >
                 <Plus size={15} /> Add Problem
               </button>
             )}
 
-            <button onClick={handlePickRandom} className="btn-secondary">
+            <button type="button" onClick={handlePickRandom} className="btn-secondary">
               <Shuffle size={14} color="var(--accent-amber)" /> Pick Random
             </button>
           </div>
@@ -170,39 +190,40 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
 
         {/* User Progress Card */}
         <div
-          className="royale-card cr-card-interactive"
-          style={{ padding: '22px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+          className="cr-surface"
+          style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
         >
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)' }}>Solved Progress</span>
-              <BarChart3 size={16} color="var(--accent-amber)" />
+              <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>Solved Progress</span>
+              <BarChart3 size={15} color="var(--accent-amber)" />
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
-              <div>
-                <span style={{ fontSize: '30px', fontWeight: 900, color: 'var(--text-primary)' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
+              <div className="cr-tabular">
+                <span style={{ fontSize: '26px', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
                   {solvedProblemIds.size}
                 </span>
-                <span style={{ fontSize: '13.5px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>
                   {' '}/ {problems.length} solved
                 </span>
               </div>
               <span
+                className="cr-tabular"
                 style={{
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  padding: '3px 9px',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  padding: '2px 8px',
                   borderRadius: '999px',
                   background: 'var(--accent-amber-bg)',
                   color: 'var(--accent-amber)',
                   border: '1px solid var(--accent-amber-border)',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '5px',
+                  gap: '4px',
                 }}
               >
-                <Target size={12} /> Attempting: {attemptedProblemIds.size}
+                <Target size={11} /> Attempting: {attemptedProblemIds.size}
               </span>
             </div>
 
@@ -213,9 +234,9 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                 { label: 'Hard', val: solvedHard, max: hardCount, color: 'var(--status-hard)' },
               ].map((bar) => (
                 <div key={bar.label}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: '2px' }}>
-                    <span style={{ color: bar.color, fontWeight: 700 }}>{bar.label}</span>
-                    <span style={{ color: 'var(--text-muted)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: '3px' }}>
+                    <span style={{ color: bar.color, fontWeight: 600 }}>{bar.label}</span>
+                    <span className="cr-tabular" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
                       {bar.val}/{bar.max}
                     </span>
                   </div>
@@ -238,38 +259,39 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
 
         {/* Rating & Contest Card */}
         <div
-          className="royale-card cr-card-interactive"
-          style={{ padding: '22px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+          className="cr-surface"
+          style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}
         >
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)' }}>Contest Rating</span>
-              <Award size={16} color="var(--accent-purple)" />
+              <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>Contest Rating</span>
+              <Award size={15} color="var(--accent-amber)" />
             </div>
 
-            <div style={{ fontSize: '28px', fontWeight: 900, color: getRatingTier(currentUser.rating).color, marginBottom: '4px' }}>
-              {currentUser.rating !== null ? `★ ${formatRating(currentUser.rating)}` : 'Unrated'}
+            <div className="cr-tabular" style={{ fontSize: '26px', fontWeight: 700, letterSpacing: '-0.02em', color: getRatingTier(currentUser.rating).color, marginBottom: '3px' }}>
+              {currentUser.rating !== null ? formatRating(currentUser.rating) : 'Unrated'}
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              {getRatingTier(currentUser.rating).name} • <strong>@{currentUser.username}</strong>
+              {getRatingTier(currentUser.rating).name} · <strong style={{ color: 'var(--text-secondary)' }}>@{currentUser.username}</strong>
             </div>
           </div>
 
           <div
             style={{
-              background: 'var(--accent-purple-bg)',
-              border: '1px solid var(--accent-purple-border)',
-              padding: '9px 12px',
+              background: liveContest ? 'var(--accent-amber-bg)' : 'var(--bg-tertiary)',
+              border: `1px solid ${liveContest ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
+              padding: '8px 10px',
               borderRadius: '8px',
               fontSize: '12px',
-              color: 'var(--accent-purple)',
+              color: liveContest ? 'var(--accent-amber)' : 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
-              fontWeight: 600,
+              gap: '7px',
+              fontWeight: 500,
+              minWidth: 0,
             }}
           >
-            <Zap size={14} />
+            <Zap size={13} style={{ flexShrink: 0 }} />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {liveContest ? liveContest.title : 'No live contest right now'}
             </span>
@@ -279,104 +301,104 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
 
       {/* Filter Toolbar */}
       <div
+        className="cr-surface"
         style={{
+          padding: '12px 14px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '16px',
+          marginBottom: '14px',
           flexWrap: 'wrap',
-          gap: '12px',
+          gap: '10px',
         }}
       >
-        <div style={{ position: 'relative', width: '320px' }}>
-          <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '11px' }} />
+        <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: '340px', minWidth: 0 }}>
+          <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
           <input
+            id="problem-search"
+            name="problemSearch"
+            aria-label="Search problems or tags"
             type="text"
             placeholder="Search problems or tags..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ width: '100%', paddingLeft: '36px', height: '38px' }}
+            style={{ width: '100%', paddingLeft: '34px', height: '36px' }}
           />
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value as 'All' | 'Solved' | 'Attempted' | 'Unsolved')} style={{ height: '38px', fontWeight: 600 }}>
+          <select aria-label="Filter by status" value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value as 'All' | 'Solved' | 'Attempted' | 'Unsolved')} style={{ height: '36px', fontWeight: 500 }}>
             <option value="All">All Status</option>
             <option value="Solved">Solved</option>
             <option value="Attempted">Attempted ({attemptedProblemIds.size})</option>
             <option value="Unsolved">Unsolved</option>
           </select>
 
-          <select value={selectedTier} onChange={(e) => setSelectedTier(e.target.value)} style={{ height: '38px', fontWeight: 600 }}>
+          <select aria-label="Filter by battle tier" value={selectedTier} onChange={(e) => setSelectedTier(e.target.value)} style={{ height: '36px', fontWeight: 500 }}>
             <option value="All">All Battle Tiers</option>
             {BATTLE_TIERS.slice().reverse().map((t) => (
               <option key={t.name} value={t.name}>{t.label} ({t.minRating}+)</option>
             ))}
           </select>
 
-          <select value={selectedDifficulty} onChange={(e) => setSelectedDifficulty(e.target.value)} style={{ height: '38px', fontWeight: 600 }}>
+          <select aria-label="Filter by difficulty" value={selectedDifficulty} onChange={(e) => setSelectedDifficulty(e.target.value)} style={{ height: '36px', fontWeight: 500 }}>
             <option value="All">All Levels</option>
             <option value="Easy">Recruit / Easy</option>
             <option value="Medium">Elite / Medium</option>
             <option value="Hard">Apex / Hard</option>
           </select>
 
-          <select value={selectedTag} onChange={(e) => setSelectedTag(e.target.value)} style={{ height: '38px', fontWeight: 600, minWidth: '140px' }}>
+          <select aria-label="Filter by topic tag" value={selectedTag} onChange={(e) => setSelectedTag(e.target.value)} style={{ height: '36px', fontWeight: 500, minWidth: '135px' }}>
             <option value="All">All Topics</option>
             {allTags.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
 
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'default' | 'rating_asc' | 'rating_desc')} style={{ height: '38px', fontWeight: 600 }}>
+          <select aria-label="Sort problems" value={sortBy} onChange={(e) => setSortBy(e.target.value as 'default' | 'rating_asc' | 'rating_desc')} style={{ height: '36px', fontWeight: 500 }}>
             <option value="default">Default Order</option>
             <option value="rating_asc">Rating: Low → High</option>
             <option value="rating_desc">Rating: High → Low</option>
           </select>
+
+          {hasActiveFilters && (
+            <button type="button" onClick={resetFilters} className="btn-ghost" style={{ height: '36px', fontSize: '12px', padding: '0 10px' }}>
+              <RotateCcw size={13} /> Reset
+            </button>
+          )}
         </div>
       </div>
 
       {/* Problems Table */}
-      <div
-        style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '12px',
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-sm)',
-        }}
-      >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-          <thead>
-            <tr
-              style={{
-                borderBottom: '1px solid var(--border-subtle)',
-                background: 'var(--bg-tertiary)',
-                color: 'var(--text-secondary)',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.4px',
-              }}
-            >
-              <th style={{ padding: '12px 16px', width: '64px', textAlign: 'center' }}>Status</th>
-              <th style={{ padding: '12px 16px' }}>Title</th>
-              <th style={{ padding: '12px 16px', width: '130px' }}>Limits</th>
-              <th style={{ padding: '12px 16px', width: '130px' }}>Acceptance</th>
-              <th style={{ padding: '12px 16px', width: '165px' }}>Battle Tier</th>
-              <th style={{ padding: '12px 16px', width: '240px' }}>Tags</th>
-              <th style={{ padding: '12px 16px', width: '76px', textAlign: 'center' }}>Lists</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredProblems.length === 0 ? (
+      {filteredProblems.length === 0 ? (
+        <EmptyState
+          icon={<Search size={20} />}
+          title="No problems match your filters"
+          description="Try broadening your search query or clearing one of the active tier, status, or topic filters."
+          action={
+            hasActiveFilters ? (
+              <button type="button" onClick={resetFilters} className="btn-secondary">
+                <RotateCcw size={14} /> Reset Filters
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="cr-table-wrap">
+          <table className="cr-table">
+            <thead>
               <tr>
-                <td colSpan={7} style={{ padding: '44px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No problems match your current filters.
-                </td>
+                <th style={{ width: '64px', textAlign: 'center' }}>Status</th>
+                <th>Title</th>
+                <th style={{ width: '115px' }}>Limits</th>
+                <th style={{ width: '115px' }}>Acceptance</th>
+                <th style={{ width: '165px' }}>Battle Tier</th>
+                <th style={{ width: '230px' }}>Tags</th>
+                <th style={{ width: '76px', textAlign: 'center' }}>Lists</th>
               </tr>
-            ) : (
-              filteredProblems.map((prob) => {
+            </thead>
+            <tbody>
+              {filteredProblems.map((prob) => {
                 const isSolved = solvedProblemIds.has(prob.id);
                 const isAttempted = attemptedProblemIds.has(prob.id);
                 return (
@@ -384,23 +406,20 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                     key={prob.id}
                     className="cr-row-hover"
                     onClick={() => onSelectProblem(prob)}
-                    style={{
-                      borderBottom: '1px solid var(--border-subtle)',
-                      cursor: 'pointer',
-                    }}
+                    style={{ cursor: 'pointer' }}
                   >
-                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                    <td style={{ textAlign: 'center' }}>
                       {isSolved ? (
-                        <CheckCircle2 size={18} color="var(--verdict-ac)" style={{ margin: '0 auto' }} />
+                        <CheckCircle2 size={17} color="var(--verdict-ac)" style={{ margin: '0 auto' }} />
                       ) : isAttempted ? (
                         <span title="Attempted (not yet accepted)">
-                          <Target size={17} color="var(--accent-amber)" style={{ margin: '0 auto' }} />
+                          <Target size={16} color="var(--accent-amber)" style={{ margin: '0 auto' }} />
                         </span>
                       ) : (
-                        <Circle size={17} color="var(--text-dim)" style={{ margin: '0 auto' }} />
+                        <Circle size={16} color="var(--text-dim)" style={{ margin: '0 auto' }} />
                       )}
                     </td>
-                    <td style={{ padding: '14px 16px', fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+                    <td style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--text-primary)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <span>{prob.title}</span>
                         {prob.problemType === 'linked_list' && (
@@ -415,16 +434,16 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                         )}
                       </div>
                     </td>
-                    <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <td className="cr-tabular" style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
                         <Clock size={12} /> {prob.timeLimitMs}ms
                       </span>
                     </td>
-                    <td style={{ padding: '14px 16px', fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    <td className="cr-tabular" style={{ fontSize: '12.5px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                       {prob.acceptanceRate}%
                     </td>
-                    <td style={{ padding: '14px 16px' }}>{getBattleBadge(prob)}</td>
-                    <td style={{ padding: '14px 16px' }}>
+                    <td>{getBattleBadge(prob)}</td>
+                    <td>
                       <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                         {prob.tags.slice(0, 2).map((tag) => (
                           <span
@@ -433,10 +452,10 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                               fontSize: '11px',
                               background: 'var(--bg-tertiary)',
                               color: 'var(--text-secondary)',
-                              padding: '2px 8px',
-                              borderRadius: '6px',
+                              padding: '2px 7px',
+                              borderRadius: '5px',
                               border: '1px solid var(--border-subtle)',
-                              fontWeight: 600,
+                              fontWeight: 500,
                             }}
                           >
                             {tag}
@@ -448,7 +467,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                       </div>
                     </td>
                     <td
-                      style={{ padding: '14px 16px', textAlign: 'center', position: 'relative' }}
+                      style={{ textAlign: 'center', position: 'relative' }}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {(() => {
@@ -458,15 +477,16 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                           <div style={{ position: 'relative', display: 'inline-block' }}>
                             <button
                               type="button"
+                              aria-label={savedCount > 0 ? `Saved in ${savedCount} list(s)` : 'Save to custom list'}
                               onClick={() => {
                                 setBookmarkProbId(isOpen ? null : prob.id);
                                 setQuickListName('');
                               }}
                               title={savedCount > 0 ? `In ${savedCount} list(s)` : 'Save to custom list'}
                               style={{
-                                background: savedCount > 0 ? 'rgba(245, 158, 11, 0.12)' : 'transparent',
+                                background: savedCount > 0 ? 'var(--accent-amber-bg)' : 'transparent',
                                 border: '1px solid',
-                                borderColor: savedCount > 0 ? 'rgba(245, 158, 11, 0.35)' : 'var(--border-subtle)',
+                                borderColor: savedCount > 0 ? 'var(--accent-amber-border)' : 'var(--border-subtle)',
                                 borderRadius: '7px',
                                 padding: '5px 8px',
                                 cursor: 'pointer',
@@ -479,7 +499,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                               }}
                             >
                               <Bookmark size={13} fill={savedCount > 0 ? 'currentColor' : 'none'} />
-                              {savedCount > 0 && <span>{savedCount}</span>}
+                              {savedCount > 0 && <span className="cr-tabular">{savedCount}</span>}
                             </button>
                             {isOpen && (
                               <div
@@ -494,16 +514,17 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                                   borderRadius: '10px',
                                   padding: '10px',
                                   zIndex: 80,
-                                  boxShadow: '0 12px 28px rgba(0,0,0,0.45)',
+                                  boxShadow: 'var(--shadow-lg)',
                                   textAlign: 'left',
                                 }}
                               >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                  <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                  <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.04em', color: 'var(--text-primary)' }}>
                                     SAVE TO LIST
                                   </span>
                                   <button
                                     type="button"
+                                    aria-label="Close list menu"
                                     onClick={() => setBookmarkProbId(null)}
                                     style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px' }}
                                   >
@@ -530,8 +551,8 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                                             padding: '5px 8px',
                                             borderRadius: '6px',
                                             border: '1px solid',
-                                            borderColor: checked ? 'rgba(245, 158, 11, 0.35)' : 'transparent',
-                                            background: checked ? 'rgba(245, 158, 11, 0.1)' : 'var(--bg-tertiary)',
+                                            borderColor: checked ? 'var(--accent-amber-border)' : 'transparent',
+                                            background: checked ? 'var(--accent-amber-bg)' : 'var(--bg-tertiary)',
                                             color: 'var(--text-primary)',
                                             fontSize: '12px',
                                             cursor: 'pointer',
@@ -559,6 +580,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                                 >
                                   <input
                                     type="text"
+                                    aria-label="New list name"
                                     value={quickListName}
                                     onChange={(e) => setQuickListName(e.target.value)}
                                     placeholder="New list..."
@@ -584,11 +606,11 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                     </td>
                   </tr>
                 );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <AddProblemModal
         isOpen={showAddModal}

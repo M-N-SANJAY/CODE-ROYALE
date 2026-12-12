@@ -60,6 +60,7 @@ import { SubmissionModal } from './SubmissionModal';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { OutputDiff } from './OutputDiff';
 import { VerdictBadge, getVerdictMeta } from './VerdictBadge';
+import { InlineNotice } from './ui/InlineNotice';
 import { requestContestFullscreen } from '../services/antiCheatEngine';
 import { getBattleTier } from '../utils/battleTiers';
 import {
@@ -260,6 +261,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   // Tabs
   const [leftTab, setLeftTab] = useState<'description' | 'submissions' | 'notes'>('description');
   const [consoleTab, setConsoleTab] = useState<'testcase' | 'result'>('testcase');
+  const [mobilePane, setMobilePane] = useState<'description' | 'editor'>('description');
   const [showTags, setShowTags] = useState(false);
   const [campSector, setCampSector] = useState<CampaignSector | null>(null);
   const [showCaseFileModal, setShowCaseFileModal] = useState(false);
@@ -561,6 +563,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     setRunError(null);
     setConsoleTab('result');
     setIsConsoleCollapsed(false);
+    setMobilePane('editor');
     try {
       const cases = customTestCases.length > 0 ? customTestCases : problem.sampleTestCases;
       const res = await runSampleCode(problem, selectedLanguage, currentCode, cases);
@@ -848,23 +851,26 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       : null;
 
   return (
-    <div style={{ height: isContestMode ? '100%' : 'calc(100vh - 58px)', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-app)' }}>
+    <div style={{ height: isContestMode ? '100%' : 'calc(100vh - 56px)', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-app)', minWidth: 0 }}>
       {/* Top Workspace Toolbar */}
       <div
         style={{
-          height: '46px',
+          minHeight: '46px',
           backgroundColor: 'var(--bg-secondary)',
           borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 14px',
+          padding: '6px 12px',
+          gap: '8px',
+          flexWrap: 'wrap',
           flexShrink: 0,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap', flex: '1 1 220px' }}>
           {!isContestMode && (
             <button
+              type="button"
               onClick={onBack}
               className="btn-secondary"
               style={{ padding: '4px 10px', fontSize: '12px', height: '30px', flexShrink: 0 }}
@@ -875,7 +881,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           )}
 
           {campSector && onSelectCampaignProblem && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 disabled={!prevCampMission?.problemId}
@@ -886,25 +892,24 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   padding: '4px 8px',
                   fontSize: '11.5px',
                   height: '30px',
-                  opacity: prevCampMission ? 1 : 0.4,
-                  cursor: prevCampMission ? 'pointer' : 'not-allowed',
                 }}
               >
                 <ChevronLeft size={13} /> Prev
               </button>
 
               <select
+                aria-label="Jump between operations in this division"
                 value={problem.id}
                 onChange={(e) => e.target.value && onSelectCampaignProblem(e.target.value)}
                 title="Jump between operations in this camp"
                 style={{
                   height: '30px',
                   fontSize: '11.5px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   padding: '2px 8px',
-                  maxWidth: '185px',
+                  maxWidth: '170px',
                   background: 'var(--bg-tertiary)',
-                  borderColor: campSector.themeColor,
+                  borderColor: 'var(--border-medium)',
                 }}
               >
                 {campSector.missions.map((m, idx) => {
@@ -943,8 +948,6 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   padding: '4px 8px',
                   fontSize: '11.5px',
                   height: '30px',
-                  opacity: nextCampMission ? 1 : 0.4,
-                  cursor: nextCampMission ? 'pointer' : 'not-allowed',
                 }}
               >
                 Next <ChevronRight size={13} />
@@ -959,16 +962,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   padding: '4px 9px',
                   fontSize: '11.5px',
                   height: '30px',
-                  borderColor: `${campSector.themeColor}66`,
-                  color: campSector.themeColor,
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '4px',
+                  gap: '5px',
                 }}
               >
-                <FolderKanban size={13} />
+                <FolderKanban size={13} color="var(--accent-amber)" />
                 <span>Case File</span>
-                <span className="cr-live-dot" style={{ width: '5px', height: '5px' }} />
+                <span style={{ width: '6px', height: '6px', borderRadius: '999px', background: campSector.themeColor }} />
               </button>
             </div>
           )}
@@ -976,17 +977,20 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           <span
             style={{
               fontWeight: 700,
-              fontSize: '14.5px',
+              fontSize: '14px',
               color: 'var(--text-primary)',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
+              maxWidth: '100%',
             }}
           >
             {displayProblemTitle}
           </span>
-          {getDifficultyBadge(problem.difficulty)}
-          {getStructureBadge()}
+          <span className="cr-kbd-desktop-only" style={{ alignItems: 'center', gap: '6px' }}>
+            {getDifficultyBadge(problem.difficulty)}
+            {getStructureBadge()}
+          </span>
 
           {isContestMode && (
             <span
@@ -1188,9 +1192,63 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         </div>
       )}
 
+      {/* Mobile Pane Switcher (visible <= 900px) */}
+      <div className="cr-workspace-mobile-bar" role="tablist" aria-label="Workspace view switcher">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'description'}
+          onClick={() => {
+            setIsEditorExpanded(false);
+            setMobilePane('description');
+          }}
+          style={{
+            flex: 1,
+            padding: '7px 12px',
+            borderRadius: '7px',
+            border: `1px solid ${mobilePane === 'description' ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
+            background: mobilePane === 'description' ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
+            color: mobilePane === 'description' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+            fontSize: '12.5px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+          }}
+        >
+          <FileText size={13} /> Problem
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'editor'}
+          onClick={() => setMobilePane('editor')}
+          style={{
+            flex: 1,
+            padding: '7px 12px',
+            borderRadius: '7px',
+            border: `1px solid ${mobilePane === 'editor' ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
+            background: mobilePane === 'editor' ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
+            color: mobilePane === 'editor' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+            fontSize: '12.5px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+          }}
+        >
+          <Code2 size={13} /> Editor &amp; Console
+        </button>
+      </div>
+
       {/* Resizable Split-Pane Workspace */}
       <div
         ref={containerRef}
+        className="cr-workspace-split"
         style={{
           flex: 1,
           display: 'flex',
@@ -1204,6 +1262,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         {!isEditorExpanded && (
           <>
             <div
+              className="cr-workspace-pane"
+              data-mobile-hidden={mobilePane !== 'description'}
               style={{
                 width: `${leftWidthPct}%`,
                 minWidth: 0,
@@ -1579,6 +1639,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             </div>
 
                             <button
+                              type="button"
                               onClick={() => {
                                 setSelectedLanguage(sub.language);
                                 try {
@@ -1587,6 +1648,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                   // ignore
                                 }
                                 applyCodeToEditor(sub.code);
+                                setMobilePane('editor');
                               }}
                               className="btn-secondary"
                               style={{ padding: '4px 10px', fontSize: '11.5px' }}
@@ -1719,6 +1781,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         {/* RIGHT PANE: Code Editor + Bottom Testcase/Result Console */}
         <div
           ref={rightPaneRef}
+          className="cr-workspace-pane"
+          data-mobile-hidden={mobilePane !== 'editor'}
           style={{
             flex: 1,
             minWidth: 0,
@@ -1743,22 +1807,24 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
             {/* Editor Toolbar */}
             <div
               style={{
-                height: '40px',
+                minHeight: '40px',
                 backgroundColor: 'var(--bg-tertiary)',
                 borderBottom: '1px solid var(--border-subtle)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0 12px',
+                padding: '6px 10px',
                 flexShrink: 0,
                 gap: '8px',
+                flexWrap: 'wrap',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <select
+                  aria-label="Programming language"
                   value={selectedLanguage}
                   onChange={(e) => setSelectedLanguage(e.target.value as Language)}
-                  style={{ height: '28px', fontSize: '12px', padding: '2px 8px', fontWeight: 700 }}
+                  style={{ height: '28px', fontSize: '12px', padding: '2px 8px', fontWeight: 600 }}
                 >
                   {(
                     [
@@ -1979,10 +2045,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span>Ln {cursorPos.line}, Col {cursorPos.column}</span>
+                <span className="cr-tabular">Ln {cursorPos.line}, Col {cursorPos.column}</span>
                 <span>{lastSavedAt ? `Saved ${lastSavedAt}` : 'Auto-save ready'}</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div className="cr-kbd-desktop-only" style={{ alignItems: 'center', gap: '10px' }}>
                 <span>Ctrl+Enter: Run</span>
                 <span>Ctrl+Shift+Enter: Submit</span>
               </div>
@@ -2211,12 +2277,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                           </div>
                         )}
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                        <div className="cr-grid-2">
                           <div>
-                            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+                            <label htmlFor="workspace-custom-input" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                               INPUT
                             </label>
                             <textarea
+                              id="workspace-custom-input"
+                              name="workspaceCustomInput"
                               rows={4}
                               value={activeCase.input}
                               onChange={(e) => {
@@ -2230,10 +2298,12 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                           </div>
 
                           <div>
-                            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                            <label htmlFor="workspace-custom-expected" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                               <span>{activeCase.matchAnyLine ? 'ACCEPTED ANSWERS (ANY LINE)' : 'EXPECTED OUTPUT (optional)'}</span>
                             </label>
                             <textarea
+                              id="workspace-custom-expected"
+                              name="workspaceCustomExpected"
                               rows={4}
                               value={activeCase.expectedOutput}
                               onChange={(e) => {
@@ -2254,18 +2324,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 ) : (
                   <div>
                     {runError && (
-                      <div
-                        style={{
-                          background: 'var(--verdict-wa-bg)',
-                          border: '1px solid var(--verdict-wa-border)',
-                          color: 'var(--verdict-wa)',
-                          padding: '10px 14px',
-                          borderRadius: '8px',
-                          fontSize: '12.5px',
-                          marginBottom: '12px',
-                        }}
-                      >
-                        {runError}
+                      <div style={{ marginBottom: '12px' }}>
+                        <InlineNotice variant="error" onDismiss={() => setRunError(null)}>
+                          {runError}
+                        </InlineNotice>
                       </div>
                     )}
 

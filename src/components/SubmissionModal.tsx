@@ -56,6 +56,15 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
     }
   }, [isAccepted, result, campaignNav?.isBoss, campaignNav?.sectorJustConquered]);
 
+  useEffect(() => {
+    if (!result) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [result, onClose]);
+
   if (!result) return null;
 
   const meta = getVerdictMeta(result.verdict);
@@ -70,24 +79,28 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
   return (
     <div
       className="cr-modal-backdrop"
+      onClick={onClose}
       style={{
         position: 'fixed',
         inset: 0,
         background: 'rgba(0, 0, 0, 0.72)',
-        backdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 2000,
-        padding: '20px',
+        padding: '16px',
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Submission result for ${problem.title}`}
+        onClick={(e) => e.stopPropagation()}
         className={`cr-modal-panel ${isAccepted ? 'cr-victory-pulse' : 'cr-verdict-shake'}`}
         style={{
           background: 'var(--bg-secondary)',
           border: `1px solid ${meta.border}`,
-          borderRadius: '16px',
+          borderRadius: '12px',
           width: '100%',
           maxWidth: '720px',
           maxHeight: '90vh',
@@ -100,15 +113,16 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
         {/* Header */}
         <div
           style={{
-            padding: '18px 24px',
+            padding: '16px 20px',
             borderBottom: '1px solid var(--border-subtle)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '10px',
             background: meta.bg,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', minWidth: 0 }}>
             <VerdictBadge verdict={result.verdict} size="lg" />
             <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
               {problem.title}
@@ -116,6 +130,8 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
           </div>
 
           <button
+            type="button"
+            aria-label="Close submission result"
             onClick={onClose}
             style={{
               background: 'transparent',
@@ -124,6 +140,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
               cursor: 'pointer',
               padding: '6px',
               borderRadius: '6px',
+              flexShrink: 0,
             }}
           >
             <X size={20} />
@@ -131,7 +148,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
         </div>
 
         {/* Body */}
-        <div style={{ padding: '22px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div style={{ padding: '18px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* Military Radio Transmission Banner */}
           <div
             style={{
@@ -191,7 +208,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
           </div>
 
           {/* Real Runtime & Limits */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="cr-grid-2">
             <div
               style={{
                 background: 'var(--bg-tertiary)',
@@ -204,10 +221,10 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                 <Clock size={14} color="var(--accent-amber)" />
                 <span>Max Case Runtime</span>
               </div>
-              <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)' }}>
+              <div className="cr-tabular" style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                 {result.runtimeMs} <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-muted)' }}>ms</span>
               </div>
-              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
+              <div className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
                 Limit: {problem.timeLimitMs} ms
               </div>
             </div>
@@ -224,13 +241,13 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                 <Cpu size={14} color="var(--accent-purple)" />
                 <span>Memory Limit</span>
               </div>
-              <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)' }}>
+              <div className="cr-tabular" style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                 {result.memoryMb > 0 ? result.memoryMb : problem.memoryLimitMb}{' '}
                 <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-muted)' }}>
                   MB {result.memoryMb > 0 ? 'used' : 'ceiling'}
                 </span>
               </div>
-              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
+              <div className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
                 Configured cap: {problem.memoryLimitMb} MB
               </div>
             </div>
@@ -280,16 +297,16 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                 </div>
               )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="cr-grid-2">
                 <div style={{ background: 'var(--bg-secondary)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>TIME COMPLEXITY</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)', marginTop: '2px' }}>
+                  <div style={{ fontSize: '17px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)', marginTop: '2px' }}>
                     {result.complexityAnalysis.timeComplexity}
                   </div>
                 </div>
                 <div style={{ background: 'var(--bg-secondary)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>SPACE COMPLEXITY</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--accent-purple)', marginTop: '2px' }}>
+                  <div style={{ fontSize: '17px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent-purple)', marginTop: '2px' }}>
                     {result.complexityAnalysis.spaceComplexity}
                   </div>
                 </div>
@@ -392,7 +409,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
 
               {result.failedTestCase.expected !== undefined && result.failedTestCase.actual !== undefined && (
                 result.failedTestCase.matchAnyLine ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className="cr-grid-2">
                     <div>
                       <div style={{ color: 'var(--verdict-wa)', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
                         Your Output
@@ -440,17 +457,17 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
           {campaignNav && isAccepted && (
             <div
               style={{
-                background: 'linear-gradient(120deg, rgba(245, 158, 11, 0.14), rgba(16, 185, 129, 0.12))',
-                border: '1px solid rgba(245, 158, 11, 0.4)',
-                borderRadius: '12px',
-                padding: '15px 18px',
+                background: 'var(--accent-amber-bg)',
+                border: '1px solid var(--accent-amber-border)',
+                borderRadius: '10px',
+                padding: '14px 16px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '10px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <div style={{ fontSize: '12px', fontWeight: 900, color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <ShieldCheck size={15} />
                   {campaignNav.nextMission
                     ? 'OPERATION CLEARED — Move forward to next mission?'
@@ -458,15 +475,15 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                       ? `${campaignNav.sectorCode} (${campaignNav.agentName}) CONQUERED!`
                       : 'OPERATION CLEARED — STANDING BY'}
                 </div>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>
-                  {campaignNav.sectorCode} • {campaignNav.agentName}
+                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  {campaignNav.sectorCode} · {campaignNav.agentName}
                 </span>
               </div>
 
               {campaignNav.nextMission && (
                 <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                   Next Target:{' '}
-                  <strong style={{ color: campaignNav.nextMission.isBoss ? '#f87171' : 'var(--accent-amber)' }}>
+                  <strong style={{ color: campaignNav.nextMission.isBoss ? 'var(--verdict-wa)' : 'var(--accent-amber)' }}>
                     {campaignNav.nextMission.isBoss ? 'BOSS RAID: ' : ''}
                     {campaignNav.nextMission.title}
                   </strong>
