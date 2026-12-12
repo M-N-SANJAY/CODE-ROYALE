@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Crown } from 'lucide-react';
 import { CodeRoyaleProvider, useCodeRoyale } from './context/CodeRoyaleContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
+import { AppShellSkeleton } from './components/ui/Skeleton';
 import { ProblemList } from './components/ProblemList';
 import { ProblemListsPage } from './components/ProblemListsPage';
 import { ProblemWorkspace } from './components/ProblemWorkspace';
@@ -55,50 +55,11 @@ const MainApp: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div
-        className="tactical-grid-bg"
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '18px',
-          backgroundColor: 'var(--bg-app)',
-          color: 'var(--text-secondary)',
-        }}
-      >
-        <div
-          className="animate-pulse-slow"
-          style={{
-            width: '68px',
-            height: '68px',
-            borderRadius: '18px',
-            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(139, 92, 246, 0.2))',
-            border: '1px solid var(--accent-amber-border)',
-            boxShadow: 'var(--glow-amber)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Crown size={30} color="var(--accent-amber)" strokeWidth={2.4} />
-        </div>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontWeight: 900, fontSize: '15px', letterSpacing: '0.16em', color: 'var(--text-primary)' }}>
-            CODE ROYALE COMMAND
-          </div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--accent-amber)', marginTop: '4px' }}>
-            INITIALIZING ARENA TELEMETRY...
-          </div>
-        </div>
-      </div>
-    );
+    return <AppShellSkeleton />;
   }
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)', overflowX: 'clip' }}>
       <Navbar currentTab={currentTab} setCurrentTab={setCurrentTab} />
 
       <main>
