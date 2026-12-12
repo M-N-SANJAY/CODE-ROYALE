@@ -187,7 +187,7 @@ export const FunctionSignatureBuilder: React.FC<{
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+      <div className="cr-grid-2">
         <div>
           <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
             FUNCTION NAME
@@ -509,7 +509,7 @@ const TestCaseCardEditor: React.FC<TestCaseCardEditorProps> = ({
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+      <div className="cr-grid-2">
         <div>
           <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '3px' }}>
             {problemType === 'linked_list'

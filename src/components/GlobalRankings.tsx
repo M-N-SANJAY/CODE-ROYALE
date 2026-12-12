@@ -14,6 +14,8 @@ import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { api } from '../services/api';
 import { RankedUser, RatingHistoryEntry } from '../types';
 import { formatRating, getRatingTier, RATING_TIERS } from '../utils/ratingTiers';
+import { EmptyState } from './ui/EmptyState';
+import { Skeleton, SkeletonTableRows } from './ui/Skeleton';
 
 export const GlobalRankings: React.FC = () => {
   const { currentUser } = useCodeRoyale();
@@ -42,6 +44,15 @@ export const GlobalRankings: React.FC = () => {
   useEffect(() => {
     loadRankings();
   }, []);
+
+  useEffect(() => {
+    if (!selectedUser) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedUser(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedUser]);
 
   const openUserHistory = async (user: RankedUser) => {
     setSelectedUser(user);
@@ -113,25 +124,25 @@ export const GlobalRankings: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '28px 24px' }}>
+    <div className="cr-container">
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '14px' }}>
+      <div className="cr-page-header">
         <div>
-          <h1 style={{ fontSize: '28px', fontWeight: 900, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Award size={28} color="var(--accent-amber)" />
+          <h1 className="cr-page-title" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Award size={22} color="var(--accent-amber)" />
             Global Player Rankings
           </h1>
-          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '3px' }}>
+          <p className="cr-page-subtitle">
             Official CODE ROYALE Elo-MMR ratings across all contestants. Players start as <strong>Unrated</strong> until they compete in a rated contest.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button onClick={() => setShowGuide(!showGuide)} className="btn-secondary">
-            <Info size={14} color="var(--accent-purple)" />
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setShowGuide(!showGuide)} className="btn-secondary">
+            <Info size={14} color="var(--accent-amber)" />
             {showGuide ? 'Hide Rating Guide' : 'Rating System'}
           </button>
-          <button onClick={loadRankings} className="btn-secondary">
+          <button type="button" onClick={loadRankings} className="btn-secondary">
             <RefreshCw size={14} className={loading ? 'animate-pulse-slow' : ''} />
             Refresh
           </button>
@@ -140,20 +151,21 @@ export const GlobalRankings: React.FC = () => {
 
       {/* Collapsible Rating Guide */}
       {showGuide && (
-        <div className="royale-card" style={{ padding: '18px 20px', marginBottom: '22px', borderColor: 'var(--accent-purple-border)' }}>
-          <h3 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
+        <div className="cr-surface cr-panel-fade" style={{ padding: '16px 18px', marginBottom: '18px' }}>
+          <h3 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 8px' }}>
             CODE ROYALE Elo-MMR Rating Engine
           </h3>
-          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '12px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55, margin: '0 0 12px' }}>
             Every player starts <strong>Unrated</strong> with zero prior contest history. When you compete in a rated contest, your expected rank is computed via pairwise logistic win probabilities against the field, blended with your actual placement via geometric mean ranking and normalized for field inflation.
           </p>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
             {RATING_TIERS.map((tier) => (
               <span
                 key={tier.name}
+                className="cr-tabular"
                 style={{
-                  padding: '4px 10px',
-                  borderRadius: '8px',
+                  padding: '3px 9px',
+                  borderRadius: '7px',
                   fontSize: '11.5px',
                   fontWeight: 700,
                   color: tier.color,
@@ -169,19 +181,19 @@ export const GlobalRankings: React.FC = () => {
       )}
 
       {/* Personal Summary + Field Stats */}
-      <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', marginBottom: '24px' }}>
-        <div className="royale-card cr-card-interactive" style={{ padding: '18px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+      <div className="cr-grid-4 cr-stagger" style={{ marginBottom: '20px' }}>
+        <div className="cr-surface" style={{ padding: '16px 18px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Your Current Rating
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
-            <span style={{ fontSize: '26px', fontWeight: 900, color: myTier.color }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
+            <span className="cr-tabular" style={{ fontSize: '24px', fontWeight: 700, letterSpacing: '-0.02em', color: myTier.color }}>
               {formatRating(currentUser.rating)}
             </span>
             <span
               style={{
                 fontSize: '11px',
-                fontWeight: 800,
+                fontWeight: 700,
                 padding: '2px 8px',
                 borderRadius: '999px',
                 color: myTier.color,
@@ -197,37 +209,37 @@ export const GlobalRankings: React.FC = () => {
           </div>
         </div>
 
-        <div className="royale-card cr-card-interactive" style={{ padding: '18px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+        <div className="cr-surface" style={{ padding: '16px 18px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Peak Rating &amp; Contests
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 900, color: 'var(--text-primary)', marginTop: '6px' }}>
+          <div className="cr-tabular" style={{ fontSize: '24px', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)', marginTop: '6px' }}>
             {currentUser.maxRating ?? '—'}
           </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
+          <div className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
             {currentUser.contestsParticipated ?? 0} rated contest(s) played
           </div>
         </div>
 
-        <div className="royale-card cr-card-interactive" style={{ padding: '18px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+        <div className="cr-surface" style={{ padding: '16px 18px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Rated Players
           </div>
-          <div style={{ fontSize: '26px', fontWeight: 900, color: 'var(--accent-amber)', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Trophy size={22} color="var(--accent-amber)" />
+          <div className="cr-tabular" style={{ fontSize: '24px', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--accent-amber)', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Trophy size={20} color="var(--accent-amber)" />
             {ratedUsers.length}
           </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
+          <div className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
             of {rankings.length} total registered players
           </div>
         </div>
 
-        <div className="royale-card cr-card-interactive" style={{ padding: '18px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+        <div className="cr-surface" style={{ padding: '16px 18px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Season Status
           </div>
-          <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Users size={18} color="var(--accent-purple)" />
+          <div style={{ fontSize: '16.5px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Users size={17} color="var(--text-secondary)" />
             {ratedUsers.length === 0 ? 'Fresh Season (0 Rated)' : 'Active Season'}
           </div>
           <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
@@ -237,28 +249,32 @@ export const GlobalRankings: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ position: 'relative', width: '320px' }}>
-          <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '11px' }} />
+      <div className="cr-surface" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
+        <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '340px', minWidth: 0 }}>
+          <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
           <input
+            id="rankings-search"
+            name="rankingsSearch"
+            aria-label="Search username or name"
             type="text"
             placeholder="Search username or name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: '100%', paddingLeft: '36px', height: '38px' }}
+            style={{ width: '100%', paddingLeft: '34px', height: '36px' }}
           />
         </div>
 
-        <div style={{ display: 'flex', gap: '6px' }}>
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
           {(['ALL', 'RATED', 'UNRATED'] as const).map((m) => (
             <button
+              type="button"
               key={m}
               onClick={() => setFilter(m)}
               className="btn-secondary"
               style={{
                 fontSize: '12px',
                 padding: '6px 12px',
-                background: filter === m ? 'var(--accent-amber-bg)' : 'var(--bg-secondary)',
+                background: filter === m ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
                 borderColor: filter === m ? 'var(--accent-amber-border)' : 'var(--border-subtle)',
                 color: filter === m ? 'var(--accent-amber)' : 'var(--text-secondary)',
               }}
@@ -270,46 +286,45 @@ export const GlobalRankings: React.FC = () => {
       </div>
 
       {/* Rankings Table */}
-      <div
-        style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '12px',
-          overflowX: 'auto',
-          boxShadow: 'var(--shadow-sm)',
-        }}
-      >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-          <thead>
-            <tr
-              style={{
-                borderBottom: '1px solid var(--border-subtle)',
-                background: 'var(--bg-tertiary)',
-                color: 'var(--text-secondary)',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-              }}
-            >
-              <th style={{ padding: '12px 16px', width: '75px' }}>Rank</th>
-              <th style={{ padding: '12px 16px' }}>Player</th>
-              <th style={{ padding: '12px 16px', width: '160px' }}>Tier</th>
-              <th style={{ padding: '12px 16px', width: '110px' }}>Rating</th>
-              <th style={{ padding: '12px 16px', width: '110px' }}>Peak</th>
-              <th style={{ padding: '12px 16px', width: '110px' }}>Last Δ</th>
-              <th style={{ padding: '12px 16px', width: '100px' }}>Contests</th>
-              <th style={{ padding: '12px 16px', width: '110px' }}>Solved</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
+      {loading && rankings.length === 0 ? (
+        <SkeletonTableRows rows={6} cols={8} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<Users size={20} />}
+          title="No players match your filter"
+          description="Try clearing your search query or switching between All, Rated, and Unrated players."
+          action={
+            search || filter !== 'ALL' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setFilter('ALL');
+                }}
+                className="btn-secondary"
+              >
+                Show All Players
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="cr-table-wrap">
+          <table className="cr-table">
+            <thead>
               <tr>
-                <td colSpan={8} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No players match your filter.
-                </td>
+                <th style={{ width: '75px' }}>Rank</th>
+                <th>Player</th>
+                <th style={{ width: '155px' }}>Tier</th>
+                <th style={{ width: '105px' }}>Rating</th>
+                <th style={{ width: '100px' }}>Peak</th>
+                <th style={{ width: '105px' }}>Last Δ</th>
+                <th style={{ width: '95px' }}>Contests</th>
+                <th style={{ width: '95px' }}>Solved</th>
               </tr>
-            ) : (
-              filtered.map((u) => {
+            </thead>
+            <tbody>
+              {filtered.map((u) => {
                 const tier = getRatingTier(u.rating);
                 const totalSolved = u.solvedCount.easy + u.solvedCount.medium + u.solvedCount.hard;
                 return (
@@ -318,28 +333,27 @@ export const GlobalRankings: React.FC = () => {
                     className="cr-row-hover"
                     onClick={() => openUserHistory(u)}
                     style={{
-                      borderBottom: '1px solid var(--border-subtle)',
                       cursor: 'pointer',
-                      background: u.id === currentUser.id ? 'var(--accent-amber-bg)' : 'transparent',
+                      background: u.id === currentUser.id ? 'var(--accent-amber-bg)' : undefined,
                     }}
                   >
-                    <td style={{ padding: '12px 16px', fontWeight: 800, color: u.rank ? 'var(--text-primary)' : 'var(--text-dim)' }}>
+                    <td className="cr-tabular" style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: u.rank ? 'var(--text-primary)' : 'var(--text-dim)' }}>
                       {u.rank ? `#${u.rank}` : '—'}
                     </td>
-                    <td style={{ padding: '12px 16px' }}>
+                    <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <img src={u.avatar} alt={u.username} style={{ width: '30px', height: '30px', borderRadius: '50%', objectFit: 'cover' }} />
-                        <div>
+                        <img src={u.avatar} alt={u.username} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                        <div style={{ minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: '13.5px', color: tier.color }}>
                             @{u.username} {u.id === currentUser.id && <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>(You)</span>}
                           </div>
                           <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                            {u.name} • {u.country || 'US'}
+                            {u.name} · {u.country || 'US'}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: '12px 16px' }}>
+                    <td>
                       <span
                         style={{
                           padding: '2px 9px',
@@ -349,18 +363,19 @@ export const GlobalRankings: React.FC = () => {
                           color: tier.color,
                           background: tier.bg,
                           border: `1px solid ${tier.border}`,
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {tier.name}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 800, fontSize: '14px', color: tier.color, fontFamily: 'var(--font-mono)' }}>
+                    <td className="cr-tabular" style={{ fontWeight: 700, fontSize: '13.5px', color: tier.color, fontFamily: 'var(--font-mono)' }}>
                       {formatRating(u.rating)}
                     </td>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
+                    <td className="cr-tabular" style={{ fontSize: '12.5px', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                       {u.maxRating ?? '—'}
                     </td>
-                    <td style={{ padding: '12px 16px', fontSize: '12.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+                    <td className="cr-tabular" style={{ fontSize: '12.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
                       {u.recentDelta === null || u.recentDelta === undefined ? (
                         <span style={{ color: 'var(--text-dim)' }}>—</span>
                       ) : u.recentDelta >= 0 ? (
@@ -373,77 +388,89 @@ export const GlobalRankings: React.FC = () => {
                         </span>
                       )}
                     </td>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+                    <td className="cr-tabular" style={{ fontSize: '12.5px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
                       {u.contestsParticipated ?? 0}
                     </td>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    <td className="cr-tabular" style={{ fontSize: '12.5px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                       {totalSolved}
                     </td>
                   </tr>
                 );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Player Rating History Modal */}
       {selectedUser && (
         <div
           className="cr-modal-backdrop"
+          onClick={() => setSelectedUser(null)}
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.75)',
-            backdropFilter: 'blur(6px)',
+            background: 'rgba(0, 0, 0, 0.72)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 2500,
-            padding: '20px',
+            padding: '16px',
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Rating history for ${selectedUser.username}`}
+            onClick={(e) => e.stopPropagation()}
             className="cr-modal-panel"
             style={{
               background: 'var(--bg-secondary)',
               border: '1px solid var(--border-medium)',
-              borderRadius: '16px',
+              borderRadius: '12px',
               width: '100%',
               maxWidth: '640px',
               maxHeight: '85vh',
               overflowY: 'auto',
-              padding: '24px',
+              padding: '20px',
               boxShadow: 'var(--shadow-lg)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <img src={selectedUser.avatar} alt={selectedUser.username} style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }} />
-                <div>
-                  <h3 style={{ fontSize: '18px', fontWeight: 800, color: getRatingTier(selectedUser.rating).color }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                <img src={selectedUser.avatar} alt={selectedUser.username} style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ fontSize: '17px', fontWeight: 700, color: getRatingTier(selectedUser.rating).color, margin: 0 }}>
                     @{selectedUser.username}
                   </h3>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {selectedUser.name} • Rating: <strong>{formatRating(selectedUser.rating)}</strong> • Peak: <strong>{selectedUser.maxRating ?? '—'}</strong>
+                  <div className="cr-tabular" style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {selectedUser.name} · Rating: <strong>{formatRating(selectedUser.rating)}</strong> · Peak: <strong>{selectedUser.maxRating ?? '—'}</strong>
                   </div>
                 </div>
               </div>
 
               <button
+                type="button"
+                aria-label="Close rating history"
                 onClick={() => setSelectedUser(null)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px', flexShrink: 0 }}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
             {loadingHistory ? (
-              <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading rating history...</div>
-            ) : history.length === 0 ? (
-              <div style={{ padding: '32px', textAlign: 'center', background: 'var(--bg-tertiary)', borderRadius: '10px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                @{selectedUser.username} is currently <strong>Unrated</strong> and has not completed a rated contest yet.
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <Skeleton width="100%" height={140} borderRadius={10} />
+                <Skeleton width="100%" height={48} borderRadius={8} />
+                <Skeleton width="100%" height={48} borderRadius={8} />
               </div>
+            ) : history.length === 0 ? (
+              <EmptyState
+                icon={<Award size={18} />}
+                title={`@${selectedUser.username} is currently Unrated`}
+                description="Rating history and progression charts will appear here after completing a rated contest."
+              />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {renderSvgChart(history)}
@@ -453,7 +480,7 @@ export const GlobalRankings: React.FC = () => {
                     <div
                       key={h.id}
                       style={{
-                        background: 'var(--bg-tertiary)',
+                        background: 'var(--bg-primary)',
                         border: '1px solid var(--border-subtle)',
                         borderRadius: '8px',
                         padding: '10px 14px',
@@ -461,18 +488,19 @@ export const GlobalRankings: React.FC = () => {
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         gap: '10px',
+                        flexWrap: 'wrap',
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
+                        <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
                           {h.contestTitle}
                         </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          Rank #{h.rank} of {h.participantsCount} • Performance: {h.performanceRating} • {new Date(h.createdAt).toLocaleDateString()}
+                        <div className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                          Rank #{h.rank} of {h.participantsCount} · Performance: {h.performanceRating} · {new Date(h.createdAt).toLocaleDateString()}
                         </div>
                       </div>
-                      <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
-                        <div style={{ fontWeight: 800, fontSize: '14px', color: getRatingTier(h.newRating).color }}>
+                      <div className="cr-tabular" style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
+                        <div style={{ fontWeight: 700, fontSize: '13.5px', color: getRatingTier(h.newRating).color }}>
                           {h.oldRating ?? 'Unrated'} → {h.newRating}
                         </div>
                         <div style={{ fontSize: '11.5px', fontWeight: 700, color: h.delta >= 0 ? 'var(--verdict-ac)' : 'var(--verdict-wa)' }}>

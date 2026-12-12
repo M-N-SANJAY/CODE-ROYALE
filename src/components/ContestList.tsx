@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Trophy,
   Clock,
@@ -9,10 +9,11 @@ import {
   ArrowRight,
   Plus,
   KeyRound,
-  AlertCircle,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { Contest } from '../types';
+import { EmptyState } from './ui/EmptyState';
+import { InlineNotice } from './ui/InlineNotice';
 
 interface ContestListProps {
   onSelectContest: (contest: Contest) => void;
@@ -36,6 +37,15 @@ export const ContestList: React.FC<ContestListProps> = ({
   const upcomingContests = contests.filter((c) => c.status === 'UPCOMING');
   const endedContests = contests.filter((c) => c.status === 'ENDED');
   const canManage = currentUser.role === 'admin' || currentUser.role === 'owner';
+
+  useEffect(() => {
+    if (!selectedContestForJoin) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedContestForJoin(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedContestForJoin]);
 
   const handleJoinClick = async (contest: Contest) => {
     const isAdmin = currentUser.role === 'owner' || currentUser.role === 'admin';
@@ -137,69 +147,53 @@ export const ContestList: React.FC<ContestListProps> = ({
   );
 
   return (
-    <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '30px 24px' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '28px',
-          flexWrap: 'wrap',
-          gap: '16px',
-        }}
-      >
+    <div className="cr-container">
+      <div className="cr-page-header">
         <div>
-          <h1 style={{ fontSize: '30px', fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
-            Contests
-          </h1>
+          <h1 className="cr-page-title">Contests</h1>
+          <p className="cr-page-subtitle">
+            Compete in timed algorithmic rounds with Elo-MMR ratings, custom penalties, and Sentinel proctoring.
+          </p>
         </div>
 
         {canManage && (
-          <button onClick={onOpenCreateContest} className="btn-primary" style={{ padding: '10px 20px' }}>
-            <Plus size={16} /> Create Contest
+          <button type="button" onClick={onOpenCreateContest} className="btn-primary">
+            <Plus size={15} /> Create Contest
           </button>
         )}
       </div>
 
       {contests.length === 0 ? (
-        <div
-          className="royale-card"
-          style={{
-            padding: '56px 24px',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          <Trophy size={44} color="var(--accent-amber)" />
-          <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
-            No Contests Scheduled Yet
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', maxWidth: '480px' }}>
-            {canManage
+        <EmptyState
+          icon={<Trophy size={22} />}
+          title="No Contests Scheduled Yet"
+          description={
+            canManage
               ? 'Create your first contest using problems from the platform bank or build custom problems inline with penalty & partial scoring controls.'
-              : 'New rated and practice contests will appear here as soon as your contest directors publish them.'}
-          </p>
-          {canManage && (
-            <button onClick={onOpenCreateContest} className="btn-primary" style={{ marginTop: '6px' }}>
-              <Plus size={16} /> Create First Contest
-            </button>
-          )}
-        </div>
+              : 'New rated and practice contests will appear here as soon as your contest directors publish them.'
+          }
+          action={
+            canManage ? (
+              <button type="button" onClick={onOpenCreateContest} className="btn-primary">
+                <Plus size={15} /> Create First Contest
+              </button>
+            ) : undefined
+          }
+        />
       ) : (
         <>
           {/* LIVE CONTESTS */}
-          <div style={{ marginBottom: '36px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-              <span className="cr-live-dot" style={{ color: 'var(--verdict-ac)', width: '9px', height: '9px' }} />
-              <h2 style={{ fontSize: '19px', fontWeight: 800, color: 'var(--text-primary)' }}>Live Contests</h2>
+          <div style={{ marginBottom: '28px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+              <span className="cr-live-dot" style={{ color: 'var(--verdict-ac)', width: '8px', height: '8px' }} />
+              <h2 style={{ fontSize: '16px', fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--text-primary)', margin: 0 }}>Live Contests</h2>
               <span
+                className="cr-tabular"
                 style={{
-                  fontSize: '11.5px',
+                  fontSize: '11px',
                   background: 'var(--verdict-ac-bg)',
                   color: 'var(--verdict-ac)',
+                  border: '1px solid var(--verdict-ac-border)',
                   padding: '2px 8px',
                   borderRadius: '999px',
                   fontWeight: 700,
@@ -210,17 +204,17 @@ export const ContestList: React.FC<ContestListProps> = ({
             </div>
 
             {liveContests.length === 0 ? (
-              <div className="royale-card" style={{ padding: '24px', color: 'var(--text-muted)', fontSize: '13.5px' }}>
+              <div className="cr-surface" style={{ padding: '18px 20px', color: 'var(--text-muted)', fontSize: '13px' }}>
                 No live contests right now. Check upcoming or ended contests below.
               </div>
             ) : (
-              <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '18px' }}>
+              <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '16px' }}>
                 {liveContests.map((contest) => (
                   <div
                     key={contest.id}
-                    className="royale-card cr-card-interactive"
+                    className="cr-surface cr-card-interactive"
                     style={{
-                      padding: '22px',
+                      padding: '18px 20px',
                       borderColor: 'var(--verdict-ac-border)',
                       display: 'flex',
                       flexDirection: 'column',
@@ -228,27 +222,30 @@ export const ContestList: React.FC<ContestListProps> = ({
                     }}
                   >
                     <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                         <span
+                          className="cr-tabular"
                           style={{
                             background: 'var(--verdict-ac-bg)',
                             color: 'var(--verdict-ac)',
-                            padding: '3px 9px',
+                            padding: '3px 8px',
                             borderRadius: '6px',
                             fontSize: '11px',
-                            fontWeight: 800,
+                            fontWeight: 700,
+                            fontFamily: 'var(--font-mono)',
                             border: '1px solid var(--verdict-ac-border)',
                           }}
                         >
-                          LIVE • Ends in {formatCountdown(contest.endTime)}
+                          LIVE · Ends in {formatCountdown(contest.endTime)}
                         </span>
 
                         {contest.isPrivate && (
                           <span
                             style={{
-                              background: 'var(--accent-purple-bg)',
-                              color: 'var(--accent-purple)',
-                              padding: '3px 9px',
+                              background: 'var(--accent-amber-bg)',
+                              color: 'var(--accent-amber)',
+                              border: '1px solid var(--accent-amber-border)',
+                              padding: '3px 8px',
                               borderRadius: '6px',
                               fontSize: '11px',
                               fontWeight: 700,
@@ -262,28 +259,28 @@ export const ContestList: React.FC<ContestListProps> = ({
                         )}
                       </div>
 
-                      <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '6px' }}>
+                      <h3 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text-primary)', margin: '0 0 6px' }}>
                         {contest.title}
                       </h3>
-                      <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: 1.5 }}>
+                      <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 12px', lineHeight: 1.5 }}>
                         {contest.description}
                       </p>
 
                       {renderRuleChips(contest)}
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
-                        <div style={{ background: 'var(--bg-tertiary)', padding: '9px 12px', borderRadius: '8px' }}>
+                      <div className="cr-grid-2" style={{ gap: '10px', marginBottom: '16px' }}>
+                        <div style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-subtle)', padding: '9px 12px', borderRadius: '8px' }}>
                           <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>DURATION</div>
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <div className="cr-tabular" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
                             <Clock size={13} color="var(--accent-amber)" />
                             {contest.durationMinutes} mins
                           </div>
                         </div>
 
-                        <div style={{ background: 'var(--bg-tertiary)', padding: '9px 12px', borderRadius: '8px' }}>
+                        <div style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-subtle)', padding: '9px 12px', borderRadius: '8px' }}>
                           <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>PARTICIPANTS</div>
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                            <Users size={13} color="var(--accent-purple)" />
+                          <div className="cr-tabular" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            <Users size={13} color="var(--text-secondary)" />
                             {contest.participantCount ?? contest.registeredUserIds.length} joined
                           </div>
                         </div>
@@ -292,19 +289,22 @@ export const ContestList: React.FC<ContestListProps> = ({
 
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <button
+                        type="button"
                         onClick={() => handleJoinClick(contest)}
                         className="btn-success"
-                        style={{ flex: 1, justifyContent: 'center', padding: '10px' }}
+                        style={{ flex: 1, justifyContent: 'center', padding: '9px 12px' }}
                       >
                         Enter Arena <ArrowRight size={15} />
                       </button>
 
                       <button
+                        type="button"
+                        aria-label={`View standings for ${contest.title}`}
                         onClick={() => onOpenLeaderboard(contest.id)}
                         className="btn-secondary"
                         title="View Standings & Tracker"
                       >
-                        <Trophy size={16} color="var(--accent-amber)" />
+                        <Trophy size={15} color="var(--accent-amber)" />
                       </button>
                     </div>
                   </div>
@@ -314,30 +314,30 @@ export const ContestList: React.FC<ContestListProps> = ({
           </div>
 
           {/* UPCOMING & ENDED CONTESTS */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+          <div className="cr-grid-2" style={{ gap: '20px', alignItems: 'start' }}>
             <div>
-              <h2 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Calendar size={17} color="var(--accent-purple)" /> Upcoming Contests ({upcomingContests.length})
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Calendar size={16} color="var(--accent-amber)" /> Upcoming Contests ({upcomingContests.length})
               </h2>
 
               {upcomingContests.length === 0 ? (
-                <div className="royale-card" style={{ padding: '20px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                <div className="cr-surface" style={{ padding: '18px 20px', color: 'var(--text-muted)', fontSize: '13px' }}>
                   No upcoming contests scheduled.
                 </div>
               ) : (
                 upcomingContests.map((contest) => (
-                  <div key={contest.id} className="royale-card cr-card-interactive" style={{ padding: '18px', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{contest.title}</h3>
-                      <span style={{ fontSize: '11px', color: 'var(--accent-purple)', background: 'var(--accent-purple-bg)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
+                  <div key={contest.id} className="cr-surface cr-card-interactive" style={{ padding: '16px 18px', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                      <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>{contest.title}</h3>
+                      <span style={{ fontSize: '10.5px', color: 'var(--accent-amber)', background: 'var(--accent-amber-bg)', border: '1px solid var(--accent-amber-border)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
                         UPCOMING
                       </span>
                     </div>
-                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '10px' }}>{contest.description}</p>
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '0 0 10px' }}>{contest.description}</p>
                     {renderRuleChips(contest)}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
-                      <span>Starts in {formatCountdown(contest.startTime)} • {contest.durationMinutes}m</span>
-                      <button onClick={() => handleJoinClick(contest)} className="btn-secondary" style={{ padding: '4px 12px', fontSize: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-muted)' }}>
+                      <span className="cr-tabular">Starts in {formatCountdown(contest.startTime)} · {contest.durationMinutes}m</span>
+                      <button type="button" onClick={() => handleJoinClick(contest)} className="btn-secondary" style={{ padding: '5px 12px', fontSize: '12px' }}>
                         Register / Open
                       </button>
                     </div>
@@ -347,34 +347,34 @@ export const ContestList: React.FC<ContestListProps> = ({
             </div>
 
             <div>
-              <h2 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CheckCircle size={17} color="var(--text-muted)" /> Ended &amp; Archived Contests ({endedContests.length})
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <CheckCircle size={16} color="var(--text-muted)" /> Ended &amp; Archived Contests ({endedContests.length})
               </h2>
 
               {endedContests.length === 0 ? (
-                <div className="royale-card" style={{ padding: '20px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                <div className="cr-surface" style={{ padding: '18px 20px', color: 'var(--text-muted)', fontSize: '13px' }}>
                   No ended contests yet.
                 </div>
               ) : (
                 endedContests.map((contest) => (
-                  <div key={contest.id} className="royale-card cr-card-interactive" style={{ padding: '18px', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{contest.title}</h3>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--bg-tertiary)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
+                  <div key={contest.id} className="cr-surface cr-card-interactive" style={{ padding: '16px 18px', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                      <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>{contest.title}</h3>
+                      <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', background: 'var(--bg-tertiary)', border: '1px solid var(--border-subtle)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
                         ENDED
                       </span>
                     </div>
-                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '10px' }}>{contest.description}</p>
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '0 0 10px' }}>{contest.description}</p>
                     {renderRuleChips(contest)}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <span className="cr-tabular" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                         {contest.participantCount ?? contest.registeredUserIds.length} Participants
                       </span>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button onClick={() => onSelectContest(contest)} className="btn-secondary" style={{ padding: '4px 12px', fontSize: '12px' }}>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button type="button" onClick={() => onSelectContest(contest)} className="btn-secondary" style={{ padding: '5px 12px', fontSize: '12px' }}>
                           Arena Tracker
                         </button>
-                        <button onClick={() => onOpenLeaderboard(contest.id)} className="btn-secondary" style={{ padding: '4px 12px', fontSize: '12px' }}>
+                        <button type="button" onClick={() => onOpenLeaderboard(contest.id)} className="btn-secondary" style={{ padding: '5px 12px', fontSize: '12px' }}>
                           Final Standings
                         </button>
                       </div>
@@ -391,24 +391,29 @@ export const ContestList: React.FC<ContestListProps> = ({
       {selectedContestForJoin && (
         <div
           className="cr-modal-backdrop"
+          onClick={() => setSelectedContestForJoin(null)}
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.75)',
-            backdropFilter: 'blur(6px)',
+            background: 'rgba(0, 0, 0, 0.72)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 2500,
+            padding: '16px',
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Private Arena PIN Required"
+            onClick={(e) => e.stopPropagation()}
             className="cr-modal-panel"
             style={{
               background: 'var(--bg-secondary)',
               border: '1px solid var(--border-medium)',
-              borderRadius: '16px',
-              padding: '26px',
+              borderRadius: '12px',
+              padding: '22px',
               width: '100%',
               maxWidth: '420px',
               boxShadow: 'var(--shadow-lg)',
@@ -417,44 +422,50 @@ export const ContestList: React.FC<ContestListProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
               <div
                 style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '10px',
-                  background: 'var(--accent-purple-bg)',
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '9px',
+                  background: 'var(--accent-amber-bg)',
+                  border: '1px solid var(--accent-amber-border)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  flexShrink: 0,
                 }}
               >
-                <KeyRound size={20} color="var(--accent-purple)" />
+                <KeyRound size={18} color="var(--accent-amber)" />
               </div>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)' }}>
+              <div style={{ minWidth: 0 }}>
+                <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                   Private Arena PIN Required
                 </h3>
-                <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{selectedContestForJoin.title}</p>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0' }}>{selectedContestForJoin.title}</p>
               </div>
             </div>
 
             <form onSubmit={handleValidateCode}>
               <div style={{ marginBottom: '14px' }}>
-                <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                <label htmlFor="contest-pin-input" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
                   CONTEST ACCESS CODE
                 </label>
                 <input
+                  id="contest-pin-input"
+                  name="contestAccessCode"
                   type="text"
                   placeholder="e.g. ROYALE-2026"
                   value={accessCodeInput}
                   onChange={(e) => setAccessCodeInput(e.target.value)}
-                  style={{ width: '100%', fontSize: '15px', fontWeight: 800, letterSpacing: '2px', textAlign: 'center', height: '42px' }}
+                  style={{ width: '100%', fontSize: '15px', fontWeight: 700, fontFamily: 'var(--font-mono)', letterSpacing: '2px', textAlign: 'center', height: '42px' }}
                   autoFocus
                   required
                 />
               </div>
 
               {accessError && (
-                <div style={{ color: 'var(--verdict-wa)', fontSize: '12.5px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <AlertCircle size={14} /> {accessError}
+                <div style={{ marginBottom: '12px' }}>
+                  <InlineNotice variant="error" onDismiss={() => setAccessError('')}>
+                    {accessError}
+                  </InlineNotice>
                 </div>
               )}
 

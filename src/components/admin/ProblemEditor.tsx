@@ -6,7 +6,6 @@ import {
   Edit3,
   Play,
   ArrowLeft,
-  AlertCircle,
   Sparkles,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -24,6 +23,8 @@ import {
 import { getBattleTier } from '../../utils/battleTiers';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { VerdictBadge } from '../VerdictBadge';
+import { InlineNotice } from '../ui/InlineNotice';
+import { Skeleton } from '../ui/Skeleton';
 import {
   FunctionSignatureBuilder,
   getDefaultSignatureForType,
@@ -270,63 +271,54 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
 
   if (loading) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-        Loading problem details &amp; hidden test suite...
+      <div className="cr-surface" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <Skeleton width={220} height={20} />
+        <div className="cr-grid-3">
+          <Skeleton width="100%" height={40} borderRadius={8} />
+          <Skeleton width="100%" height={40} borderRadius={8} />
+          <Skeleton width="100%" height={40} borderRadius={8} />
+        </div>
+        <Skeleton width="100%" height={140} borderRadius={8} />
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
         <button type="button" onClick={onCancel} className="btn-secondary">
           <ArrowLeft size={15} /> Back to Problems
         </button>
 
-        <button type="submit" disabled={saving} className="btn-primary" style={{ padding: '10px 22px' }}>
+        <button type="submit" disabled={saving} className="btn-primary">
           <Save size={15} />
           {saving ? 'Saving...' : isEditMode ? 'Save Problem Changes' : 'Publish Problem'}
         </button>
       </div>
 
       {error && (
-        <div
-          style={{
-            background: 'var(--verdict-wa-bg)',
-            border: '1px solid var(--verdict-wa-border)',
-            color: 'var(--verdict-wa)',
-            padding: '10px 14px',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '13px',
-          }}
-        >
-          <AlertCircle size={16} />
+        <InlineNotice variant="error" onDismiss={() => setError('')}>
           {error}
-        </div>
+        </InlineNotice>
       )}
 
       {/* 1. Metadata & Limits */}
       <div
+        className="cr-surface"
         style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '12px',
-          padding: '20px',
+          padding: '18px 20px',
           display: 'flex',
           flexDirection: 'column',
           gap: '14px',
         }}
       >
-        <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+        <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
           1. Problem Metadata, Structure &amp; Execution Limits
         </h3>
 
         <ProblemStructureSelector value={problemType} onChange={handleProblemTypeChange} />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '14px' }}>
+        <div className="cr-grid-bento">
           <div>
             <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
               PROBLEM TITLE *
@@ -370,7 +362,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '14px' }}>
+        <div className="cr-grid-bento">
           <div>
             <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
               TAGS (comma-separated)
@@ -415,7 +407,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         </div>
 
         {/* Hybrid Complexity Constraint & Intelligent Battle Rating */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '14px', background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+        <div className="cr-grid-2" style={{ background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
           <div>
             <label style={{ fontSize: '11px', color: 'var(--accent-purple)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
               COMPLEXITY THRESHOLD (OPTIONAL HYBRID JUDGE RULE)
@@ -540,7 +532,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
           />
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+        <div className="cr-grid-2">
           <div>
             <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
               INPUT FORMAT
@@ -568,7 +560,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+        <div className="cr-grid-2">
           <div>
             <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
               CONSTRAINTS (one per line)
@@ -662,7 +654,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
       </div>
 
       {/* 4. Test Cases: Sample & Hidden */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+      <div className="cr-grid-2">
         <TestCaseSection
           title="4A. Sample Test Cases"
           subtitle="Visible to users in the problem workspace & Run Code."

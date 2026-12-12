@@ -15,6 +15,8 @@ import { useCodeRoyale } from '../context/CodeRoyaleContext';
 import { api } from '../services/api';
 import { ContestSubmissionItem, RatingChangeItem } from '../types';
 import { VerdictBadge } from './VerdictBadge';
+import { EmptyState } from './ui/EmptyState';
+import { InlineNotice } from './ui/InlineNotice';
 import { formatRating, getRatingTier } from '../utils/ratingTiers';
 
 interface ContestLeaderboardProps {
@@ -44,9 +46,19 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [finalizing, setFinalizing] = useState<boolean>(false);
   const [ratingResultBanner, setRatingResultBanner] = useState<RatingChangeItem[] | null>(null);
+  const [finalizeError, setFinalizeError] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<ContestSubmissionItem[]>([]);
   const [inspectedSub, setInspectedSub] = useState<ContestSubmissionItem | null>(null);
   const pageSize = 25;
+
+  useEffect(() => {
+    if (!inspectedSub) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setInspectedSub(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inspectedSub]);
 
   useEffect(() => {
     if (contestId) {
@@ -85,11 +97,12 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
   const handleFinalizeRatings = async () => {
     if (!currentContest) return;
     setFinalizing(true);
+    setFinalizeError(null);
     try {
       const res = await finalizeContestRatings(currentContest.id);
       setRatingResultBanner(res.changes);
     } catch (err) {
-      alert((err as Error).message);
+      setFinalizeError((err as Error).message);
     } finally {
       setFinalizing(false);
     }
@@ -124,55 +137,42 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
 
   if (contests.length === 0) {
     return (
-      <div style={{ maxWidth: '720px', margin: '60px auto', padding: '44px 24px', textAlign: 'center' }}>
-        <div className="royale-card" style={{ padding: '44px 24px' }}>
-          <Trophy size={42} color="var(--accent-amber)" style={{ margin: '0 auto 12px' }} />
-          <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
-            No Contests Available Yet
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '6px' }}>
-            Standings and per-contest submission trackers appear here once a contest is created. Check <strong>Rankings</strong> in the top bar for the global player leaderboard.
-          </p>
-        </div>
+      <div className="cr-container">
+        <EmptyState
+          icon={<Trophy size={22} />}
+          title="No Contests Available Yet"
+          description="Standings and per-contest submission trackers appear here once a contest is created. Check Rankings in the top bar for the global player leaderboard."
+        />
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '28px 24px' }}>
+    <div className="cr-container">
       {/* Header Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '20px',
-          flexWrap: 'wrap',
-          gap: '14px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+      <div className="cr-page-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           {onBack && (
-            <button onClick={onBack} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '13px' }}>
+            <button type="button" onClick={onBack} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '13px' }}>
               <ChevronLeft size={15} /> Back
             </button>
           )}
 
           <div>
-            <h1 style={{ fontSize: '26px', fontWeight: 900, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Trophy size={26} color="var(--accent-amber)" />
+            <h1 className="cr-page-title" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Trophy size={22} color="var(--accent-amber)" />
               Contest Standings &amp; Tracker
             </h1>
             {currentContest && (
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px', fontSize: '12px', color: 'var(--text-secondary)' }}>
                 <span>{currentContest.isRated ? 'Rated (Elo-MMR)' : 'Unrated'}</span>
-                <span>•</span>
+                <span>·</span>
                 <span>{currentContest.allowPartialScoring ? 'Partial Marking Enabled' : 'All-or-Nothing Scoring'}</span>
-                <span>•</span>
+                <span>·</span>
                 <span>{currentContest.penaltyMinutes === 0 ? 'No Wrong-Submission Penalty' : `Penalty: ${currentContest.penaltyMinutes}m`}</span>
                 {currentContest.ratingsFinalized && (
                   <>
-                    <span>•</span>
+                    <span>·</span>
                     <span style={{ color: 'var(--verdict-ac)', fontWeight: 700 }}>Ratings Finalized</span>
                   </>
                 )}
@@ -183,13 +183,14 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <select
+            aria-label="Select contest"
             value={selectedContestId}
             onChange={(e) => {
               setSelectedContestId(e.target.value);
               setPage(1);
               setRatingResultBanner(null);
             }}
-            style={{ height: '38px', fontWeight: 700, minWidth: '250px' }}
+            style={{ height: '36px', fontWeight: 600, maxWidth: '100%', minWidth: '200px' }}
           >
             {contests.map((c) => (
               <option key={c.id} value={c.id}>
@@ -200,6 +201,7 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
 
           {isAdmin && currentContest && currentContest.isRated && !currentContest.ratingsFinalized && (
             <button
+              type="button"
               onClick={handleFinalizeRatings}
               disabled={finalizing}
               className="btn-primary"
@@ -210,12 +212,20 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
             </button>
           )}
 
-          <button onClick={handleManualRefresh} className="btn-secondary" title="Refresh standings">
+          <button type="button" onClick={handleManualRefresh} className="btn-secondary" title="Refresh standings">
             <RefreshCw size={14} className={refreshing ? 'animate-pulse-slow' : ''} />
             Refresh
           </button>
         </div>
       </div>
+
+      {finalizeError && (
+        <div style={{ marginBottom: '16px' }}>
+          <InlineNotice variant="error" onDismiss={() => setFinalizeError(null)}>
+            {finalizeError}
+          </InlineNotice>
+        </div>
+      )}
 
       {ratingResultBanner && (
         <div
@@ -295,44 +305,47 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
         <>
           {/* Top 3 Podium */}
           {top1 && top2 && top3 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.1fr 1fr', gap: '18px', marginBottom: '28px', alignItems: 'end', paddingTop: '24px' }}>
-              <div className="royale-card" style={{ padding: '22px', textAlign: 'center' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, #e2e8f0, #94a3b8)', color: '#0f172a', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '-40px auto 10px' }}>
-                  2
+            <div className="cr-grid-3" style={{ gap: '16px', marginBottom: '22px', alignItems: 'end', paddingTop: '18px' }}>
+              <div className="cr-surface" style={{ padding: '20px', textAlign: 'center' }}>
+                <div className="cr-tabular" style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'var(--bg-tertiary)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)', fontWeight: 700, fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '-36px auto 10px' }}>
+                  #2
                 </div>
-                <img src={top2.avatar} alt={top2.username} style={{ width: '44px', height: '44px', borderRadius: '50%', margin: '0 auto 8px', objectFit: 'cover' }} />
-                <div style={{ fontWeight: 800, fontSize: '15px', color: 'var(--text-primary)' }}>{top2.username}</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{top2.country} • <strong>{top2.totalScore} pts</strong></div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '4px' }}>Penalty: {formatPenalty(top2.totalPenaltyTime)}</div>
+                <img src={top2.avatar} alt={top2.username} style={{ width: '42px', height: '42px', borderRadius: '50%', margin: '0 auto 8px', objectFit: 'cover' }} />
+                <div style={{ fontWeight: 700, fontSize: '14.5px', color: 'var(--text-primary)' }}>{top2.username}</div>
+                <div className="cr-tabular" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{top2.country} · <strong>{top2.totalScore} pts</strong></div>
+                <div className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>Penalty: {formatPenalty(top2.totalPenaltyTime)}</div>
               </div>
 
-              <div className="royale-card" style={{ padding: '24px', textAlign: 'center', borderColor: 'var(--accent-amber-border)' }}>
-                <div style={{ width: '46px', height: '46px', borderRadius: '50%', background: 'linear-gradient(135deg, #fbbf24, #d97706)', color: '#0f172a', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '-44px auto 10px', fontSize: '18px' }}>
-                  1
+              <div className="cr-surface" style={{ padding: '22px', textAlign: 'center', borderColor: 'var(--accent-amber-border)' }}>
+                <div className="cr-tabular" style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--accent-amber)', color: '#09090b', fontWeight: 800, fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '-40px auto 10px', fontSize: '15px' }}>
+                  #1
                 </div>
-                <img src={top1.avatar} alt={top1.username} style={{ width: '52px', height: '52px', borderRadius: '50%', margin: '0 auto 8px', objectFit: 'cover', border: '2px solid var(--accent-amber)' }} />
-                <div style={{ fontWeight: 900, fontSize: '17px', color: 'var(--text-primary)' }}>{top1.username}</div>
-                <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{top1.country} • <strong style={{ color: 'var(--accent-amber)' }}>{top1.totalScore} pts</strong></div>
-                <div style={{ fontSize: '12px', color: 'var(--accent-amber)', marginTop: '4px', fontWeight: 700 }}>Penalty: {formatPenalty(top1.totalPenaltyTime)}</div>
+                <img src={top1.avatar} alt={top1.username} style={{ width: '48px', height: '48px', borderRadius: '50%', margin: '0 auto 8px', objectFit: 'cover', border: '2px solid var(--accent-amber)' }} />
+                <div style={{ fontWeight: 700, fontSize: '16px', color: 'var(--text-primary)' }}>{top1.username}</div>
+                <div className="cr-tabular" style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{top1.country} · <strong style={{ color: 'var(--accent-amber)' }}>{top1.totalScore} pts</strong></div>
+                <div className="cr-tabular" style={{ fontSize: '12px', color: 'var(--accent-amber)', marginTop: '4px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>Penalty: {formatPenalty(top1.totalPenaltyTime)}</div>
               </div>
 
-              <div className="royale-card" style={{ padding: '22px', textAlign: 'center' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, #d97706, #92400e)', color: '#fff', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '-40px auto 10px' }}>
-                  3
+              <div className="cr-surface" style={{ padding: '20px', textAlign: 'center' }}>
+                <div className="cr-tabular" style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'var(--bg-tertiary)', border: '1px solid var(--border-medium)', color: 'var(--text-secondary)', fontWeight: 700, fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '-36px auto 10px' }}>
+                  #3
                 </div>
-                <img src={top3.avatar} alt={top3.username} style={{ width: '44px', height: '44px', borderRadius: '50%', margin: '0 auto 8px', objectFit: 'cover' }} />
-                <div style={{ fontWeight: 800, fontSize: '15px', color: 'var(--text-primary)' }}>{top3.username}</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{top3.country} • <strong>{top3.totalScore} pts</strong></div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '4px' }}>Penalty: {formatPenalty(top3.totalPenaltyTime)}</div>
+                <img src={top3.avatar} alt={top3.username} style={{ width: '42px', height: '42px', borderRadius: '50%', margin: '0 auto 8px', objectFit: 'cover' }} />
+                <div style={{ fontWeight: 700, fontSize: '14.5px', color: 'var(--text-primary)' }}>{top3.username}</div>
+                <div className="cr-tabular" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{top3.country} · <strong>{top3.totalScore} pts</strong></div>
+                <div className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>Penalty: {formatPenalty(top3.totalPenaltyTime)}</div>
               </div>
             </div>
           )}
 
           {/* Search & Filters */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
-            <div style={{ position: 'relative', width: '300px' }}>
-              <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '11px' }} />
+          <div className="cr-surface" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '320px', minWidth: 0 }}>
+              <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
               <input
+                id="standings-search"
+                name="standingsSearch"
+                aria-label="Search contestant"
                 type="text"
                 placeholder="Search contestant..."
                 value={searchTerm}
@@ -340,13 +353,14 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                   setSearchTerm(e.target.value);
                   setPage(1);
                 }}
-                style={{ width: '100%', paddingLeft: '36px', height: '38px' }}
+                style={{ width: '100%', paddingLeft: '34px', height: '36px' }}
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {(['ALL', 'TOP_100', 'SUSPICIOUS', 'DISQUALIFIED'] as const).map((mode) => (
                 <button
+                  type="button"
                   key={mode}
                   onClick={() => {
                     setFilterMode(mode);
@@ -356,7 +370,7 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                   style={{
                     fontSize: '12px',
                     padding: '6px 12px',
-                    background: filterMode === mode ? 'var(--accent-amber-bg)' : 'var(--bg-secondary)',
+                    background: filterMode === mode ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
                     borderColor: filterMode === mode ? 'var(--accent-amber-border)' : 'var(--border-subtle)',
                     color: filterMode === mode ? 'var(--accent-amber)' : 'var(--text-secondary)',
                   }}
@@ -368,39 +382,22 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
           </div>
 
           {/* Standings Table */}
-          <div
-            style={{
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '12px',
-              overflowX: 'auto',
-              boxShadow: 'var(--shadow-sm)',
-            }}
-          >
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <div className="cr-table-wrap">
+            <table className="cr-table">
               <thead>
-                <tr
-                  style={{
-                    borderBottom: '1px solid var(--border-subtle)',
-                    background: 'var(--bg-tertiary)',
-                    color: 'var(--text-secondary)',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  <th style={{ padding: '12px 16px', width: '70px' }}>Rank</th>
-                  <th style={{ padding: '12px 16px' }}>Contestant</th>
-                  <th style={{ padding: '12px 16px', width: '95px' }}>Score</th>
-                  <th style={{ padding: '12px 16px', width: '100px' }}>Penalty</th>
+                <tr>
+                  <th style={{ width: '70px' }}>Rank</th>
+                  <th>Contestant</th>
+                  <th style={{ width: '95px' }}>Score</th>
+                  <th style={{ width: '100px' }}>Penalty</th>
                   {currentContest?.problems.map((cp, i) => (
-                    <th key={cp.problemId} style={{ padding: '12px 12px', textAlign: 'center', minWidth: '90px' }}>
+                    <th key={cp.problemId} style={{ textAlign: 'center', minWidth: '90px' }}>
                       Q{i + 1} ({cp.points}p)
                     </th>
                   ))}
-                  <th style={{ padding: '12px 16px', width: '130px' }}>Sentinel Risk</th>
+                  <th style={{ width: '130px' }}>Sentinel Risk</th>
                   {isAdmin && (
-                    <th style={{ padding: '12px 16px', width: '110px', textAlign: 'right' }}>Actions</th>
+                    <th style={{ width: '110px', textAlign: 'right' }}>Actions</th>
                   )}
                 </tr>
               </thead>
@@ -544,25 +541,18 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
         </>
       ) : (
         /* Submissions & Code Tracker Table */
-        <div
-          style={{
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '12px',
-            overflowX: 'auto',
-          }}
-        >
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className="cr-table-wrap">
+          <table className="cr-table">
             <thead>
-              <tr style={{ background: 'var(--bg-tertiary)', borderBottom: '1px solid var(--border-subtle)', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                <th style={{ padding: '12px 14px' }}>Timestamp</th>
-                <th style={{ padding: '12px 14px' }}>Contestant</th>
-                <th style={{ padding: '12px 14px' }}>Problem</th>
-                <th style={{ padding: '12px 14px' }}>Language</th>
-                <th style={{ padding: '12px 14px' }}>Verdict</th>
-                <th style={{ padding: '12px 14px' }}>Passed / Failed Cases</th>
-                <th style={{ padding: '12px 14px' }}>Points</th>
-                <th style={{ padding: '12px 14px', textAlign: 'right' }}>Code</th>
+              <tr>
+                <th>Timestamp</th>
+                <th>Contestant</th>
+                <th>Problem</th>
+                <th>Language</th>
+                <th>Verdict</th>
+                <th>Passed / Failed Cases</th>
+                <th>Points</th>
+                <th style={{ textAlign: 'right' }}>Code</th>
               </tr>
             </thead>
             <tbody>
@@ -619,27 +609,30 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.75)',
-            backdropFilter: 'blur(6px)',
+            background: 'rgba(0, 0, 0, 0.72)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 2500,
-            padding: '20px',
+            padding: '16px',
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Submitted code by ${inspectedSub.username}`}
             className="cr-modal-panel"
             onClick={(e) => e.stopPropagation()}
             style={{
               background: 'var(--bg-secondary)',
               border: '1px solid var(--border-medium)',
-              borderRadius: '14px',
+              borderRadius: '12px',
               width: '100%',
               maxWidth: '760px',
               maxHeight: '85vh',
               display: 'flex',
               flexDirection: 'column',
+              boxShadow: 'var(--shadow-lg)',
               overflow: 'hidden',
             }}
           >

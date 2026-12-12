@@ -21,6 +21,7 @@ import { ProblemWorkspace } from './ProblemWorkspace';
 import { AddProblemModal } from './AddProblemModal';
 import { ContestLeaderboard } from './ContestLeaderboard';
 import { VerdictBadge } from './VerdictBadge';
+import { EmptyState } from './ui/EmptyState';
 
 interface ContestArenaProps {
   contest: Contest;
@@ -117,55 +118,48 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
   });
 
   const renderSubmissionTable = (rows: ContestSubmissionItem[], showUserCol: boolean) => (
-    <div
-      style={{
-        background: 'var(--bg-secondary)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: '12px',
-        overflowX: 'auto',
-      }}
-    >
-      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-        <thead>
-          <tr style={{ background: 'var(--bg-tertiary)', borderBottom: '1px solid var(--border-subtle)', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-            <th style={{ padding: '11px 14px' }}>Timestamp</th>
-            {showUserCol && <th style={{ padding: '11px 14px' }}>Contestant</th>}
-            <th style={{ padding: '11px 14px' }}>Problem</th>
-            <th style={{ padding: '11px 14px' }}>Language</th>
-            <th style={{ padding: '11px 14px' }}>Verdict</th>
-            <th style={{ padding: '11px 14px' }}>Testcases (Pass / Fail)</th>
-            <th style={{ padding: '11px 14px' }}>Points</th>
-            <th style={{ padding: '11px 14px' }}>Runtime</th>
-            <th style={{ padding: '11px 14px', textAlign: 'right' }}>Code</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 ? (
+    rows.length === 0 ? (
+      <EmptyState
+        icon={<Activity size={18} />}
+        title="No submissions recorded yet"
+        description="Submissions made during this contest will appear here with testcase breakdown and timestamps."
+      />
+    ) : (
+      <div className="cr-table-wrap">
+        <table className="cr-table">
+          <thead>
             <tr>
-              <td colSpan={showUserCol ? 9 : 8} style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                No submissions recorded yet.
-              </td>
+              <th>Timestamp</th>
+              {showUserCol && <th>Contestant</th>}
+              <th>Problem</th>
+              <th>Language</th>
+              <th>Verdict</th>
+              <th>Testcases (Pass / Fail)</th>
+              <th>Points</th>
+              <th>Runtime</th>
+              <th style={{ textAlign: 'right' }}>Code</th>
             </tr>
-          ) : (
-            rows.map((s) => (
-              <tr key={s.id} style={{ borderBottom: '1px solid var(--border-subtle)', fontSize: '12.5px' }}>
-                <td style={{ padding: '11px 14px', fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+          </thead>
+          <tbody>
+            {rows.map((s) => (
+              <tr key={s.id} style={{ fontSize: '12.5px' }}>
+                <td className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                   <div>{new Date(s.submittedAt).toLocaleTimeString()}</div>
                   <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>+{s.elapsedMinutes}m into contest</div>
                 </td>
                 {showUserCol && (
-                  <td style={{ padding: '11px 14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <td style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                     @{s.username}
                   </td>
                 )}
-                <td style={{ padding: '11px 14px', fontWeight: 600, color: 'var(--text-primary)' }}>{s.problemTitle}</td>
-                <td style={{ padding: '11px 14px', fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{s.problemTitle}</td>
+                <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-muted)' }}>
                   {s.language.toUpperCase()}
                 </td>
-                <td style={{ padding: '11px 14px' }}>
+                <td>
                   <VerdictBadge verdict={s.verdict} size="sm" />
                 </td>
-                <td style={{ padding: '11px 14px', fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
+                <td className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
                   <span style={{ color: 'var(--verdict-ac)', fontWeight: 700 }}>{s.passedTestCases} passed</span>
                   {' / '}
                   <span style={{ color: s.failedTestCases > 0 ? 'var(--verdict-wa)' : 'var(--text-muted)', fontWeight: 700 }}>
@@ -173,15 +167,16 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                   </span>
                   <span style={{ color: 'var(--text-dim)', fontSize: '11px' }}> ({s.totalTestCases} total)</span>
                 </td>
-                <td style={{ padding: '11px 14px', fontWeight: 700, color: s.earnedPoints > 0 ? 'var(--accent-amber)' : 'var(--text-dim)' }}>
+                <td className="cr-tabular" style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: s.earnedPoints > 0 ? 'var(--accent-amber)' : 'var(--text-dim)' }}>
                   {s.earnedPoints} / {s.maxPoints}
                 </td>
-                <td style={{ padding: '11px 14px', fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                <td className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-secondary)' }}>
                   {s.runtimeMs} ms
                 </td>
-                <td style={{ padding: '11px 14px', textAlign: 'right' }}>
+                <td style={{ textAlign: 'right' }}>
                   {s.code !== undefined ? (
                     <button
+                      type="button"
                       onClick={() => setInspectedSub(s)}
                       className="btn-secondary"
                       style={{ padding: '4px 9px', fontSize: '11px' }}
@@ -193,28 +188,28 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                   )}
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 58px)', background: 'var(--bg-app)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 56px)', background: 'var(--bg-app)' }}>
       {/* Contest Top Status Bar */}
       <div
         style={{
-          height: '50px',
+          minHeight: '50px',
           backgroundColor: 'var(--bg-secondary)',
           borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 14px',
+          padding: '6px 12px',
           flexShrink: 0,
-          gap: '10px',
-          overflowX: 'auto',
+          gap: '8px',
+          flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
@@ -538,42 +533,49 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
       {/* Code Inspector Modal */}
       {inspectedSub && (
         <div
+          className="cr-modal-backdrop"
+          onClick={() => setInspectedSub(null)}
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.75)',
-            backdropFilter: 'blur(6px)',
+            background: 'rgba(0, 0, 0, 0.72)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 2500,
-            padding: '20px',
+            padding: '16px',
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Submitted code by ${inspectedSub.username}`}
+            className="cr-modal-panel"
+            onClick={(e) => e.stopPropagation()}
             style={{
               background: 'var(--bg-secondary)',
               border: '1px solid var(--border-medium)',
-              borderRadius: '14px',
+              borderRadius: '12px',
               width: '100%',
               maxWidth: '760px',
               maxHeight: '85vh',
               display: 'flex',
               flexDirection: 'column',
+              boxShadow: 'var(--shadow-lg)',
               overflow: 'hidden',
             }}
           >
-            <div style={{ padding: '14px 20px', background: 'var(--bg-tertiary)', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ padding: '14px 18px', background: 'var(--bg-tertiary)', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
                 <VerdictBadge verdict={inspectedSub.verdict} size="sm" />
                 <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
-                  @{inspectedSub.username} • {inspectedSub.problemTitle}
+                  @{inspectedSub.username} · {inspectedSub.problemTitle}
                 </span>
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                  {inspectedSub.passedTestCases}/{inspectedSub.totalTestCases} passed • {new Date(inspectedSub.submittedAt).toLocaleString()}
+                <span className="cr-tabular" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  {inspectedSub.passedTestCases}/{inspectedSub.totalTestCases} passed · {new Date(inspectedSub.submittedAt).toLocaleString()}
                 </span>
               </div>
-              <button onClick={() => setInspectedSub(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+              <button type="button" aria-label="Close code inspector" onClick={() => setInspectedSub(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px', flexShrink: 0 }}>
                 <X size={18} />
               </button>
             </div>

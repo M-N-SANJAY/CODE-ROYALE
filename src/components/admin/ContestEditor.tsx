@@ -6,7 +6,6 @@ import {
   ArrowUp,
   ArrowDown,
   Search,
-  AlertCircle,
   KeyRound,
   Award,
   Clock,
@@ -16,6 +15,7 @@ import { useCodeRoyale } from '../../context/CodeRoyaleContext';
 import { api } from '../../services/api';
 import { AntiCheatStrictness, Contest, Language, Problem } from '../../types';
 import { AddProblemModal } from '../AddProblemModal';
+import { InlineNotice } from '../ui/InlineNotice';
 
 function toLocalDateTimeInput(iso: string): string {
   const d = new Date(iso);
@@ -225,41 +225,26 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
         </div>
 
         {error && (
-          <div
-            style={{
-              background: 'var(--verdict-wa-bg)',
-              border: '1px solid var(--verdict-wa-border)',
-              color: 'var(--verdict-wa)',
-              padding: '10px 14px',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '13px',
-            }}
-          >
-            <AlertCircle size={16} />
+          <InlineNotice variant="error" onDismiss={() => setError('')}>
             {error}
-          </div>
+          </InlineNotice>
         )}
 
         {/* 1. Contest Metadata & Schedule */}
         <div
+          className="cr-surface"
           style={{
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '12px',
-            padding: '20px',
+            padding: '18px 20px',
             display: 'flex',
             flexDirection: 'column',
             gap: '14px',
           }}
         >
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+          <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
             1. Contest Details &amp; Schedule
           </h3>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px' }}>
+          <div className="cr-grid-2">
             <div>
               <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                 CONTEST TITLE *
@@ -303,7 +288,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 140px', gap: '14px' }}>
+          <div className="cr-grid-3">
             <div>
               <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                 START TIME
@@ -345,7 +330,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', alignItems: 'end' }}>
+          <div className="cr-grid-2" style={{ alignItems: 'end' }}>
             <div>
               <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
                 SENTINEL ANTI-CHEAT LEVEL

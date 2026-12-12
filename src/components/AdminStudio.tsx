@@ -7,7 +7,6 @@ import {
   Edit3,
   Trash2,
   Search,
-  CheckCircle2,
   Clock,
   Cpu,
   Shield,
@@ -22,6 +21,8 @@ import { Contest } from '../types';
 import { getBattleTier } from '../utils/battleTiers';
 import { ProblemEditor } from './admin/ProblemEditor';
 import { ContestEditor } from './admin/ContestEditor';
+import { EmptyState } from './ui/EmptyState';
+import { InlineNotice } from './ui/InlineNotice';
 
 interface AdminStudioProps {
   initialAction?: 'create-contest' | 'create-problem' | null;
@@ -94,6 +95,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
     const tier = getBattleTier(rating);
     return (
       <span
+        className="cr-tabular"
         style={{
           color: tier.color,
           background: tier.bg,
@@ -101,10 +103,13 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
           padding: '2px 9px',
           borderRadius: '999px',
           fontSize: '11px',
-          fontWeight: 800,
+          fontWeight: 700,
+          whiteSpace: 'nowrap',
+          display: 'inline-flex',
+          alignItems: 'center',
         }}
       >
-        {tier.label} • {rating ?? 1000}
+        {tier.label} · {rating ?? 1000}
       </span>
     );
   };
@@ -171,14 +176,16 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
 
   if (editingProblemId !== undefined) {
     return (
-      <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '28px 24px' }}>
-        <div style={{ marginBottom: '20px' }}>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)' }}>
-            {editingProblemId ? 'Edit Problem' : 'Create Custom Problem'}
-          </h1>
-          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-            Configure problem structure (Function, Linked List, Binary Tree, or Stdin/Stdout), starter templates, and sample/hidden test cases with Match-Any-Testcase support.
-          </p>
+      <div className="cr-container">
+        <div className="cr-page-header">
+          <div>
+            <h1 className="cr-page-title">
+              {editingProblemId ? 'Edit Problem' : 'Create Custom Problem'}
+            </h1>
+            <p className="cr-page-subtitle">
+              Configure problem structure (Function, Linked List, Binary Tree, or Stdin/Stdout), starter templates, and sample/hidden test cases with Match-Any-Testcase support.
+            </p>
+          </div>
         </div>
 
         <ProblemEditor
@@ -196,14 +203,16 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
 
   if (editingContest !== undefined) {
     return (
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '28px 24px' }}>
-        <div style={{ marginBottom: '20px' }}>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)' }}>
-            {editingContest ? 'Edit Contest' : 'Create New Contest'}
-          </h1>
-          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-            Schedule timings, set penalty time and partial marking rules, attach platform or custom problems, and configure Sentinel anti-cheat.
-          </p>
+      <div className="cr-container">
+        <div className="cr-page-header">
+          <div>
+            <h1 className="cr-page-title">
+              {editingContest ? 'Edit Contest' : 'Create New Contest'}
+            </h1>
+            <p className="cr-page-subtitle">
+              Schedule timings, set penalty time and partial marking rules, attach platform or custom problems, and configure Sentinel anti-cheat.
+            </p>
+          </div>
         </div>
 
         <ContestEditor
@@ -220,110 +229,93 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
   }
 
   return (
-    <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '28px 24px' }}>
+    <div className="cr-container">
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '24px',
-          flexWrap: 'wrap',
-          gap: '14px',
-        }}
-      >
+      <div className="cr-page-header">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Sliders size={24} color="var(--accent-amber)" />
-            <h1 style={{ fontSize: '25px', fontWeight: 800, color: 'var(--text-primary)' }}>
-              CODE ROYALE Admin Studio
-            </h1>
-          </div>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', marginTop: '3px' }}>
+          <h1 className="cr-page-title" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Sliders size={22} color="var(--accent-amber)" />
+            CODE ROYALE Admin Studio
+          </h1>
+          <p className="cr-page-subtitle">
             Author function, Linked List, and Binary Tree challenges and manage rated or unrated contests.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button onClick={() => setEditingProblemId(null)} className="btn-secondary">
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setEditingProblemId(null)} className="btn-secondary">
             <Plus size={15} color="var(--accent-amber)" /> Create Problem
           </button>
-          <button onClick={() => setEditingContest(null)} className="btn-primary">
+          <button type="button" onClick={() => setEditingContest(null)} className="btn-primary">
             <Plus size={15} /> Create Contest
           </button>
         </div>
       </div>
 
       {bannerMsg && (
-        <div
-          style={{
-            background: 'var(--verdict-ac-bg)',
-            border: '1px solid var(--verdict-ac-border)',
-            color: 'var(--verdict-ac)',
-            padding: '10px 16px',
-            borderRadius: '8px',
-            marginBottom: '18px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontWeight: 600,
-            fontSize: '13px',
-          }}
-        >
-          <CheckCircle2 size={16} />
-          {bannerMsg}
+        <div style={{ marginBottom: '16px' }}>
+          <InlineNotice variant="success" onDismiss={() => setBannerMsg('')}>
+            {bannerMsg}
+          </InlineNotice>
         </div>
       )}
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '6px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '22px' }}>
+      <div style={{ display: 'flex', gap: '4px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '18px', overflowX: 'auto' }}>
         <button
+          type="button"
           onClick={() => setActiveTab('problems')}
           style={{
             background: activeTab === 'problems' ? 'var(--bg-secondary)' : 'transparent',
             color: activeTab === 'problems' ? 'var(--accent-amber)' : 'var(--text-secondary)',
             border: 'none',
             borderBottom: activeTab === 'problems' ? '2px solid var(--accent-amber)' : '2px solid transparent',
-            padding: '10px 18px',
+            padding: '10px 16px',
             cursor: 'pointer',
-            fontWeight: 700,
+            fontWeight: 600,
             fontSize: '13.5px',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
+            whiteSpace: 'nowrap',
           }}
         >
-          <Code size={15} /> Problems Bank ({problems.length})
+          <Code size={14} /> Problems Bank ({problems.length})
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('contests')}
           style={{
             background: activeTab === 'contests' ? 'var(--bg-secondary)' : 'transparent',
             color: activeTab === 'contests' ? 'var(--accent-amber)' : 'var(--text-secondary)',
             border: 'none',
             borderBottom: activeTab === 'contests' ? '2px solid var(--accent-amber)' : '2px solid transparent',
-            padding: '10px 18px',
+            padding: '10px 16px',
             cursor: 'pointer',
-            fontWeight: 700,
+            fontWeight: 600,
             fontSize: '13.5px',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
+            whiteSpace: 'nowrap',
           }}
         >
-          <Trophy size={15} /> Contests Manager ({contests.length})
+          <Trophy size={14} /> Contests Manager ({contests.length})
         </button>
       </div>
 
       {/* TAB 1: PROBLEMS BANK */}
       {activeTab === 'problems' && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ position: 'relative', width: '300px' }}>
-                <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '11px', top: '10px' }} />
+          <div className="cr-surface" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', flex: '1 1 240px', minWidth: 0 }}>
+              <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '320px', minWidth: 0 }}>
+                <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                 <input
+                  id="admin-problem-search"
+                  name="adminProblemSearch"
+                  aria-label="Search problems or tags"
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -333,9 +325,10 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
               </div>
 
               <select
+                aria-label="Filter by difficulty"
                 value={diffFilter}
                 onChange={(e) => setDiffFilter(e.target.value)}
-                style={{ height: '36px', fontWeight: 600 }}
+                style={{ height: '36px', fontWeight: 500 }}
               >
                 <option value="All">All Difficulties</option>
                 <option value="Easy">Easy</option>
@@ -344,53 +337,37 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
               </select>
             </div>
 
-            <button onClick={() => setEditingProblemId(null)} className="btn-primary">
+            <button type="button" onClick={() => setEditingProblemId(null)} className="btn-primary">
               <Plus size={15} /> New Problem
             </button>
           </div>
 
-          <div
-            style={{
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '12px',
-              overflow: 'hidden',
-            }}
-          >
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <div className="cr-table-wrap">
+            <table className="cr-table">
               <thead>
-                <tr
-                  style={{
-                    background: 'var(--bg-tertiary)',
-                    borderBottom: '1px solid var(--border-subtle)',
-                    fontSize: '11.5px',
-                    fontWeight: 700,
-                    color: 'var(--text-secondary)',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  <th style={{ padding: '12px 16px' }}>Problem</th>
-                  <th style={{ padding: '12px 16px' }}>Structure</th>
-                  <th style={{ padding: '12px 16px' }}>Battle Tier</th>
-                  <th style={{ padding: '12px 16px' }}>Limits</th>
-                  <th style={{ padding: '12px 16px' }}>Test Cases</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+                <tr>
+                  <th>Problem</th>
+                  <th>Structure</th>
+                  <th>Battle Tier</th>
+                  <th>Limits</th>
+                  <th>Test Cases</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredProblems.map((p) => {
                   const hiddenCnt = p.hiddenTestCasesCount ?? p.hiddenTestCases.length;
                   return (
-                    <tr key={p.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                      <td style={{ padding: '14px 16px' }}>
-                        <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+                    <tr key={p.id}>
+                      <td>
+                        <div style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--text-primary)' }}>
                           {p.title}
                         </div>
                         <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
                           {p.tags.join(', ')}
                         </div>
                       </td>
-                      <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                      <td style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                         {p.problemType === 'linked_list'
                           ? 'Linked List'
                           : p.problemType === 'binary_tree'
@@ -399,8 +376,8 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                           ? 'Stdin/Stdout'
                           : 'Function'}
                       </td>
-                      <td style={{ padding: '14px 16px' }}>{getBattleBadge(p.problemRating)}</td>
-                      <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      <td>{getBattleBadge(p.problemRating)}</td>
+                      <td className="cr-tabular" style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                             <Clock size={12} /> {p.timeLimitMs}ms
@@ -410,12 +387,13 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                           </span>
                         </div>
                       </td>
-                      <td style={{ padding: '14px 16px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                        <strong>{p.sampleTestCases.length}</strong> sample • <strong>{hiddenCnt}</strong> hidden
+                      <td className="cr-tabular" style={{ fontSize: '12.5px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                        <strong>{p.sampleTestCases.length}</strong> sample · <strong>{hiddenCnt}</strong> hidden
                       </td>
-                      <td style={{ padding: '14px 16px', textAlign: 'right' }}>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', gap: '8px' }}>
                           <button
+                            type="button"
                             onClick={() => setEditingProblemId(p.id)}
                             className="btn-secondary"
                             style={{ padding: '5px 10px', fontSize: '12px' }}
@@ -423,6 +401,8 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                             <Edit3 size={13} /> Edit
                           </button>
                           <button
+                            type="button"
+                            aria-label={`Delete ${p.title}`}
                             onClick={async () => {
                               if (window.confirm(`Delete problem "${p.title}"?`)) {
                                 await deleteProblem(p.id);
@@ -449,30 +429,37 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
       {activeTab === 'contests' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button onClick={() => setEditingContest(null)} className="btn-primary">
+            <button type="button" onClick={() => setEditingContest(null)} className="btn-primary">
               <Plus size={15} /> Create Contest
             </button>
           </div>
 
           {contests.length === 0 ? (
-            <div className="royale-card" style={{ padding: '44px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              No contests created yet. Click <strong>Create Contest</strong> to launch your first tournament.
-            </div>
+            <EmptyState
+              icon={<Trophy size={20} />}
+              title="No contests created yet"
+              description="Click Create Contest to configure timings, penalties, partial marking, and attach problems."
+              action={
+                <button type="button" onClick={() => setEditingContest(null)} className="btn-primary">
+                  <Plus size={15} /> Create Contest
+                </button>
+              }
+            />
           ) : (
             contests.map((c) => (
               <div
                 key={c.id}
-                className="royale-card"
+                className="cr-surface"
                 style={{
-                  padding: '18px 20px',
+                  padding: '16px 18px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '16px',
+                  gap: '14px',
                   flexWrap: 'wrap',
                 }}
               >
-                <div style={{ flex: 1, minWidth: '280px' }}>
+                <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                     {getContestStatusBadge(c.status)}
                     <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: c.isRated ? 'var(--accent-amber-bg)' : 'var(--bg-tertiary)', color: c.isRated ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
