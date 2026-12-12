@@ -52,7 +52,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'isPalindrome', params: [{ name: 'x', type: 'int' }], returnType: 'boolean' },
     description:
-      'Capt. Vance\'s team intercepted a numeric passcode locking an Obsidian Eclipse vault door. The security system only accepts **palindrome** numbers — numbers that read the exact same forward and backward.\n\nGiven an integer `x`, return `true` if `x` reads the same from left to right and from right to left, and `false` otherwise. Negative numbers are never palindromes because of the minus sign at the front (for example, `-121` reversed becomes `121-`), while single-digit numbers from `0` to `9` are always palindromes.',
+      '### Field Scenario\n\n' +
+      'Cold mountain wind whistles across the Northern Border Wall as Capt. Vance\'s breach squad presses against the base of Kane\'s outer blast door. With the perimeter signal wires freshly sorted, Lt. Aria hooks her field tablet into the heavy keypad and spots a glowing red lock screen. Obsidian Eclipse rigged the door to unlock only for symmetric mirror passcodes that read identically from either direction.\n\n' +
+      'An intercepted integer `x` flashes across Ghost-7\'s terminal, while nearby guard floodlights begin sweeping back toward the wall. If you check whether `x` is a true palindrome before the patrol turns around, the blast door bolts will snap open and let our team slip inside the border defenses.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer `x`, return `true` if `x` reads the exact same from left to right and from right to left, and `false` otherwise. Negative numbers are never palindromes because of the minus sign at the front (for example, `-121` reversed becomes `121-`), while single-digit numbers from `0` to `9` are always palindromes.',
     inputFormat: 'A single integer `x` (can be negative, zero, or positive).',
     outputFormat: 'Return `true` if `x` is a palindrome, or `false` otherwise.',
     examples: [
@@ -89,7 +93,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'fib', params: [{ name: 'n', type: 'int' }], returnType: 'int' },
     description:
-      'Lt. Aria is tracking an enemy beacon that sends radio pulses in a growing pattern. Every pulse strength after the first two equals the sum of the two pulses right before it.\n\nThis is the classic **Fibonacci sequence**, starting with `F(0) = 0` and `F(1) = 1`. For every integer `n > 1`, `F(n) = F(n - 1) + F(n - 2)`. Given a non-negative integer `n`, calculate and return `F(n)`.',
+      '### Field Scenario\n\n' +
+      'Fresh from clearing Sector Airspace Control, the squad crouches in the shadows beneath the towering steel gates of Fortress IronCore. Snow drifts past glowing floodlights as Lt. Aria taps into the outer gate\'s main power bus and watches the energy meter jump rhythmically. Every surge after the first two builds directly from the exact combined strength of the two pulses right before it.\n\n' +
+      'Sgt. Knox holds a breach charge against the gate seam, waiting on your exact reading for step `n` before the current spikes again. Compute the `n`-th pulse value cleanly so Ghost-7 can time the breach window to the split second and crack open IronCore\'s outer firewall.\n\n' +
+      '### Your Task\n\n' +
+      'This sequence is the classic **Fibonacci sequence**, starting with `F(0) = 0` and `F(1) = 1`. For every integer `n > 1`, `F(n) = F(n - 1) + F(n - 2)`. Given a non-negative integer `n`, calculate and return `F(n)`.',
     inputFormat: 'A single non-negative integer `n`.',
     outputFormat: 'Return the integer value of `F(n)`.',
     examples: [
@@ -125,7 +133,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'findGCD', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'Before Ghost-7 can jam a cluster of enemy relay towers, the squad needs the shared base frequency between the weakest tower and the strongest tower in the sector.\n\nYou are given a non-empty array of positive integers `nums`. Find the **smallest** number and the **largest** number in `nums`, then return their **greatest common divisor (GCD)** — the largest positive whole number that divides both of them evenly with no remainder.',
+      '### Field Scenario\n\n' +
+      'Seconds after the mirror blast door groans open along the Northern Border Wall, a row of humming enemy relay towers lights up behind the concrete ridge. Lt. Aria pulls live readings from the border wire onto Ghost-7\'s terminal, warning that the towers span a wide gap from faint scout pings to roaring jammer blasts. Capt. Vance wants one shared base frequency to jam the entire cluster in a single burst.\n\n' +
+      'Your console now holds an array `nums` listing every active tower reading detected along the wall. Pinpoint the weakest and strongest signals in `nums` and find their shared greatest common divisor so Sgt. Knox can lock our portable jammer before the border alarms trip.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-empty array of positive integers `nums`. Find the **smallest** number and the **largest** number in `nums`, then return their **greatest common divisor (GCD)** — the largest positive whole number that divides both of them evenly with no remainder.',
     inputFormat: 'A non-empty array of positive integers `nums`.',
     outputFormat: 'Return a single positive integer: the greatest common divisor of the smallest and largest numbers in `nums`.',
     examples: [
@@ -167,7 +179,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Viktor Kane locked a supply vault with a rotating dial based on the exact divisors of a security code `n`. Sgt. Knox needs the `k`-th smallest divisor to crack the dial open.\n\nA **factor** (or divisor) of `n` is any positive whole number `i` that divides `n` evenly with zero remainder (`n % i == 0`). Imagine listing every factor of `n` from smallest to largest using 1-based counting (1st, 2nd, 3rd, and so on). Return the `k`-th factor in that list, or return `-1` if `n` has fewer than `k` factors in total.',
+      '### Field Scenario\n\n' +
+      'Inside a reinforced guard room along the Northern Border Wall, Sgt. Knox pries open a steel wall panel and exposes a heavy mechanical vault dial. Viktor Kane\'s engineers tied the emergency override lock directly to the exact whole-number factors of a master security code `n`. Above the doorway, ceiling turret barrels click into standby, giving our squad only moments before they spin up.\n\n' +
+      'Lt. Aria pulls two values off the vault plate onto Ghost-7\'s screen: the master code `n` and a target position `k`. Find the `k`-th smallest factor of `n` cleanly so Knox can twist the dial to the right notch and raid Kane\'s border supply cache.\n\n' +
+      '### Your Task\n\n' +
+      'A **factor** (or divisor) of `n` is any positive whole number `i` that divides `n` evenly with zero remainder (`n % i == 0`). Imagine listing every factor of `n` from smallest to largest using 1-based counting (1st, 2nd, 3rd, and so on). Return the `k`-th factor in that list, or return `-1` if `n` has fewer than `k` factors in total.',
     inputFormat: 'Two positive integers: `n` (the target number) and `k` (the 1-based position you want).',
     outputFormat: 'Return the `k`-th smallest factor of `n`, or `-1` if fewer than `k` factors exist.',
     examples: [
@@ -202,7 +218,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'countPrimes', params: [{ name: 'n', type: 'int' }], returnType: 'int' },
     description:
-      'Obsidian Eclipse hides its active radio channels on prime-numbered frequencies below a cutoff `n`. Lt. Aria needs to know how many prime channels exist in this range so the squad can prepare enough jammers.\n\nA **prime number** is an integer greater than `1` that can only be divided evenly by `1` and itself (such as `2`, `3`, `5`, and `7`; note that `0` and `1` are not prime). Given a non-negative integer `n`, return the count of all prime numbers **strictly less than** `n` (do not count `n` itself even if `n` is prime).',
+      '### Field Scenario\n\n' +
+      'Full circle from our first clash at the Northern Border Wall, a fierce mountain blizzard batters the summit of Citadel Zero as the final missile countdown ticks overhead. Viktor Kane has scaled his favorite prime-frequency shield to staggering heights, hiding active Obsidian Eclipse control channels on every prime number below a massive cutoff `n`. Lt. Aria shouts over the howling wind that our squad needs an exact channel count before deploying the final jammer bank.\n\n' +
+      'The cutoff integer `n` is now locked onto Ghost-7\'s glowing screen while red warning beacons strobe across the icy launch deck. Count every prime frequency strictly below `n` quickly enough to beat the shield lock and clear our squad\'s path toward Kane\'s command core.\n\n' +
+      '### Your Task\n\n' +
+      'A **prime number** is an integer greater than `1` that can only be divided evenly by `1` and itself (such as `2`, `3`, `5`, and `7`; note that `0` and `1` are not prime). Given a non-negative integer `n`, return the count of all prime numbers **strictly less than** `n` (do not count `n` itself even if `n` is prime).',
     inputFormat: 'A single non-negative integer `n`.',
     outputFormat: 'Return the number of primes strictly less than `n`.',
     examples: [
@@ -239,7 +259,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'maxSubArray', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'Command recorded minute-by-minute power readings across an enemy radar grid, where positive numbers show surges and negative numbers show drops. Capt. Vance wants to find the strongest continuous surge window in the log.\n\nYou are given a non-empty integer array `nums`. A **subarray** is a continuous slice of one or more elements sitting side by side in their original order with no gaps. Find the non-empty subarray with the largest possible total sum, and return that sum. Even if every number in `nums` is negative, you must pick at least one element.',
+      '### Field Scenario\n\n' +
+      'With the Obsidian Border Seal shattered behind them, Ghost-7\'s squad drops down a rusted ladder into the flickering hallways of Bunker One. Emergency red bulbs pulse over puddles on the concrete floor as wall monitors flash erratic minute-by-minute power and radiation readings. Positive spikes show hidden generators kicking in, while negative drops mark sudden coolant drains across the bunker grid.\n\n' +
+      'Sgt. Knox feeds the full sequence of readings into your terminal as an integer array `nums`, trying to pinpoint where Kane\'s crew is drawing maximum energy. Find the strongest unbroken surge window in `nums` so Capt. Vance can trace the power draw straight to Bunker One\'s core.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-empty integer array `nums`. A **subarray** is a continuous slice of one or more elements sitting side by side in their original order with no gaps. Find the non-empty subarray with the largest possible total sum, and return that sum. Even if every number in `nums` is negative, you must pick at least one element.',
     inputFormat: 'A non-empty integer array `nums` (may contain negative numbers, zeros, and positives).',
     outputFormat: 'Return a single integer: the largest sum of any non-empty continuous subarray.',
     examples: [
@@ -274,7 +298,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'productExceptSelf', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int[]' },
     description:
-      'Sgt. Knox is stress-testing a chain of backup generators along the IronHorizon perimeter. For every generator `i`, the team needs the combined multiplied output of **all other** generators if generator `i` goes offline.\n\nGiven an integer array `nums`, return a new array `answer` of the same length where `answer[i]` equals the product of every element in `nums` **except** `nums[i]`. You must solve this **without using division**, and your solution should handle zeros and negative numbers cleanly.',
+      '### Field Scenario\n\n' +
+      'Deeper inside Bunker One, a row of linked ceiling turrets and backup generators hums loudly down a concrete corridor. Sgt. Knox wants to cut power to one unit at a time so our squad can dart past the kill zone without triggering a full blackout. Worse yet, Lt. Aria discovers Kane wired a tamper trip inside the bunker computer that slams every blast door shut if any division instruction runs.\n\n' +
+      'The array `nums` on Ghost-7\'s screen lists the output reading of every station standing along the hall. Calculate the combined multiplied output of all other stations for every position `i` without using division, letting Knox spoof the turret sensors and open a safe path forward.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer array `nums`, return a new array `answer` of the same length where `answer[i]` equals the product of every element in `nums` **except** `nums[i]`. You must solve this **without using division**, and your solution should handle zeros and negative numbers cleanly.',
     inputFormat: 'An integer array `nums` of length at least 2.',
     outputFormat: 'Return an integer array where index `i` holds the product of all elements in `nums` except `nums[i]`.',
     examples: [
@@ -316,7 +344,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Ghost-7 intercepted a log of signal level changes coming from an enemy launch base. Whenever a continuous stretch of readings adds up to an exact trigger value `k`, a scout drone takes off.\n\nYou are given an integer array `nums` (which may contain negative numbers, zeros, and positives) and a target integer `k`. Count how many **non-empty continuous subarrays** (side-by-side elements with no gaps) have a sum equal to `k`. Two subarrays at different start or end positions are counted separately even if they contain the same values.',
+      '### Field Scenario\n\n' +
+      'Sifting through shredded supply logs and smoking server racks in Bunker One\'s comms room, Lt. Aria hooks into an active enemy power monitor. Every time a continuous stretch of power fluctuations adds up to an exact trigger value `k`, a launch hatch outside rattles open and sends another Obsidian Eclipse scout drone into the valley. Capt. Vance needs to know exactly how many launch triggers are sitting inside this latest broadcast.\n\n' +
+      'An integer array `nums` packed with positive surges, zero lulls, and negative drops just landed on Ghost-7\'s terminal alongside the target trigger `k`. Count every non-empty continuous slice summing to `k` so our team can predict the drone waves before stepping back outside.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` (which may contain negative numbers, zeros, and positives) and a target integer `k`. Count how many **non-empty continuous subarrays** (side-by-side elements with no gaps) have a sum equal to `k`. Two subarrays at different start or end positions are counted separately even if they contain the same values.',
     inputFormat: 'An integer array `nums` and a target integer `k`.',
     outputFormat: 'Return the total count of continuous subarrays whose sum equals `k`.',
     examples: [
@@ -351,7 +383,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'majorityElement', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'Field sensors around the valley are reporting which entry code is safe, though a few hacked sensors are sending false numbers. Command trusts whichever code gets strictly more than half of all reports.\n\nGiven an array of integers `nums` of length `n`, return the **majority element** — the number that appears **strictly more than** `floor(n / 2)` times (more than half of `n`, rounded down; for example, in a 3-item list it must appear at least 2 times). Every test case is guaranteed to contain a valid majority element.',
+      '### Field Scenario\n\n' +
+      'Smoke drifts across Bunker One\'s central security desk as Ghost-7 plugs into a bank of flickering wall receivers. Half the gauges are rattling with decoy numbers injected by Kane\'s retreating guards, trying to bury the bunker\'s true override code in noise. Capt. Vance leans over the console and confirms one ironclad rule from IronHorizon intel: the real control channel still commands strictly more than half of every active receiver.\n\n' +
+      'The noisy array `nums` of reported channel IDs is streaming directly onto your screen while footsteps echo from the upper stairwell. Identify the single majority channel ID fast so Lt. Aria can hijack Bunker One\'s receiver deck before reinforcements arrive.\n\n' +
+      '### Your Task\n\n' +
+      'Given an array of integers `nums` of length `n`, return the **majority element** — the number that appears **strictly more than** `floor(n / 2)` times (more than half of `n`, rounded down; for example, in a 3-item list it must appear at least 2 times). Every test case is guaranteed to contain a valid majority element.',
     inputFormat: 'A non-empty integer array `nums` guaranteed to contain a majority element.',
     outputFormat: 'Return the integer that appears more than half the time in `nums`.',
     examples: [
@@ -388,7 +424,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'isValidPalindrome', params: [{ name: 's', type: 'string' }], returnType: 'boolean' },
     description:
-      'Lt. Aria captured a coded radio message filled with spaces, punctuation, and mixed capital letters. Genuine IronHorizon messages always read the same forward and backward once all the noise is stripped away.\n\nGiven a string `s`, ignore every character that is **not** a letter (`a-z`, `A-Z`) or a digit (`0-9`), and treat uppercase and lowercase letters as identical. Return `true` if the cleaned-up string is a **palindrome** (reads the same forward and backward), or `false` otherwise. An empty cleaned string (such as `" "`) counts as a valid palindrome.',
+      '### Field Scenario\n\n' +
+      'Leaving Bunker One behind with the route map to Red Dam, the squad races through driving rain onto the concrete catwalk above the rushing spillway. Static crackles over our headsets as Lt. Aria pulls a messy control header straight off Kane\'s dam radio. Enemy interference stuffed the text with random spaces, stray punctuation, and scrambled capitalization to hide whether the command is genuine.\n\n' +
+      'That raw string `s` is now glowing on Ghost-7\'s rain-streaked terminal while flood alarms echo across the canyon. Strip out everything except letters and digits, ignore uppercase versus lowercase, and check whether the clean message reads the same forward and backward so Vance knows which dam signals to trust.\n\n' +
+      '### Your Task\n\n' +
+      'Given a string `s`, ignore every character that is **not** a letter (`a-z`, `A-Z`) or a digit (`0-9`), and treat uppercase and lowercase letters as identical. Return `true` if the cleaned-up string is a **palindrome** (reads the same forward and backward), or `false` otherwise. An empty cleaned string (such as `" "`) counts as a valid palindrome.',
     inputFormat: 'A single string `s` that may contain letters, digits, spaces, and symbols.',
     outputFormat: 'Return `true` if the cleaned string is a palindrome, or `false` otherwise.',
     examples: [
@@ -423,7 +463,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'maxArea', params: [{ name: 'height', type: 'int[]' }], returnType: 'int' },
     description:
-      'Engineers at Forward Base Horizon need to build an emergency water tank between two upright concrete walls chosen from a row of existing walls. Picking the best pair lets the base hold the most water.\n\nYou are given an array `height` where `height[i]` is the height of the vertical wall at 0-based position `i`. Choose two walls at indices `i` and `j` (`i < j`). The horizontal width between them is `j - i`, and the water level cannot rise above the **shorter** wall, so the container holds `(j - i) * min(height[i], height[j])` units of water. Return the **maximum** amount of water any two walls can hold.',
+      '### Field Scenario\n\n' +
+      'A muffled explosion rocks the upper sluice gate of Red Dam, sending a brown wall of storm water pouring down toward our forward staging tunnel. Sgt. Knox sprints along a row of upright concrete barrier walls jutting from the spillway floor, waving his flashlight through the spray. By sealing just two of those vertical walls into a catch basin, our squad can trap the torrent before it washes away our comm gear.\n\n' +
+      'The array `height` on Ghost-7\'s screen gives the exact height of each wall from left to right along the flooded deck. Pick the two walls that hold the greatest possible volume of water between them so Knox can drop the steel side gates right now.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array `height` where `height[i]` is the height of the vertical wall at 0-based position `i`. Choose two walls at indices `i` and `j` (`i < j`). The horizontal width between them is `j - i`, and the water level cannot rise above the **shorter** wall, so the container holds `(j - i) * min(height[i], height[j])` units of water. Return the **maximum** amount of water any two walls can hold.',
     inputFormat: 'An array of non-negative integers `height` giving the heights of the walls from left to right.',
     outputFormat: 'Return a single integer: the maximum water area any pair of walls can hold.',
     examples: [
@@ -458,7 +502,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'sortColors', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int[]' },
     description:
-      'Supply crates arriving at the landing strip are marked with three priority tags: `0` for medical kits, `1` for food rations, and `2` for heavy tools. Sgt. Knox wants all crates lined up neatly by tag number as fast as possible.\n\nGiven an array `nums` that contains only the integers `0`, `1`, and `2`, rearrange the elements so that every `0` comes first, followed by every `1`, followed by every `2`, and return the resulting array.',
+      '### Field Scenario\n\n' +
+      'With the floodwaters diverted safely into Red Dam\'s lower basin, the emergency control board blinks wildly with mixed priority codes from the storm. Green (`0`), yellow (`1`), and red (`2`) alert tags — matching medical packs, rations, and heavy breach tools stacked on the staging deck — arrived completely scrambled after Kane\'s blast. Capt. Vance wants the board lined up from lowest code to highest before the backup power grid kicks over.\n\n' +
+      'An integer array `nums` filled only with `0`s, `1`s, and `2`s just appeared on Ghost-7\'s terminal while Sgt. Knox guides the forklift crew outside. Group every `0` first, followed by every `1`, followed by every `2`, so the dam\'s supply deck clears without a single stalled crate.\n\n' +
+      '### Your Task\n\n' +
+      'Given an array `nums` that contains only the integers `0`, `1`, and `2`, rearrange the elements so that every `0` comes first, followed by every `1`, followed by every `2`, and return the resulting array.',
     inputFormat: 'An integer array `nums` containing only the values `0`, `1`, and `2`.',
     outputFormat: 'Return the sorted array with all `0`s first, then all `1`s, then all `2`s.',
     examples: [
@@ -499,7 +547,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'A recon drone sweeps over an enemy convoy, viewing `k` consecutive radar checkpoints at a time. Each time the drone shifts forward by one checkpoint, Lt. Aria wants the strongest reading visible inside its current view.\n\nYou are given an integer array `nums` and a window width `k` (`1 <= k <= nums.length`). Imagine a frame of size `k` starting over indices `0` through `k - 1` and sliding right one step at a time until it reaches the end of `nums`. Return an array containing the **maximum** number inside each window position (your result will have length `nums.length - k + 1`).',
+      '### Field Scenario\n\n' +
+      'Climbing past Red Dam onto mist-covered Watchtower Ridge, the squad links radios with Sentinel\'s artillery team for a coordinated ridge sweep. One of Lt. Aria\'s recon drones glides steadily over a long line of Obsidian Eclipse radar checkpoints stretching across the cliffs, viewing exactly `k` neighboring checkpoints inside its camera frame at once. Every time the drone shifts forward by one post, Capt. Vance needs the single hottest threat reading visible on screen.\n\n' +
+      'The drone feed streams onto Ghost-7\'s console as an integer array `nums` alongside the frame width `k`. Report the maximum reading inside every consecutive `k`-checkpoint view so our artillery spotters stay locked onto the strongest jammer peak across the entire ridge.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` and a window width `k` (`1 <= k <= nums.length`). Imagine a frame of size `k` starting over indices `0` through `k - 1` and sliding right one step at a time until it reaches the end of `nums`. Return an array containing the **maximum** number inside each window position (your result will have length `nums.length - k + 1`).',
     inputFormat: 'An integer array `nums` and an integer window size `k`.',
     outputFormat: 'Return an integer array of length `nums.length - k + 1` holding the largest value in each `k`-element window.',
     examples: [
@@ -538,7 +590,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'dailyTemperatures', params: [{ name: 'temperatures', type: 'int[]' }], returnType: 'int[]' },
     description:
-      'Heat sensors buried along the northern ridge log one peak temperature each day. Command wants to know, for every day on record, how many days later the ridge heats up even more — a telltale sign of Viktor Kane\'s underground engines powering up.\n\nYou are given an integer array `temperatures`, where `temperatures[i]` is the reading on day `i`. Return an array `answer` of the same length where `answer[i]` is the number of days you must wait after day `i` until the first day with a **strictly warmer** reading (`temperatures[j] > temperatures[i]` with `j > i`). If no later day is strictly warmer, set `answer[i]` to `0`.',
+      '### Field Scenario\n\n' +
+      'Inside the border artillery bunker past Watchtower Ridge, emergency vents hiss hot steam across the jammed weapon-control deck. Sgt. Knox taps a cracked pressure gauge and warns that Viktor Kane\'s buried power engines beneath the northern ridge are running hotter every few days while our cooling pipes fail. Command needs a clear forecast showing how soon each day\'s heat reading gets topped by an even hotter spike.\n\n' +
+      'Lt. Aria dumps the bunker\'s daily sensor log onto Ghost-7\'s screen as an integer array `temperatures`. For every day on record, calculate how many days must pass before a strictly warmer reading arrives so Knox can brace the reactor seals before they blow.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `temperatures`, where `temperatures[i]` is the reading on day `i`. Return an array `answer` of the same length where `answer[i]` is the number of days you must wait after day `i` until the first day with a **strictly warmer** reading (`temperatures[j] > temperatures[i]` with `j > i`). If no later day is strictly warmer, set `answer[i]` to `0`.',
     inputFormat: 'An integer array `temperatures` representing daily temperature readings.',
     outputFormat: 'Return an integer array where index `i` is the number of days until a strictly warmer day, or `0` if none exists.',
     examples: [
@@ -575,7 +631,12 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'evalRPN', params: [{ name: 'tokens', type: 'string[]' }], returnType: 'int' },
     description:
-      'Old bunker consoles left behind by Obsidian Eclipse do not use parentheses for math formulas — instead, they enter two numbers first and put the math symbol right after them. Ghost-7 needs a calculator to decode these instructions.\n\nYou are given an array of strings `tokens` forming a valid **Reverse Polish Notation (postfix)** expression using whole numbers and the operators `+`, `-`, `*`, and `/`. Reading left to right, each operator applies to the **two most recent numbers** in order (`first operator second`, which matters for `-` and `/`), replacing them with the result.\n\nFor division (`/`), always round the result **toward zero** (for example, `13 / 5 = 2` and `-7 / 2 = -3`). Return the single integer value left at the end.',
+      '### Field Scenario\n\n' +
+      'Moments after sealing the reactor airlocks on the artillery bunker\'s weapon deck, Lt. Aria pries open a scorched fire-control console left behind by Obsidian Eclipse. Instead of standard math brackets, Kane\'s legacy defense firmware feeds instructions where two whole numbers arrive first and the math symbol follows right behind them. One bad calculation will jam the heavy turret barrel straight in front of our exit corridor.\n\n' +
+      'A sequence of strings `tokens` streams down Ghost-7\'s terminal, mixing integer operands with `+`, `-`, `*`, and `/` commands. Evaluate the entire expression cleanly and return the final whole-number setting before the console locks out our override.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of strings `tokens` forming a valid **Reverse Polish Notation (postfix)** expression using whole numbers and the operators `+`, `-`, `*`, and `/`. Reading left to right, each operator applies to the **two most recent numbers** in order (`first operator second`, which matters for `-` and `/`), replacing them with the result.\n\n' +
+      'For division (`/`), always round the result **toward zero** (for example, `13 / 5 = 2` and `-7 / 2 = -3`). Return the single integer value left at the end.',
     inputFormat: 'An array of strings `tokens` containing integer strings and operators `"+"`, `"-"`, `"*"`, `"/"`.',
     outputFormat: 'Return the final integer value of the expression.',
     examples: [
@@ -618,7 +679,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'ListNode',
     },
     description:
-      'Two allied supply convoys are merging onto one mountain road, and both convoys already have their trucks lined up in order of ID number. Capt. Vance needs them woven together into a single sorted convoy.\n\nYou are given the heads of two sorted **singly linked lists**, `list1` and `list2`, whose values are ordered from smallest to largest (duplicates allowed). Merge all nodes from both lists into one sorted linked list ordered from smallest to largest, and return its head node. Either or both input lists may be empty.',
+      '### Field Scenario\n\n' +
+      'Dropping through a floor hatch beneath the artillery deck, the squad steps into the damp, echoing fiber-optic maintenance tunnels running under the border ridge. At a tight concrete junction box, Sgt. Knox shines his headlamp across two intact supply-convoy relay lines converging onto one dark cable duct. Both chains already have their checkpoints lined up neatly from smallest ID to largest, but the tunnel switch only carries one line forward.\n\n' +
+      'Ghost-7\'s terminal links directly to the heads of both chains, `list1` and `list2`, while distant footsteps echo behind us. Splice every node from both sorted lists into one clean ascending chain so allied logistics reach our forward units without a dropped packet.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the heads of two sorted **singly linked lists**, `list1` and `list2`, whose values are ordered from smallest to largest (duplicates allowed). Merge all nodes from both lists into one sorted linked list ordered from smallest to largest, and return its head node. Either or both input lists may be empty.',
     inputFormat: 'Two sorted singly linked lists `list1` and `list2` (either or both may be empty).',
     outputFormat: 'Return the head of the combined sorted linked list.',
     examples: [
@@ -655,7 +720,12 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'mergeKLists', params: [{ name: 'lists', type: 'int[][]' }], returnType: 'int[]' },
     description:
-      'All `k` forward supply routes are sending sorted vehicle arrival logs into IronHorizon HQ at once. Capt. Vance needs every route combined into one master timeline.\n\nYou are given a 2D array `lists` containing `k` sorted integer arrays (each already sorted from smallest to largest, and any of them — or `lists` itself — may be empty). Merge every number from all `k` arrays into a single sorted 1D array (smallest to largest, keeping duplicates) and return it.\n\n*(Joint Operation: unlocks once you clear Sector N17 on the campaign map.)*',
+      '### Field Scenario\n\n' +
+      'Deeper inside the dark fiber-optic switching hub, warning lamps flash blue as a joint sync channel opens with Gunner\'s subterranean battery crew. Suddenly, `k` separate scout and supply routes push their already-sorted arrival logs into IronHorizon HQ at the exact same moment. Capt. Vance leans over the flickering switchboard: if those overlapping feeds are not woven into one master timeline fast, supply trucks will collide in the pitch-black tunnels.\n\n' +
+      'A 2D array `lists` holding all `k` sorted integer streams just filled Ghost-7\'s screen. Combine every single number across all `k` routes into one cleanly sorted 1D array so our underground logistics network stays moving under enemy pressure.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a 2D array `lists` containing `k` sorted integer arrays (each already sorted from smallest to largest, and any of them — or `lists` itself — may be empty). Merge every number from all `k` arrays into a single sorted 1D array (smallest to largest, keeping duplicates) and return it.\n\n' +
+      '*(Joint Operation: unlocks once you clear Sector N17 on the campaign map.)*',
     inputFormat: 'A 2D array `lists` containing `k` sorted integer arrays.',
     outputFormat: 'Return a single 1D array with all elements sorted from smallest to largest.',
     examples: [
@@ -701,7 +771,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Radar picked up signal strengths from a swarm of enemy drones, and Lt. Aria wants to lock onto the `k`-th strongest signal right away.\n\nYou are given an unsorted integer array `nums` and a positive integer `k` (1-based: `k = 1` means the very largest number, `k = 2` means the second largest, and so on). Return the `k`-th largest element if `nums` were sorted from largest to smallest. Note that duplicate numbers each count as separate positions — you are **not** finding the `k`-th distinct value (for example, in `[5, 5, 4]`, the 2nd largest is `5`).',
+      '### Field Scenario\n\n' +
+      'Climbing out of the maintenance tunnels into Sector Airspace Control, the squad bursts into a dimly lit radar dome buzzing with incoming threat warnings. Coordinating on a joint frequency with Gunner\'s defense crew, Lt. Aria points at a swarm of hostile missiles and recon drones lighting up the northern horizon. Sgt. Knox wants our interceptor battery locked straight onto the `k`-th strongest target signal before the volley crosses the ridge.\n\n' +
+      'An unsorted array `nums` of raw radar strengths and a rank `k` flash across Ghost-7\'s terminal while sirens wail overhead. Pull out the exact `k`-th largest reading immediately so our anti-air launchers hit the highest-priority threats in time.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an unsorted integer array `nums` and a positive integer `k` (1-based: `k = 1` means the very largest number, `k = 2` means the second largest, and so on). Return the `k`-th largest element if `nums` were sorted from largest to smallest. Note that duplicate numbers each count as separate positions — you are **not** finding the `k`-th distinct value (for example, in `[5, 5, 4]`, the 2nd largest is `5`).',
     inputFormat: 'An integer array `nums` and a positive integer `k` (`1 <= k <= nums.length`).',
     outputFormat: 'Return the `k`-th largest integer in `nums`.',
     examples: [
@@ -743,7 +817,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'float',
     },
     description:
-      'An orbital relay amplifies or dims a radio signal by multiplying its strength by `x` across `n` stages. Lt. Aria needs a fast calculator that finds the exact combined multiplier even when `n` is huge or negative.\n\nGiven a decimal number `x` and a whole-number exponent `n`, calculate and return `x` raised to the power `n` (`x^n`). Handle every edge case cleanly: any base raised to `0` gives `1`, and a negative exponent means taking the reciprocal (`x^(-k) = 1 / (x^k)`). Because `n` can reach over two billion, multiplying one step at a time will be too slow.',
+      '### Field Scenario\n\n' +
+      'With the skies over the northern border finally cleared, Ghost-7\'s squad stands in blowing snow before the towering Outer Firewall of Fortress IronCore. Just past the pulsing gate lock, Sgt. Knox clamps jumper leads onto a heavy orbital relay box that amplifies or dims carrier signals by a decimal factor `x` across `n` chained stages. Kane set the exponent `n` into the billions — and sometimes negative — specifically to stall slow field computers.\n\n' +
+      'Your terminal now shows the base multiplier `x` and exponent `n` while IronCore\'s perimeter breakers count down toward a full reset. Compute `x^n` cleanly and rapidly so Lt. Aria can match the firewall\'s exact signal strength and keep our breach rolling.\n\n' +
+      '### Your Task\n\n' +
+      'Given a decimal number `x` and a whole-number exponent `n`, calculate and return `x` raised to the power `n` (`x^n`). Handle every edge case cleanly: any base raised to `0` gives `1`, and a negative exponent means taking the reciprocal (`x^(-k) = 1 / (x^k)`). Because `n` can reach over two billion, multiplying one step at a time will be too slow.',
     inputFormat: 'A floating-point base `x` and an integer exponent `n` (can be negative, zero, or positive).',
     outputFormat: 'Return the floating-point value of `x^n`.',
     examples: [
@@ -782,7 +860,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronHorizon\'s channel table used to be sorted cleanly from lowest to highest, but an Obsidian Eclipse virus cut the list at an unknown point and shifted the front portion to the back. Ghost-7 needs to locate a target channel quickly.\n\nYou are given an integer array `nums` of **unique** values that was originally sorted from smallest to largest and then **rotated** at some unknown pivot (for example, `[0, 1, 2, 4, 5, 6, 7]` rotated becomes `[4, 5, 6, 7, 0, 1, 2]`). Return the **0-based index** of `target` in `nums`, or return `-1` if `target` does not appear. Your solution must find the answer much faster than scanning the list one item at a time.',
+      '### Field Scenario\n\n' +
+      'The Outer Firewall gives way in a shower of sparks, and Act II begins as Ghost-7\'s squad slips inside the echoing underground halls of Fortress IronCore. Reaching the subterranean missile rack control bay, Sgt. Knox spots an active lockdown script racing across the wall displays. Kane\'s crew took the cleanly sorted targeting dial, cut it at an unknown point, and spun the front section around to the back right before slamming the silo hatch.\n\n' +
+      'That rotated array of unique channel codes `nums` and a critical `target` code now sit on Ghost-7\'s screen. Checking every slot one by one will take far too long before the silo seals — locate `target` fast and unlock the missile rack bay.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` of **unique** values that was originally sorted from smallest to largest and then **rotated** at some unknown pivot (for example, `[0, 1, 2, 4, 5, 6, 7]` rotated becomes `[4, 5, 6, 7, 0, 1, 2]`). Return the **0-based index** of `target` in `nums`, or return `-1` if `target` does not appear. Your solution must find the answer much faster than scanning the list one item at a time.',
     inputFormat: 'A rotated sorted array of unique integers `nums`, followed by an integer `target`.',
     outputFormat: 'Return the 0-based index of `target`, or `-1` if it is not present.',
     examples: [
@@ -817,7 +899,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'singleNumber', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'Every allied scout unit sends its radio ID twice as a built-in safety check — except one damaged radio that only managed to send its ID a single time before cutting out. Capt. Vance needs to identify that lone scout immediately.\n\nYou are given a non-empty integer array `nums` where **every number appears exactly twice**, except for **one unique number** that appears only once. Find and return that lone integer.',
+      '### Field Scenario\n\n' +
+      'Deep inside Fortress IronCore\'s subterranean hardware switch bay, green status lights blink across rows of humming circuit racks. After auditing the base\'s power switches, Capt. Vance pulls a security sweep of nearby friendly radio transponders onto our screen. Every real IronHorizon scout unit broadcasts its ID number in a matching pair as a safety double-check — except one enemy infiltrator who only slipped through a single ping before going silent.\n\n' +
+      'That mixed stream of transponder IDs lands on Ghost-7\'s terminal as an integer array `nums`. Expose the single unmatched ID right away so Lt. Aria can trace the rogue beacon before it warns IronCore\'s garrison.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-empty integer array `nums` where **every number appears exactly twice**, except for **one unique number** that appears only once. Find and return that lone integer.',
     inputFormat: 'A non-empty integer array `nums` where every value appears twice except one single value.',
     outputFormat: 'Return the integer that appears only once.',
     examples: [
@@ -852,7 +938,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'binary_tree',
     functionSignature: { functionName: 'maxDepth', params: [{ name: 'root', type: 'TreeNode' }], returnType: 'int' },
     description:
-      'IronHorizon\'s field radio network branches downward like a tree from HQ at the top to outpost stations at the bottom. Capt. Vance wants to know the longest chain of stations from HQ down to the farthest outpost.\n\nYou are given the `root` of a **binary tree** (each node has at most a left child and a right child). A **leaf** is a node with no children. Return the **maximum depth** of the tree — the largest number of nodes along any path from `root` down to a leaf. If the tree is empty (`root` is `null`), return `0`.',
+      '### Field Scenario\n\n' +
+      'Past IronCore\'s laser vaults, the squad steps onto a steel catwalk overlooking a cavernous underground server cathedral. Thick black data trunks branch downward from the central command hub at the top into stacked bunker stations far below, forming a clean binary hierarchy. Before our team rappels down the narrow maintenance shaft, Capt. Vance wants to know just how deep the deepest station sits.\n\n' +
+      'Lt. Aria feeds the live server map onto Ghost-7\'s terminal starting from its top node `root`. Measure the longest chain of stations from `root` down to the farthest bottom outpost so Sgt. Knox cuts enough climbing rope and signal cable for the drop.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `root` of a **binary tree** (each node has at most a left child and a right child). A **leaf** is a node with no children. Return the **maximum depth** of the tree — the largest number of nodes along any path from `root` down to a leaf. If the tree is empty (`root` is `null`), return `0`.',
     inputFormat: 'The root of a binary tree (provided in level-order format, or empty).',
     outputFormat: 'Return a single integer: the maximum number of nodes along any root-to-leaf path (`0` for an empty tree).',
     examples: [
@@ -887,7 +977,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'canJump', params: [{ name: 'nums', type: 'int[]' }], returnType: 'boolean' },
     description:
-      'A recon rover is hopping across a line of stepping pads toward the extraction pad at the far end. Each pad has a booster that limits how far forward the rover can jump from it — Lt. Aria wants to check if the rover can make it all the way across.\n\nYou are given an array of non-negative integers `nums`. You start at **index `0`**, and `nums[i]` is the **maximum** number of steps forward you can jump from index `i` (you may jump anywhere from `1` up to `nums[i]` steps forward). Return `true` if you can reach the final index `nums.length - 1`, or `false` if you get stuck beforehand. If `nums` has only one element, you are already at the finish and return `true`.',
+      '### Field Scenario\n\n' +
+      'Enemy mortar rounds rattle the concrete ceiling as Ghost-7\'s squad reaches a cratered service bridge leading out of IronCore\'s subterranean alarm wing. Viktor Kane\'s sappers blew gaps right down the roadway, leaving only a line of reinforced booster pads stretching toward the far ramp. Each pad gives our armored recon rover a strict limit on how many spots forward it can leap.\n\n' +
+      'Sgt. Knox hands you the bridge scan as an integer array `nums`, waiting with his hand on the rover\'s ignition switch. Determine right away whether the vehicle can make it all the way from index `0` to the final pad before we risk rolling out under mortar fire.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of non-negative integers `nums`. You start at **index `0`**, and `nums[i]` is the **maximum** number of steps forward you can jump from index `i` (you may jump anywhere from `1` up to `nums[i]` steps forward). Return `true` if you can reach the final index `nums.length - 1`, or `false` if you get stuck beforehand. If `nums` has only one element, you are already at the finish and return `true`.',
     inputFormat: 'A non-empty array of non-negative integers `nums`.',
     outputFormat: 'Return `true` if the last index is reachable from index `0`, or `false` otherwise.',
     examples: [
@@ -934,7 +1028,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Sgt. Knox is packing battery cells for a covert team that needs an exact total charge of `amount`. Battery cells come in fixed sizes, and the team wants to carry as few cells as possible to keep their packs light.\n\nYou are given an array of positive integers `coins` (the available cell values, with an unlimited supply of each) and a non-negative integer `amount`. Return the **fewest total coins** needed to add up to exactly `amount`. If `amount` is `0`, return `0`. If no combination of the given coins can make `amount`, return `-1`.',
+      '### Field Scenario\n\n' +
+      'Deep in the heart of Fortress IronCore\'s final vault wing, red alarm beacons spin as Act II builds toward its climax. Sgt. Knox kneels beside the blast door of Kane\'s stealth-loadout chamber, tapping a heavy steel lock that needs an exact total charge of `amount` to crack open. Our supply crate holds an unlimited stock of standard battery cells, but the breach team must sprint out under fire and cannot carry a single unnecessary ounce.\n\n' +
+      'The available cell values `coins` and the required total `amount` flash across Ghost-7\'s screen. Find the fewest total cells needed to hit `amount` cleanly — or call it off with `-1` if no mix can match the target — so Knox packs the lightest possible breach kit.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of positive integers `coins` (the available cell values, with an unlimited supply of each) and a non-negative integer `amount`. Return the **fewest total coins** needed to add up to exactly `amount`. If `amount` is `0`, return `0`. If no combination of the given coins can make `amount`, return `-1`.',
     inputFormat: 'An array of positive integers `coins` and a non-negative target integer `amount`.',
     outputFormat: 'Return the minimum number of coins that sum to `amount`, or `-1` if impossible.',
     examples: [
@@ -976,7 +1074,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'An armored scout vehicle enters a city grid from the top-left corner and must reach an extraction point in the bottom-right corner. To stay ahead of enemy patrols closing in from behind, the driver can only move **right** or **down**.\n\nYou are given two positive integers: `m` (the number of rows) and `n` (the number of columns) of an `m x n` grid. Starting at `(0, 0)`, return the total number of **distinct paths** to reach `(m - 1, n - 1)` when every move goes either one cell right or one cell down.',
+      '### Field Scenario\n\n' +
+      'Act III opens in a blinding snowstorm high on the frost-covered foothills of Citadel Zero! Having fought out of Fortress IronCore with Bravo Squad\'s salvaged launch intel, Capt. Vance\'s armored scout vehicle rolls onto the top-left corner of a shell-pocked crater field below Kane\'s mountain fortress. Sweeping enemy searchlights cut off every path behind us, leaving the driver only two safe moves at each step: straight **right** or straight **down**.\n\n' +
+      'Lt. Aria maps the battlefield as an `m x n` grid onto Ghost-7\'s terminal, with the main Citadel gate sitting at the bottom-right corner. Count every distinct safe route across the craters so Vance can pick an unpredictable approach through the blizzard.\n\n' +
+      '### Your Task\n\n' +
+      'You are given two positive integers: `m` (the number of rows) and `n` (the number of columns) of an `m x n` grid. Starting at `(0, 0)`, return the total number of **distinct paths** to reach `(m - 1, n - 1)` when every move goes either one cell right or one cell down.',
     inputFormat: 'Two positive integers: `m` (rows) and `n` (columns).',
     outputFormat: 'Return the total number of unique paths from top-left to bottom-right.',
     examples: [
@@ -1013,7 +1115,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'pivotIndex', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'At the IronHorizon Proving Grounds, Sgt. Knox runs a quick balance check on a row of cargo loads. You need to find the exact spot where the total load on the left equals the total load on the right.\n\nGiven an integer array `nums` (which may include negative numbers and zeros), return the **leftmost 0-based index `i`** where the sum of all elements strictly to the **left** of `i` equals the sum of all elements strictly to the **right** of `i` (do not include `nums[i]` itself in either sum). If `i` is `0`, the left sum is `0`; if `i` is the last index, the right sum is `0`. Return `-1` if no such balance index exists.',
+      '### Field Scenario\n\n' +
+      'Between live campaign deployments, Sgt. Knox waves Ghost-7 onto the steel floor of Hangar Delta\'s Live-Fire Range — no mission map, no hints, and a flashing countdown clock bolted to the ceiling. A heavy cargo drop-plane sits idling with engines roaring while load crews test how a row of weighted supply pallets balances along the bay floor. If the load tilts even slightly off-center during takeoff, the aircraft will nose-dive off the icy runway.\n\n' +
+      'Knox slaps an unmarked integer array `nums` onto your range console, representing each pallet\'s load along the deck. Find the leftmost 0-based balance point where the total weight strictly to the left matches the total strictly to the right before the drill buzzer fires.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer array `nums` (which may include negative numbers and zeros), return the **leftmost 0-based index `i`** where the sum of all elements strictly to the **left** of `i` equals the sum of all elements strictly to the **right** of `i` (do not include `nums[i]` itself in either sum). If `i` is `0`, the left sum is `0`; if `i` is the last index, the right sum is `0`. Return `-1` if no such balance index exists.',
     inputFormat: 'An integer array `nums`.',
     outputFormat: 'Return the leftmost balance index `i`, or `-1` if none exists.',
     examples: [
@@ -1048,7 +1154,12 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'findPeakElement', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'During a live-fire radar drill, Lt. Aria needs you to pinpoint a signal peak — any position along a ridge scan where the reading stands strictly higher than both of its immediate neighbors.\n\nYou are given an integer array `nums` where no two neighboring values are equal. A **peak element** is one that is strictly greater than its left and right neighbors. Treat the out-of-bounds edges (`nums[-1]` and `nums[n]`) as negative infinity, so index `0` is a peak if it beats `nums[1]` (or if the array has length `1`), and the last index is a peak if it beats its left neighbor.\n\nReturn the **0-based index** of any valid peak element. If multiple peaks exist, returning **any** of them is accepted.',
+      '### Field Scenario\n\n' +
+      'Drill Two kicks off inside Hangar Delta\'s Live-Fire Range before Ghost-7 even catches a breath. Lt. Aria flips the range projector to an unmarked mountain ridge scan built from real Obsidian Eclipse radar traces, while Sgt. Knox taps his stopwatch beside the glass booth. Somewhere along this jagged line of distinct neighboring readings sits a signal peak standing strictly taller than both points right next to it.\n\n' +
+      'The elevation array `nums` flashes onto your terminal under a tight speed test designed to punish slow scanning. Pinpoint the 0-based index of any valid peak fast enough to beat the simulated enemy frequency hop and clear Range Drill Two.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` where no two neighboring values are equal. A **peak element** is one that is strictly greater than its left and right neighbors. Treat the out-of-bounds edges (`nums[-1]` and `nums[n]`) as negative infinity, so index `0` is a peak if it beats `nums[1]` (or if the array has length `1`), and the last index is a peak if it beats its left neighbor.\n\n' +
+      'Return the **0-based index** of any valid peak element. If multiple peaks exist, returning **any** of them is accepted.',
     inputFormat: 'An integer array `nums` where adjacent elements are always distinct.',
     outputFormat: 'Return the 0-based index of any valid peak element.',
     examples: [
@@ -1083,7 +1194,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'longestConsecutive', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'Intercepted enemy message IDs arrived completely out of order, with duplicates mixed in and some numbers missing. Command wants to measure the longest unbroken chain of consecutive IDs hidden inside the list.\n\nGiven an unsorted integer array `nums` (which may be empty, contain duplicates, or include negative values), return the length of the longest sequence of **consecutive integers** (`x, x + 1, x + 2, ...`) whose values all appear somewhere in `nums`. The elements do **not** need to sit next to each other in `nums`, and duplicate values do not add extra length. If `nums` is empty, return `0`.',
+      '### Field Scenario\n\n' +
+      'The ceiling lamps dim to amber in Hangar Delta as Sgt. Knox boots up Drill Three on the Live-Fire Range. Lt. Aria pipes in a scrambled batch of intercepted Obsidian Eclipse message IDs, tossed completely out of order with stray duplicates and missing numbers scattered everywhere. In the field, Viktor Kane rotates his cipher keys the moment our decoders fall behind, so speed counts just as much as accuracy.\n\n' +
+      'That unsorted array `nums` hits Ghost-7\'s screen with the range clock already ticking down. Measure the exact length of the longest unbroken streak of consecutive whole numbers hidden inside `nums` so Aria can verify your live-fire readiness.\n\n' +
+      '### Your Task\n\n' +
+      'Given an unsorted integer array `nums` (which may be empty, contain duplicates, or include negative values), return the length of the longest sequence of **consecutive integers** (`x, x + 1, x + 2, ...`) whose values all appear somewhere in `nums`. The elements do **not** need to sit next to each other in `nums`, and duplicate values do not add extra length. If `nums` is empty, return `0`.',
     inputFormat: 'An unsorted integer array `nums` (may be empty or contain duplicates).',
     outputFormat: 'Return the length of the longest consecutive integer sequence.',
     examples: [
@@ -1118,7 +1233,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'minJumps', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'A fast strike rover must cross a jammed canyon using booster pads spaced along the floor. Reaching the far end is guaranteed, so Sgt. Knox wants the **fewest jumps** needed to make it across.\n\nYou are given a non-empty array of non-negative integers `nums`. Starting at **index `0`**, `nums[i]` tells you the **maximum** number of steps forward you can jump from index `i` (any distance from `1` up to `nums[i]`). Reaching the last index `nums.length - 1` is guaranteed. Return the **minimum number of jumps** needed to reach the last index (`0` jumps if the array has length `1`).',
+      '### Field Scenario\n\n' +
+      'Capt. Vance steps onto the upper catwalk of Hangar Delta\'s Live-Fire Range to watch Drill Four play out on the holographic terrain table. Simulated mortar fire blasts craters down a jammed canyon supply corridor, leaving only scattered booster pads across the floor. Reaching the extraction ramp at the far end is always possible, yet Sgt. Knox sets the bar higher: every wasted leap burns precious seconds under enemy fire.\n\n' +
+      'An array `nums` detailing the maximum forward leap from each pad flashes onto Ghost-7\'s terminal. Calculate the absolute fewest jumps needed to carry our strike rover from index `0` to the final pad and pass Vance\'s readiness check.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-empty array of non-negative integers `nums`. Starting at **index `0`**, `nums[i]` tells you the **maximum** number of steps forward you can jump from index `i` (any distance from `1` up to `nums[i]`). Reaching the last index `nums.length - 1` is guaranteed. Return the **minimum number of jumps** needed to reach the last index (`0` jumps if the array has length `1`).',
     inputFormat: 'A non-empty array of non-negative integers `nums` (reaching the end is guaranteed).',
     outputFormat: 'Return the minimum number of jumps required to reach the last index.',
     examples: [
@@ -1153,7 +1272,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'canPartition', params: [{ name: 'nums', type: 'int[]' }], returnType: 'boolean' },
     description:
-      'Two cargo helicopters are lifting off from the proving grounds, and the load crew wants to divide all supply crates between them so both choppers carry the **exact same total weight**.\n\nGiven an array of positive integers `nums` representing the crate weights, return `true` if you can split **every** element into two separate groups with identical sums, and `false` otherwise. Every number must go into one of the two groups — you cannot skip a crate or split a crate in half.',
+      '### Field Scenario\n\n' +
+      'Rain lashes the hangar roof during Drill Five at Hangar Delta\'s Live-Fire Range as Sgt. Knox fires up the twin-helicopter extraction simulator. Two heavy rescue choppers sit spinning on the tarmac with a pile of uneven supply crates stacked between them. To keep both aircraft stable through high mountain crosswinds, the load crew must divide every single crate so both choppers haul the exact same combined weight — with no crate left behind or cracked open.\n\n' +
+      'The crate weights drop onto Ghost-7\'s console as a positive integer array `nums` while the simulated flight window closes. Check whether an exact equal-weight split is possible so Knox can clear both choppers for liftoff.\n\n' +
+      '### Your Task\n\n' +
+      'Given an array of positive integers `nums` representing the crate weights, return `true` if you can split **every** element into two separate groups with identical sums, and `false` otherwise. Every number must go into one of the two groups — you cannot skip a crate or split a crate in half.',
     inputFormat: 'An array of positive integers `nums`.',
     outputFormat: 'Return `true` if `nums` can be split into two equal-sum groups, or `false` otherwise.',
     examples: [
@@ -1194,7 +1317,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'trailingZeroes', params: [{ name: 'n', type: 'int' }], returnType: 'int' },
     description:
-      'An Obsidian Eclipse cipher generates massive factorial keys (`n!`), and Lt. Aria discovered that its final unlock code is simply the number of zeros sitting at the very end of `n!`. Because `n` can be as large as one billion, multiplying out `n!` directly is completely impossible.\n\nRemember that **`n` factorial** (`n!`) is the product of all whole numbers from `1` up to `n` (with `0! = 1` and `5! = 1 * 2 * 3 * 4 * 5 = 120`). Given a non-negative integer `n`, return the exact count of **trailing zeros** at the right end of `n!`.',
+      '### Field Scenario\n\n' +
+      'Just as Sgt. Knox pockets the loot from the factor vault along the Northern Border Wall, Viktor Kane hijacks the guard-room speaker with a dry laugh. He throws down a digital padlock driven by monstrous factorial numbers (`n!`), boasting that trying to multiply `n!` out directly will fry Ghost-7\'s field laptop in an instant. Lt. Aria studies the flashing keypad and grins — Kane\'s lock only checks how many zeros sit at the very end of `n!`.\n\n' +
+      'An integer `n` — potentially climbing all the way up to one billion — glows on Ghost-7\'s terminal while the border locker counts down to auto-wipe. Report the exact count of trailing zeros at the right end of `n!` without ever building the giant product.\n\n' +
+      '### Your Task\n\n' +
+      'Remember that **`n` factorial** (`n!`) is the product of all whole numbers from `1` up to `n` (with `0! = 1` and `5! = 1 * 2 * 3 * 4 * 5 = 120`). Given a non-negative integer `n`, return the exact count of **trailing zeros** at the right end of `n!`.',
     inputFormat: 'A single non-negative integer `n`.',
     outputFormat: 'Return the exact number of trailing zeros at the end of `n!`.',
     examples: [
@@ -1230,7 +1357,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'isUgly', params: [{ name: 'n', type: 'int' }], returnType: 'boolean' },
     description:
-      'Ghost-7 is calibrating a radio filter that only lets through clean numbers built strictly from the base primes `2`, `3`, and `5`. Any other prime factor means the signal is jammed by enemy static.\n\nA positive integer `n` passes this check if `n > 0` and its **prime factors** come **only** from `{2, 3, 5}` (meaning you can divide `n` down to `1` using nothing but `2`, `3`, and `5`). By definition, `1` counts as valid (`true`), while `0` and all negative numbers always return `false`. Return `true` if `n` passes, or `false` otherwise.',
+      '### Field Scenario\n\n' +
+      'Finishing our sweep of the Northern Border Wall\'s signal lockers, Lt. Aria pulls a metal case of recovered IronHorizon override keys out of a smashed console. She warns Ghost-7 not to plug them straight into our squad radios — Viktor Kane\'s saboteurs slipped fake trap keys into the stack to burn out allied receivers. Genuine IronHorizon harmonic keys only break down cleanly into the base prime factors `2`, `3`, and `5`, with nothing else mixed in.\n\n' +
+      'Each candidate key arrives on your terminal as a single signed integer `n`. Verify whether `n` is a clean harmonic key built exclusively from `2`, `3`, and `5` so our team keeps the real codes and dumps Kane\'s fakes.\n\n' +
+      '### Your Task\n\n' +
+      'A positive integer `n` passes this check if `n > 0` and its **prime factors** come **only** from `{2, 3, 5}` (meaning you can divide `n` down to `1` using nothing but `2`, `3`, and `5`). By definition, `1` counts as valid (`true`), while `0` and all negative numbers always return `false`. Return `true` if `n` passes, or `false` otherwise.',
     inputFormat: 'A single signed integer `n` (may be negative, zero, or positive).',
     outputFormat: 'Return `true` if `n` is positive and only has prime factors `2`, `3`, or `5`; otherwise return `false`.',
     examples: [
@@ -1266,7 +1397,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'majorityElementII', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int[]' },
     description:
-      'Three allied recon squads are voting on priority targets across the border, and Capt. Vance wants to highlight every target ID that received **more than one-third** of all votes.\n\nGiven an integer array `nums` of length `n`, return all distinct values that appear **strictly more than** `floor(n / 3)` times (more than one-third of `n`, rounded down — for example, in a 4-item array, `floor(4 / 3) = 1`, so a value needs at least `2` occurrences). Return the qualifying numbers sorted from **smallest to largest**, or an empty array `[]` if none qualify.',
+      '### Field Scenario\n\n' +
+      'Moments after Ghost-7 locks down Bunker One\'s central console, Lt. Aria points at a second warning banner flickering across the bunker\'s radio array. Obsidian Eclipse scout drones are no longer squatting on just one frequency — they are flooding multiple channels at once to scramble our squad comms. Capt. Vance orders a wider sweep across every listening post, targeting any channel ID that claims strictly more than one-third of all reports.\n\n' +
+      'An integer array `nums` of raw receiver votes lands on your terminal while drone rotors buzz above the bunker air vents. Find every distinct channel ID appearing strictly more than `floor(n / 3)` times, sorted smallest to largest, so Aria can silence every dominant rogue band at once.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer array `nums` of length `n`, return all distinct values that appear **strictly more than** `floor(n / 3)` times (more than one-third of `n`, rounded down — for example, in a 4-item array, `floor(4 / 3) = 1`, so a value needs at least `2` occurrences). Return the qualifying numbers sorted from **smallest to largest**, or an empty array `[]` if none qualify.',
     inputFormat: 'A non-empty integer array `nums`.',
     outputFormat: 'Return a sorted array (smallest to largest) of all distinct integers appearing strictly more than `floor(n / 3)` times.',
     examples: [
@@ -1301,7 +1436,12 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'asteroidCollision', params: [{ name: 'asteroids', type: 'int[]' }], returnType: 'int[]' },
     description:
-      'Automated cargo pods are speeding down a single narrow supply tunnel in opposite directions at the exact same speed. Sgt. Knox wants to predict which pods survive after all head-on collisions finish.\n\nYou are given an array of non-zero integers `asteroids`, ordered from left to right. The **sign** gives the direction: positive moves **right**, negative moves **left**. The **absolute value** (`|asteroids[i]|`) is the pod\'s size.\n\nWhen two pods crash head-on, the **smaller** pod breaks apart while the larger one keeps going; if they have the **exact same size**, **both** break apart. Pods moving the same way or moving away from each other never collide. Return the surviving pods in their final left-to-right order.',
+      '### Field Scenario\n\n' +
+      'Deep inside the border artillery bunker\'s weapon deck, heavy blast shutters grind open onto a single narrow launch tunnel running beneath the ridge. Alarm lights strobe orange as two rival waves of automated cargo pods and armored drones rocket straight toward each other down the tight concrete tube at identical speed. Sgt. Knox grips the bulkhead lever and refuses to step out until he knows which pods actually survive the midair crashes.\n\n' +
+      'Lt. Aria feeds the live tunnel scan into Ghost-7\'s screen as an array of non-zero integers `asteroids`, showing each pod\'s direction and size. Predict the exact surviving pods in left-to-right order so our squad steps into a clear launch tube.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of non-zero integers `asteroids`, ordered from left to right. The **sign** gives the direction: positive moves **right**, negative moves **left**. The **absolute value** (`|asteroids[i]|`) is the pod\'s size.\n\n' +
+      'When two pods crash head-on, the **smaller** pod breaks apart while the larger one keeps going; if they have the **exact same size**, **both** break apart. Pods moving the same way or moving away from each other never collide. Return the surviving pods in their final left-to-right order.',
     inputFormat: 'An array of non-zero integers `asteroids` (positive = moving right, negative = moving left).',
     outputFormat: 'Return an array of the surviving pods in left-to-right order.',
     examples: [
@@ -1343,7 +1483,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'During a readiness drill at IronHorizon HQ, `n` scouts stand in a circle to choose one volunteer for a solo mission. They count off clockwise around the circle and step out one by one until only one scout is left.\n\nThe `n` scouts are numbered `1` through `n` in clockwise order. Starting from scout `1` (who counts as step `1`), count `k` scouts clockwise and remove the `k`-th scout from the circle. Start the next count of `k` at the very next remaining scout clockwise from the one who left. Repeat until just **one** scout remains, and return that winner\'s `1`-based number.',
+      '### Field Scenario\n\n' +
+      'Past IronCore\'s subterranean range-lock bulkhead, Sgt. Knox ducks into a circular relay chamber lined with `n` humming power pylons numbered `1` through `n` clockwise around the room. Viktor Kane rigged the chamber with a ruthless automated purge ring: once tripped, the defense computer shuts down every `k`-th active pylon moving clockwise until only a single master relay stays powered. If our breach rig taps a pylon that shuts off mid-hack, the whole floor floods with stun gas.\n\n' +
+      'The relay count `n` and elimination step `k` flash across Ghost-7\'s terminal as the first pylon powers down. Predict the exact `1`-based number of the sole surviving relay so Knox wires straight into the one node that never goes dark.\n\n' +
+      '### Your Task\n\n' +
+      'The `n` relays (scouts) are numbered `1` through `n` in clockwise order. Starting from position `1` (which counts as step `1`), count `k` active positions clockwise and remove the `k`-th one from the circle. Start the next count of `k` at the very next remaining position clockwise from the one removed. Repeat until just **one** remains, and return that winner\'s `1`-based number.',
     inputFormat: 'Two positive integers: `n` (number of scouts) and `k` (counting step).',
     outputFormat: 'Return the `1`-based number of the last remaining scout.',
     examples: [
@@ -1386,7 +1530,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Obsidian Eclipse uses a giant multiplication grid to generate channel keys, where row `i` and column `j` combine to give `i * j`. Because the grid can hold up to 900 million cells, Lt. Aria needs the `k`-th smallest key without building the whole table in memory.\n\nConsider an `m x n` multiplication table where rows are numbered `1` to `m`, columns are numbered `1` to `n`, and cell `(i, j)` holds `i * j`. If all `m * n` values were sorted from smallest to largest (keeping duplicates), return the `k`-th smallest number (`1`-based).',
+      '### Field Scenario\n\n' +
+      'Inside Fortress IronCore\'s underground logistics wing, while Sgt. Knox finishes sizing battery drains and armored convoy loads, Lt. Aria cracks open a massive Obsidian Eclipse artillery ledger. Kane\'s engineers generate firing channel keys from a huge `m x n` multiplication table where row `i` and column `j` multiply to give `i * j`. With up to 900 million entries in the full grid, trying to build the table in memory will lock up Ghost-7\'s field terminal instantly.\n\n' +
+      'Three integers — rows `m`, columns `n`, and target rank `k` — sit highlighted on your console while heavy boots march past the corridor outside. Extract the `k`-th smallest key cleanly without building the grid so Aria can copy Kane\'s firing code and move on.\n\n' +
+      '### Your Task\n\n' +
+      'Consider an `m x n` multiplication table where rows are numbered `1` to `m`, columns are numbered `1` to `n`, and cell `(i, j)` holds `i * j`. If all `m * n` values were sorted from smallest to largest (keeping duplicates), return the `k`-th smallest number (`1`-based).',
     inputFormat: 'Three positive integers: `m` (rows), `n` (columns), and `k` (the `1`-based rank to find).',
     outputFormat: 'Return the `k`-th smallest integer in the `m x n` multiplication table.',
     examples: [
@@ -1428,7 +1576,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Ghost-7 is bypassing an enemy security lock that combines every code number from `left` to `right` using bitwise `AND`. Because the interval can cover billions of numbers, looping through them one by one will time out.\n\nGiven two non-negative integers `left` and `right` (`left <= right`), return the **bitwise AND** (`&`) of every integer from `left` through `right` inclusive (`left & (left + 1) & ... & right`). Remember that a binary bit stays `1` in the final answer only if that bit is `1` in **every** number within the range.',
+      '### Field Scenario\n\n' +
+      'Pushing out of IronCore\'s hardware switch room after unmasking the lone spy beacon, the squad hits an armored vault door humming with blue static. Lt. Aria plugs her cable into the side panel and discovers a brutal digital lock spanning every consecutive code integer from `left` through `right` combined with bitwise `AND`. Because Kane stretched the range across up to two billion numbers, stepping through them one by one will freeze our terminal while patrols close in.\n\n' +
+      'The two boundary integers `left` and `right` appear on Ghost-7\'s screen with a flashing lock timer underneath. Compute the exact bitwise `AND` across the entire inclusive range `[left, right]` fast enough to drop the vault bolts before the guards round the corner.\n\n' +
+      '### Your Task\n\n' +
+      'Given two non-negative integers `left` and `right` (`left <= right`), return the **bitwise AND** (`&`) of every integer from `left` through `right` inclusive (`left & (left + 1) & ... & right`). Remember that a binary bit stays `1` in the final answer only if that bit is `1` in **every** number within the range.',
     inputFormat: 'Two non-negative integers `left` and `right` (`left <= right`).',
     outputFormat: 'Return the bitwise AND of every integer in `[left, right]` inclusive.',
     examples: [
@@ -1470,7 +1622,12 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'A patrol jeep needs to complete one full clockwise loop around `n` fuel depots arranged in a circle. Starting with an empty tank, Sgt. Knox needs to know which depot to start from so the jeep never runs out of fuel before getting back to the start.\n\nYou are given two equal-length integer arrays, `gas` and `cost`, for `n` depots numbered `0` to `n - 1`. At depot `i`, you gain `gas[i]` fuel, and driving to the next clockwise depot `(i + 1) % n` burns `cost[i]` fuel. Your tank starts empty (`0`) and has unlimited capacity.\n\nReturn the **0-based starting depot index** that lets you complete the full clockwise lap without your fuel ever dropping below `0`, or return `-1` if no starting depot works. Whenever a valid start exists, it is guaranteed to be unique.',
+      '### Field Scenario\n\n' +
+      'Rolling safely off the cratered subterranean bridge, our armored convoy pulls onto Fortress IronCore\'s circular underground service highway ringed by `n` fuel depots. Mortar shells shake dust from the tunnel roof, and Sgt. Knox taps the lead truck\'s fuel needle — it is sitting dead empty. Capt. Vance needs one clean clockwise lap around the loop to pick up Bravo Squad\'s extraction gear without ever running dry between depots.\n\n' +
+      'Two equal-length arrays, `gas` (fuel waiting at each depot) and `cost` (fuel burned reaching the next depot clockwise), land on Ghost-7\'s screen. Find the unique starting depot index that completes the full lap safely, or return `-1` if the ring cannot be finished.\n\n' +
+      '### Your Task\n\n' +
+      'You are given two equal-length integer arrays, `gas` and `cost`, for `n` depots numbered `0` to `n - 1`. At depot `i`, you gain `gas[i]` fuel, and driving to the next clockwise depot `(i + 1) % n` burns `cost[i]` fuel. Your tank starts empty (`0`) and has unlimited capacity.\n\n' +
+      'Return the **0-based starting depot index** that lets you complete the full clockwise lap without your fuel ever dropping below `0`, or return `-1` if no starting depot works. Whenever a valid start exists, it is guaranteed to be unique.',
     inputFormat: 'Two equal-length integer arrays: `gas` (fuel gained at each depot) and `cost` (fuel needed to reach the next depot).',
     outputFormat: 'Return the valid 0-based starting depot index, or `-1` if no full lap is possible.',
     examples: [
@@ -1516,7 +1673,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronHorizon\'s encrypted radio handshake raises a shared code `base` to a huge power `exp`, then keeps only the remainder after dividing by `mod`. Computing `base^exp` all at once would overflow immediately, so Lt. Aria needs a faster way to find the exact remainder.\n\nGiven three integers `base`, `exp`, and `mod`, return `(base^exp) % mod` — the remainder when `base` raised to the power `exp` is divided by `mod`. Remember that any number raised to `0` equals `1`, so when `exp == 0`, return `1 % mod` (which is `1` since `mod >= 2`).',
+      '### Field Scenario\n\n' +
+      'Outside Fortress IronCore\'s blast doors, sparks shower down from the power-boost box Ghost-7 just cracked, leaving one final encrypted radio handshake locking the outer firewall. Lt. Aria reads the intercept: Kane\'s cipher raises a base code `base` to an enormous exponent `exp` reaching up to one billion, then keeps only the remainder after dividing by a lock number `mod`. Trying to calculate `base^exp` outright will overflow our hardware on the spot.\n\n' +
+      'The three integers `base`, `exp`, and `mod` blink steadily on Ghost-7\'s screen as IronCore\'s searchlights sweep overhead. Return the exact remainder `(base^exp) % mod` quickly and cleanly so Capt. Vance can send the spoofed handshake and unlock the last barrier of Act I.\n\n' +
+      '### Your Task\n\n' +
+      'Given three integers `base`, `exp`, and `mod`, return `(base^exp) % mod` — the remainder when `base` raised to the power `exp` is divided by `mod`. Remember that any number raised to `0` equals `1`, so when `exp == 0`, return `1 % mod` (which is `1` since `mod >= 2`).',
     inputFormat: 'Three integers: `base`, `exp` (non-negative exponent), and `mod` (`mod >= 2`).',
     outputFormat: 'Return the non-negative integer `(base^exp) % mod`.',
     examples: [
@@ -1551,7 +1712,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     problemType: 'function',
     functionSignature: { functionName: 'maxSubarraySumCircular', params: [{ name: 'nums', type: 'int[]' }], returnType: 'int' },
     description:
-      'At the Black-Site Proving Grounds, perimeter sensors are wired in a closed loop where the last sensor connects right back to the first one. Capt. Vance wants to find the strongest continuous surge of readings anywhere along the ring — including surges that wrap around from the end back to the start.\n\nYou are given a non-empty integer array `nums` representing a **circular** array (index `n - 1` connects directly to index `0`). Return the **maximum sum** of any non-empty continuous subarray, where each position in `nums` may be included **at most once**. If every value in `nums` is negative, you must still pick at least one element (the largest/least negative one).',
+      '### Field Scenario\n\n' +
+      'For the final drill on Hangar Delta\'s Live-Fire Range, Lt. Aria loads a black-site perimeter simulation where sensor posts are wired into a closed loop — the very last sensor feeds straight back into the first. Capt. Vance leans against the observation glass while Sgt. Knox triggers the live-fire buzzer with a grin. Unlike a flat line of sensors, the deadliest enemy energy surge here might wrap right past the end of the array and continue back through the start.\n\n' +
+      'An integer array `nums` representing readings around the circular ring streams onto Ghost-7\'s console. Find the highest possible total of any non-empty continuous slice — whether straight or wrapping around — without reusing any sensor twice, and close out Knox\'s live-fire course.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-empty integer array `nums` representing a **circular** array (index `n - 1` connects directly to index `0`). Return the **maximum sum** of any non-empty continuous subarray, where each position in `nums` may be included **at most once**. If every value in `nums` is negative, you must still pick at least one element (the largest/least negative one).',
     inputFormat: 'A non-empty integer array `nums` representing values around a circle.',
     outputFormat: 'Return a single integer: the maximum sum of any non-empty continuous subarray in the ring.',
     examples: [
@@ -1590,7 +1755,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[][]',
     },
     description:
-      'Recon drone teams reported their active flight time windows `[start, end]`, but the reports arrived out of order and several windows overlap. Air control needs all overlapping windows combined into one clean flight schedule.\n\nYou are given a 2D integer array `intervals` where each entry `[start, end]` marks a time window. Two windows **overlap** if they share any moment in time — including touching at the exact same endpoint (for example, `[1, 4]` and `[4, 5]` touch at `4` and merge into `[1, 5]`). Merge every overlapping group and return the non-overlapping intervals sorted by ascending start time.',
+      '### Field Scenario\n\n' +
+      'Pushing up through the exit hatch out of the dark fiber tunnels, our squad bursts into Sector Airspace Control to find radar tables glowing bright amber. Allied recon drones and cargo teams have been radioing in their active flight windows `[start, end]` completely out of order while dodging Obsidian Eclipse patrols. With half the lanes overlapping or touching, Sgt. Knox warns that two friendly birds are minutes from crossing paths in thick cloud cover.\n\n' +
+      'The raw list of unsorted windows lands on Ghost-7\'s terminal as a 2D array `intervals`. Merge every overlapping or touching flight window into one clean, sorted schedule so air control opens safe skies over the northern front.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a 2D integer array `intervals` where each entry `[start, end]` marks a time window. Two windows **overlap** if they share any moment in time — including touching at the exact same endpoint (for example, `[1, 4]` and `[4, 5]` touch at `4` and merge into `[1, 5]`). Merge every overlapping group and return the non-overlapping intervals sorted by ascending start time.',
     inputFormat: 'A 2D integer array `intervals` where each entry is `[start, end]`.',
     outputFormat: 'Return a 2D integer array of merged non-overlapping intervals sorted by start time.',
     examples: [
@@ -1629,7 +1798,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'A row of Obsidian Eclipse supply depots stretches along a mountain ridge, and depot `i` holds `nums[i]` power cores. However, every pair of side-by-side depots shares a linked alarm — Ghost-7 cannot raid two directly neighboring depots without exposing the squad.\n\nGiven an array of non-negative integers `nums`, select a set of depots such that **no two chosen indices sit next to each other** (you cannot pick both `i` and `i + 1`). Return the **maximum** total number of cores Ghost-7 can safely take.',
+      '### Field Scenario\n\n' +
+      'High above IronCore\'s subterranean missile launch tunnels, after climbing the long watchtower service shaft, the squad creeps along a dim catwalk lined with Obsidian Eclipse power-core bunkers. Each vault door holds a stash of energy cores (`nums[i]`) that our breach team needs for the final assault. Sgt. Knox spots taut tripwire cables linking every pair of side-by-side doors: cracking open two directly neighboring bunkers sets off the tunnel-wide alarm immediately.\n\n' +
+      'The depot counts appear on Ghost-7\'s handheld screen as a non-negative integer array `nums`. Pick the highest-value set of vaults without ever hitting two adjacent positions so our squad strips Kane\'s launch wing in total silence.\n\n' +
+      '### Your Task\n\n' +
+      'Given an array of non-negative integers `nums`, select a set of depots such that **no two chosen indices sit next to each other** (you cannot pick both `i` and `i + 1`). Return the **maximum** total number of cores Ghost-7 can safely take.',
     inputFormat: 'A non-empty array of non-negative integers `nums`.',
     outputFormat: 'Return a single integer: the maximum sum obtainable without choosing any two adjacent elements.',
     examples: [
@@ -1669,7 +1842,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Relay Alpha just picked up a fresh batch of signal strength readings from sensors across the valley — note that jammed sensors can report negative numbers. Lt. Aria needs you to report the single highest reading on the screen.\n\nYou are given a non-empty integer array `readings` (which may contain negative numbers, zeros, or positive numbers). Find and return the **largest** integer in `readings`. Make sure your code handles arrays where every single reading is negative.',
+      '### Field Scenario\n\n' +
+      'Midnight wind rattles the shutters of Outpost Zero just moments after Field Radio Alpha sputters back to life and Sgt. Knox finishes counting our emergency supply crates and guard posts. Suddenly, a burst of interference from Viktor Kane\'s blackout pulse floods our valley sensor monitor with scrambled signal readings — including negative numbers coming from jammed border relays. Lt. Aria leans over Ghost-7\'s shoulder, trying to trace the single strongest spike back to its source.\n\n' +
+      'The full batch of sensor readings lands on your terminal as a non-empty integer array `readings`. Find and return the single largest number in `readings` — even if every sensor on the board went negative — so Aria locks onto where Kane\'s attack began.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-empty integer array `readings` (which may contain negative numbers, zeros, or positive numbers). Find and return the **largest** integer in `readings`. Make sure your code handles arrays where every single reading is negative.',
     inputFormat: 'A non-empty integer array `readings`.',
     outputFormat: 'Return the single largest integer in `readings`.',
     examples: [
@@ -1710,7 +1887,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Short border alerts arrive at Relay Alpha as strings made of uppercase letters, digits, and underscores. Before passing an alert up to Capt. Vance, you need to count how many times a specific flag character appears in the message.\n\nYou are given a string `transmission` and a single-character string `target`. Count and return the exact number of times `target` appears anywhere inside `transmission`, or return `0` if it never appears.',
+      '### Field Scenario\n\n' +
+      'Minutes after tracing the blackout spike at Outpost Zero, a weak, crackling transmission breaks through the midnight static on Field Radio Alpha. Lt. Aria cranks the headset volume and catches a faint SOS — trapped survivors from Bravo Squad are tapping short coded alerts out of the northern hills before their batteries die. Before passing the alert up to Capt. Vance, Aria needs to verify Bravo\'s distress code by counting one exact flag character.\n\n' +
+      'The raw alert text `transmission` and a single-character flag `target` flash onto Ghost-7\'s screen. Count exactly how many times `target` appears inside `transmission` so Command confirms Bravo Squad is alive and prepares our rescue push.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a string `transmission` and a single-character string `target`. Count and return the exact number of times `target` appears anywhere inside `transmission`, or return `0` if it never appears.',
     inputFormat: 'A string `transmission` followed by a single-character string `target`.',
     outputFormat: 'Return the exact count of how many times `target` appears in `transmission`.',
     examples: [
@@ -1748,7 +1929,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'A recon satellite scans an Obsidian Eclipse compound laid out as a rectangular grid of rooms. Its camera spirals inward clockwise starting from the top-left corner so it sweeps the outer walls before checking the interior.\n\nYou are given an `m x n` 2D integer grid `matrix` (`m` rows and `n` columns). Return a single 1D array listing every cell in **clockwise spiral order**: start at `(0, 0)`, move right across the top row, down the right column, left across the bottom row, up the left column, and keep spiraling inward until every cell has been visited exactly once.',
+      '### Field Scenario\n\n' +
+      'With Bunker One\'s sentry line silenced and rogue radio bands swept clean, the squad stands before the bunker\'s heavy central map vault. Capt. Vance cracks the steel cover and pulls a live rectangular room-code scan onto Ghost-7\'s terminal — inside those encrypted memory blocks sit the coordinates pointing toward Bravo Squad\'s trail. To block casual thieves, Kane stored Bunker One\'s security key in an inward clockwise spiral wrapping from the outer wall straight to the center.\n\n' +
+      'The full `m x n` grid `matrix` now glows on your display while distant blasts shake the ceiling dust loose. Read out every single cell in exact clockwise spiral order so Vance unlocks Bunker One\'s files and pushes us into the comms archive.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an `m x n` 2D integer grid `matrix` (`m` rows and `n` columns). Return a single 1D array listing every cell in **clockwise spiral order**: start at `(0, 0)`, move right across the top row, down the right column, left across the bottom row, up the left column, and keep spiraling inward until every cell has been visited exactly once.',
     inputFormat: 'A 2D integer array `matrix` with `m` rows and `n` columns.',
     outputFormat: 'Return a 1D integer array containing all numbers in clockwise spiral order.',
     examples: [
@@ -1790,7 +1975,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'boolean',
     },
     description:
-      'Enemy squads disguise their callsigns by shuffling the letters into a different order. Lt. Aria wants to check whether two intercepted words are really the same callsign with its letters rearranged.\n\nGiven two lowercase English strings `s` and `t`, return `true` if `t` is an **anagram** of `s`, and `false` otherwise. Two words are anagrams if they use the **exact same letters the exact same number of times** (in any order). If `s` and `t` have different lengths, they can never be anagrams.',
+      '### Field Scenario\n\n' +
+      'Stepping past Bunker One\'s open map vault into its smoky comms and supply room, our boots crunch across piles of shredded supply logs and half-wiped hard drives. Lt. Aria pulls two radio transcripts off a sparking recorder and frowns — Obsidian Eclipse mimics have been disguising intercepted squad callsigns by shuffling their exact letters into a new order. If Capt. Vance answers a fake patrol, our team walks straight into an ambush.\n\n' +
+      'Two lowercase strings `s` and `t` flash side by side on Ghost-7\'s screen. Check whether `t` is a true letter-for-letter anagram of `s` so Aria separates genuine IronHorizon callsigns from Kane\'s forged decoys.\n\n' +
+      '### Your Task\n\n' +
+      'Given two lowercase English strings `s` and `t`, return `true` if `t` is an **anagram** of `s`, and `false` otherwise. Two words are anagrams if they use the **exact same letters the exact same number of times** (in any order). If `s` and `t` have different lengths, they can never be anagrams.',
     inputFormat: 'Two lowercase strings `s` and `t`.',
     outputFormat: 'Return `true` if `t` is an anagram of `s`, or `false` otherwise.',
     examples: [
@@ -1829,7 +2018,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Ghost-7 is scanning a lowercase enemy radio stream for a hidden trigger letter. Decoy letters always repeat two or more times, so the very first character in the stream that never repeats anywhere else is the real trigger.\n\nGiven a lowercase string `s`, find the **first** character (from left to right) that appears **exactly once** in the whole string, and return its **0-based index**. If every character repeats at least once, return `-1`.',
+      '### Field Scenario\n\n' +
+      'Deeper inside Bunker One\'s comms archive, sparks pop from a dying tape deck as Sgt. Knox catches Kane\'s decoy bots flooding a lowercase radio stream with junk letters. The trick is sneaky yet consistent: every fake decoy symbol repeats two or more times across the broadcast to drown out our real coordinates. Only the very first character that never repeats anywhere in the entire message marks the genuine trigger.\n\n' +
+      'That noisy lowercase string `s` streams directly onto Ghost-7\'s terminal before the backup drive wipes itself clean. Find the 0-based index of the first non-repeating character — or return `-1` if every letter repeats — so Knox saves the archive key in time.\n\n' +
+      '### Your Task\n\n' +
+      'Given a lowercase string `s`, find the **first** character (from left to right) that appears **exactly once** in the whole string, and return its **0-based index**. If every character repeats at least once, return `-1`.',
     inputFormat: 'A non-empty lowercase string `s`.',
     outputFormat: 'Return the 0-based index of the first non-repeating character, or `-1` if every character repeats.',
     examples: [
@@ -1867,7 +2060,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'A coastal listening post captured a binary radio stream made purely of `0`s and `1`s. Lt. Aria suspects a hidden message sits inside the **longest continuous stretch** that has an equal number of `0`s and `1`s.\n\nYou are given an integer array `nums` containing only `0`s and `1`s. Return the **maximum length** of a **continuous subarray** (side-by-side elements with no gaps) that contains the exact same count of `0`s and `1`s. If no non-empty balanced subarray exists (for instance, all `0`s or all `1`s), return `0`.',
+      '### Field Scenario\n\n' +
+      'Just as Ghost-7 reaches the final comms locker holding the map toward Red Dam, Viktor Kane\'s voice cuts over the bunker intercom with a mocking sneer. Every terminal in the room locks up and floods with an endless binary stream of `0`s and `1`s designed to bury our decryption key. Lt. Aria grabs Ghost-7\'s shoulder: Kane\'s override latch only opens for the longest continuous slice holding an exact equal mix of `0`s and `1`s.\n\n' +
+      'The binary sequence lands on your screen as an integer array `nums` made purely of `0`s and `1`s. Measure the length of the longest balanced continuous subarray to shatter Kane\'s comms lock and open the road to Red Dam.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` containing only `0`s and `1`s. Return the **maximum length** of a **continuous subarray** (side-by-side elements with no gaps) that contains the exact same count of `0`s and `1`s. If no non-empty balanced subarray exists (for instance, all `0`s or all `1`s), return `0`.',
     inputFormat: 'An integer array `nums` containing only `0`s and `1`s.',
     outputFormat: 'Return the length of the longest continuous subarray with equal numbers of `0`s and `1`s (`0` if none exists).',
     examples: [
@@ -1909,7 +2106,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Capt. Vance needs to tune three separate radio transmitters so their combined frequency lands as close as possible to an exact jamming target `target`.\n\nYou are given an integer array `nums` (containing at least 3 numbers) and an integer `target`. Pick **three elements at three different indices** in `nums` whose sum is **as close as possible** to `target` (minimizing `|sum - target|`), and return that exact three-element **sum**. Every test case is guaranteed to have a unique closest sum.',
+      '### Field Scenario\n\n' +
+      'Rain lashes the concrete parapet of Red Dam moments after Ghost-7 sorts the alert board, when Obsidian Eclipse gunship drones swoop out of the storm clouds. Lt. Aria sprints to three portable signal emitters bolted along the walkway, shouting that combining three distinct channels will knock the drones out of the sky. Capt. Vance grabs cover behind a winch and orders Ghost-7 to land the combined total as close as possible to the jamming frequency `target`.\n\n' +
+      'An integer array `nums` of available emitter frequencies and the exact `target` value flash across your screen while tracer fire sparks off the concrete. Pick three elements at three different positions whose sum lands closest to `target` and drop Kane\'s drone cover.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` (containing at least 3 numbers) and an integer `target`. Pick **three elements at three different indices** in `nums` whose sum is **as close as possible** to `target` (minimizing `|sum - target|`), and return that exact three-element **sum**. Every test case is guaranteed to have a unique closest sum.',
     inputFormat: 'An integer array `nums` (length at least 3) and an integer `target`.',
     outputFormat: 'Return the sum of the three elements whose total is closest to `target`.',
     examples: [
@@ -1954,7 +2155,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Enemy static corrupted parts of an uppercase radio channel string `s`. Ghost-7 has enough override charge to change **at most `k`** characters to any uppercase letter — Lt. Aria wants to produce the longest unbroken run of one single letter.\n\nYou are given an uppercase English string `s` and a non-negative integer `k`. You may pick up to `k` positions in `s` and replace each of them with any uppercase letter. Return the length of the **longest continuous substring** (side-by-side characters with no gaps) made entirely of the same letter after at most `k` replacements.',
+      '### Field Scenario\n\n' +
+      'High on fog-shrouded Watchtower Ridge, icy gusts whip across steel antenna towers as Kane\'s hillside jammers chop our squad\'s radio carrier into jagged static. Capt. Vance checks the battery readout on our portable override rig: there is just enough power left to replace **at most `k`** corrupted letters in our uppercase broadcast string `s`. Lt. Aria needs the longest unbroken run of one single letter to punch a steady distress signal over the ridge.\n\n' +
+      'The corrupted transmission `s` and our exact replacement limit `k` blink on Ghost-7\'s terminal while ridge spotlights sweep the mist below. Calculate the longest uniform single-letter substring you can forge within `k` swaps so our squad regains contact with Command.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an uppercase English string `s` and a non-negative integer `k`. You may pick up to `k` positions in `s` and replace each of them with any uppercase letter. Return the length of the **longest continuous substring** (side-by-side characters with no gaps) made entirely of the same letter after at most `k` replacements.',
     inputFormat: 'An uppercase string `s` and a non-negative integer `k` (maximum replacements allowed).',
     outputFormat: 'Return the maximum length of a continuous single-letter substring achievable.',
     examples: [
@@ -1996,7 +2201,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'string',
     },
     description:
-      'Command intercepted a long enemy broadcast `s` and knows a short key `t` of required characters is hidden inside it. To decode the burst cleanly, Ghost-7 needs the **shortest continuous slice** of `s` that holds every character from `t`.\n\nYou are given two strings `s` and `t`. Return the **shortest continuous substring** of `s` that contains **every character of `t`**, including duplicate counts (if `t` has two `"A"`s, your slice must have at least two `"A"`s). The characters from `t` can appear in any order with extra characters in between. Every test case guarantees one unique shortest valid substring exists.',
+      '### Field Scenario\n\n' +
+      'With the hillside jammers on Watchtower Ridge flickering under Lt. Aria\'s counter-signal, Viktor Kane cuts straight across our squad frequency with a cold challenge. He blasts a massive scrambled broadcast onto every headset, boasting that our ridge shutdown key is hidden inside the noise if Ghost-7 is sharp enough to cut it clean. Capt. Vance orders Aria to record the full transmission before the ridge antenna array reboots.\n\n' +
+      'Two strings drop onto your terminal: the long intercepted broadcast `s` and the exact required key characters `t`. Carve out the shortest continuous slice of `s` containing every single letter of `t` (with full duplicate counts) to silence Watchtower Ridge and push on toward the artillery bunker.\n\n' +
+      '### Your Task\n\n' +
+      'You are given two strings `s` and `t`. Return the **shortest continuous substring** of `s` that contains **every character of `t`**, including duplicate counts (if `t` has two `"A"`s, your slice must have at least two `"A"`s). The characters from `t` can appear in any order with extra characters in between. Every test case guarantees one unique shortest valid substring exists.',
     inputFormat: 'A transmission string `s` and a required key string `t`.',
     outputFormat: 'Return the shortest continuous substring of `s` containing every character of `t`.',
     examples: [
@@ -2035,7 +2244,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Viktor Kane\'s citadel is guarded by a row of upright energy shield panels standing side by side, each of width `1` and height `heights[i]`. Sgt. Knox wants to find the **largest solid rectangle** that fits completely inside this stepped wall outline.\n\nYou are given an array of non-negative integers `heights`, where each bar has width `1` and height `heights[i]`. Any rectangle resting along the base across a continuous stretch of bars from `L` to `R` has width `R - L + 1` and height equal to at most the **shortest bar** in that stretch. Return the **largest rectangular area** (`width * height`) that fits completely inside the bars.',
+      '### Field Scenario\n\n' +
+      'With the artillery bunker\'s weapon consoles freed and the launch tunnel cleared, one towering obstacle blocks the stairwell leading down into the dark maintenance tunnels. Viktor Kane dropped a stepped curtain of upright armored shield panels across the bay — each panel one unit wide, standing shoulder to shoulder at jagged, uneven heights. Over the crackling intercom, Kane dares Ghost-7 to break through before bunker reinforcements seal the deck.\n\n' +
+      'Sgt. Knox arms our last shaped breach charge as the panel heights land on your screen as an integer array `heights`. Calculate the largest solid rectangular area that fits completely inside the stepped barrier so Knox blows a clean hole straight into the tunnels below.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of non-negative integers `heights`, where each bar has width `1` and height `heights[i]`. Any rectangle resting along the base across a continuous stretch of bars from `L` to `R` has width `R - L + 1` and height equal to at most the **shortest bar** in that stretch. Return the **largest rectangular area** (`width * height`) that fits completely inside the bars.',
     inputFormat: 'An array of non-negative integers `heights` giving bar heights from left to right (each bar has width `1`).',
     outputFormat: 'Return a single integer: the largest rectangular area that fits inside the histogram.',
     examples: [
@@ -2077,7 +2290,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'ListNode',
     },
     description:
-      'A courier relay chain links checkpoints one after another from start to finish, and intel just warned Capt. Vance that the `n`-th checkpoint counting backward from the tail end has been compromised. You need to unlink that single node from the chain.\n\nYou are given the `head` of a **singly linked list** and a positive integer `n` (`1 <= n <= list length`). Remove the **`n`-th node from the end** (`n = 1` means the very last node, `n = 2` means the second-to-last node, and `n = list length` means the very first node) and return the head of the updated list. If removing that node leaves the list empty, return `null` (`[]`).',
+      '### Field Scenario\n\n' +
+      'Moving deeper through the damp, echoing fiber-optic tunnels after splicing the twin supply convoys, Capt. Vance suddenly raises a fist to halt the squad. Lt. Aria\'s line scanner glows sharp crimson along our main one-way courier relay chain — Obsidian Eclipse sneaked a listening wiretap onto the cable exactly `n` checkpoints back from the tail end. Leaving that compromised node wired in feeds every single squad order straight to Kane.\n\n' +
+      'The relay chain\'s starting node `head` and backward offset `n` appear on Ghost-7\'s portable terminal while Sgt. Knox readies the wire cutters. Unlink that single `n`-th node from the end cleanly and keep the rest of the chain intact.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `head` of a **singly linked list** and a positive integer `n` (`1 <= n <= list length`). Remove the **`n`-th node from the end** (`n = 1` means the very last node, `n = 2` means the second-to-last node, and `n = list length` means the very first node) and return the head of the updated list. If removing that node leaves the list empty, return `null` (`[]`).',
     inputFormat: 'A singly linked list `head` followed by a `1`-based integer `n` counting backward from the end.',
     outputFormat: 'Return the head of the linked list with the `n`-th node from the end removed.',
     examples: [
@@ -2119,7 +2336,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'ListNode',
     },
     description:
-      'IronHorizon couriers scramble their route order by flipping every full group of `k` checkpoints backward along the chain, while leaving any smaller leftover group at the very end untouched.\n\nYou are given the `head` of a **singly linked list** and a positive integer `k`. Going from the start of the list, reverse every consecutive full group of `k` nodes in place. If the remaining nodes at the end are **strictly fewer than `k`**, keep them in their original order. Return the head of the updated linked list.',
+      '### Field Scenario\n\n' +
+      'At the heavy steel ladder hatch separating the dark fiber tunnels from Sector Airspace Control overhead, Viktor Kane\'s packet sniffers lock down our last intact courier relay line. To slip past his deep-packet tripwires and pop the tunnel hatch, IronHorizon couriers scramble the route by reversing every full block of `k` checkpoints backward along the chain. Any smaller leftover group trailing at the very end must stay untouched so the exit beacon still aligns.\n\n' +
+      'The relay chain `head` and group size `k` glow on Ghost-7\'s screen while cold air drafts down through the hatch seam above. Flip every complete consecutive group of `k` nodes cleanly to spoof Kane\'s scanner and climb into Sector Airspace Control.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `head` of a **singly linked list** and a positive integer `k`. Going from the start of the list, reverse every consecutive full group of `k` nodes in place. If the remaining nodes at the end are **strictly fewer than `k`**, keep them in their original order. Return the head of the updated linked list.',
     inputFormat: 'A singly linked list `head` and a positive integer group size `k`.',
     outputFormat: 'Return the head of the linked list after reversing every full group of `k` nodes.',
     examples: [
@@ -2161,7 +2382,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[][]',
     },
     description:
-      'Air control already maintains a clean, sorted flight schedule `intervals` with zero overlapping time windows. Suddenly, Capt. Vance requests an urgent new flight window `newInterval` that needs to be slotted in cleanly.\n\nYou are given a 2D array `intervals` of non-overlapping `[start, end]` windows already sorted by ascending start time (note that `intervals` may be empty), plus a new window `newInterval = [newStart, newEnd]`. Insert `newInterval` and **merge any windows that overlap or touch at an endpoint** (for example, `[1, 3]` and `[2, 5]` merge into `[1, 5]`). Return the updated schedule, still sorted and non-overlapping.',
+      '### Field Scenario\n\n' +
+      'Minutes after Ghost-7 untangles the overlapping drone corridors inside Sector Airspace Control, an urgent Mayday bursts across the control-room speakers. An allied rescue chopper carrying wounded scouts is diving in through enemy flak and needs an immediate safe landing window. Capt. Vance grabs the headset and calls out the chopper\'s urgent flight slot `newInterval`, asking Ghost-7 to weave it cleanly into our already-sorted, conflict-free schedule.\n\n' +
+      'Your console displays the clean sorted array `intervals` alongside the urgent incoming window `newInterval`. Insert the new flight and merge every window it overlaps or touches so air control guides the rescue bird onto the tarmac without a midair collision.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a 2D array `intervals` of non-overlapping `[start, end]` windows already sorted by ascending start time (note that `intervals` may be empty), plus a new window `newInterval = [newStart, newEnd]`. Insert `newInterval` and **merge any windows that overlap or touch at an endpoint** (for example, `[1, 3]` and `[2, 5]` merge into `[1, 5]`). Return the updated schedule, still sorted and non-overlapping.',
     inputFormat: 'A sorted 2D array of non-overlapping `intervals` and a 2-element array `newInterval`.',
     outputFormat: 'Return the updated 2D array of sorted, non-overlapping intervals.',
     examples: [
@@ -2200,7 +2425,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Too many recon flights were booked in the same airspace lane, leaving overlapping flight windows on the schedule. Air control wants to keep as many safe, conflict-free flights as possible by cancelling the **fewest** windows.\n\nYou are given a 2D integer array `intervals` where each entry `[start, end]` marks a flight window. Return the **minimum number of windows you must remove** so that no two remaining windows overlap. Note that windows that only **touch at an endpoint** do **not** overlap — for example, `[1, 2]` and `[2, 3]` can both stay with `0` removals.',
+      '### Field Scenario\n\n' +
+      'Enemy anti-air guns open fire along the northern cliffs, squeezing every allied recon jet and transport bird into one narrow corridor on Sector Airspace Control\'s radar board. Flight windows are stacking on top of each other, threatening to stall our final push toward Fortress IronCore\'s gates. Capt. Vance refuses to ground a single sortie unnecessarily — keep as many safe flights in the air as possible by cutting the fewest conflicting windows.\n\n' +
+      'The full list of scheduled flight times lands on Ghost-7\'s screen as a 2D array `intervals`. Compute the minimum number of windows to cancel so zero remaining flights overlap and our air cover clears the road to IronCore\'s Outer Firewall.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a 2D integer array `intervals` where each entry `[start, end]` marks a flight window. Return the **minimum number of windows you must remove** so that no two remaining windows overlap. Note that windows that only **touch at an endpoint** do **not** overlap — for example, `[1, 2]` and `[2, 3]` can both stay with `0` removals.',
     inputFormat: 'A 2D integer array `intervals` where each element is `[start, end]`.',
     outputFormat: 'Return the minimum number of intervals to remove so the rest do not overlap.',
     examples: [
@@ -2239,7 +2468,11 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'An enemy jammer scrambled the order of incoming data packets at IronHorizon HQ. Lt. Aria measures how heavily scrambled the stream is by counting every pair of packets that arrived out of order.\n\nYou are given an integer array `nums`. A pair of indices `(i, j)` is called an **inversion** if `i < j` (the first packet arrived earlier) and `nums[i] > nums[j]` (the earlier packet has a strictly larger value than the later packet). Return the **total number of inversions** across `nums`. An already sorted array has `0` inversions, and equal values (`nums[i] == nums[j]`) do **not** count as an inversion.',
+      '### Field Scenario\n\n' +
+      'Act I reaches its breaking point at the massive blast doors of Fortress IronCore! With the gate pulses timed, the orbital power boost cracked, and Kane\'s encrypted handshake bypassed, only one last-ditch radar scrambler keeps the fortress sealed shut. Red warning strobes spin across the snow as Kane\'s jammer jumbles our incoming telemetry packets out of order, daring Ghost-7 to measure the exact chaos before the defense grid locks down for good.\n\n' +
+      'The scrambled packet stream drops onto your console as an integer array `nums` while Capt. Vance and Sgt. Knox stack up beside the blast door. Count every out-of-order inversion pair across `nums` so Lt. Aria untangles the static, blows the Outer Firewall wide open, and launches our assault into Act II.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums`. A pair of indices `(i, j)` is called an **inversion** if `i < j` (the first packet arrived earlier) and `nums[i] > nums[j]` (the earlier packet has a strictly larger value than the later packet). Return the **total number of inversions** across `nums`. An already sorted array has `0` inversions, and equal values (`nums[i] == nums[j]`) do **not** count as an inversion.',
     inputFormat: 'A non-empty integer array `nums`.',
     outputFormat: 'Return the exact total count of out-of-order inversion pairs in `nums`.',
     examples: [

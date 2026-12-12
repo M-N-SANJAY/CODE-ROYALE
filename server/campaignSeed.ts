@@ -85,7 +85,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
     problemType: 'stdio',
     functionSignature: { functionName: 'solve', params: [], returnType: 'void' },
     description:
-      'Relay Station Bravo went completely dark after Viktor Kane\'s blackout attack, and our squad needs a live radio link before heading out. Lt. Aria wants you to test the outpost radio by sending our exact startup greeting.\n\nYour task is simple: print the exact phrase `Hello, Code Royale!` to standard output.\n\nMake sure every letter, capital letter, comma, space, and exclamation mark matches exactly—do not print any extra words or blank lines around it.',
+      '### Field Scenario\n\n' +
+      'Midnight frost rattles the blast shutters of Outpost Zero as Viktor Kane\'s sudden blackout attack plunges the whole base into darkness. Emergency red bulbs flicker back on across the command room while snow beats against the roof, and Captain Vance barks for an immediate comms check before Obsidian Eclipse scouts reach the valley. Across the console, Lt. Aria finishes hot-wiring Field Radio Alpha so we can reconnect with Relay Station Bravo and Command.\n\n' +
+      'The dead screen finally blinks awake, waiting for one clean test signal to confirm our antenna is alive. No input comes in on this first drill—just send our exact startup greeting so Command locks onto Outpost Zero and opens our tactical channel for the night ahead.\n\n' +
+      '### Your Task\n\n' +
+      'Print the exact phrase `Hello, Code Royale!` to standard output.\n\n' +
+      'Make sure every letter, capital letter, comma, single space, and exclamation mark matches exactly—do not print any extra words or blank lines around it.',
     inputFormat: 'There is no input for this mission.',
     outputFormat:
       'Print the exact single line `Hello, Code Royale!` to standard output (matching spelling, spaces, capitalization, and punctuation).',
@@ -139,7 +144,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Two emergency supply crates just landed near Outpost Zero, and Sgt. Knox needs a quick headcount of our medical kits before the squad moves out.\n\nYou are given two whole numbers, `a` and `b`, passed into the `supplyTotal(a, b)` function. Return their sum, `a + b`.\n\nNote that either number can be positive, zero, or negative (for example, if missing or damaged kits are logged as a negative adjustment), so simply add them together as standard integers.',
+      '### Field Scenario\n\n' +
+      'With Field Radio Alpha humming again, heavy cargo parachutes snap open above the snowy landing zone just outside Outpost Zero\'s perimeter fence. Two emergency supply crates skid to a halt under the floodlights, and Sgt. Knox waves you over from the bunker doorway with a frost-covered clipboard while Captain Vance scans the dark ridge for incoming enemy patrols.\n\n' +
+      'Before the squad packs up to move north, Knox needs an exact medical-kit headcount across both drops. Your `supplyTotal(a, b)` function receives two whole numbers `a` and `b` representing the kit counts (or negative adjustments for damaged gear) logged on each crate, and returning their combined total lets Knox finish loading our rucksacks on time.\n\n' +
+      '### Your Task\n\n' +
+      'You are given two whole numbers (integers), `a` and `b`, passed into the `supplyTotal(a, b)` function. Return their sum, `a + b`.\n\n' +
+      'Note that either number can be positive, zero, or negative (for example, when missing or damaged kits are logged as a negative adjustment), so simply add them together as standard integers.',
     inputFormat: 'Two whole numbers (integers) `a` and `b` passed directly into `supplyTotal(a, b)`.',
     outputFormat: 'Return a single integer equal to `a + b`.',
     examples: [
@@ -185,7 +195,15 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'string',
     },
     description:
-      'Watchtower drones are scanning the ridge outside Outpost Zero and reporting a danger score from `0` to `100`. Captain Vance needs your function to label each score so the squad knows when to sound the alarm.\n\nGiven an integer `score`, return one of three uppercase labels using these exact rules:\n- Return `"LOW"` if `score` is less than `40` (`0` through `39`).\n- Return `"ELEVATED"` if `score` is at least `40` and at most `79` (`40` through `79`).\n- Return `"CRITICAL"` if `score` is `80` or higher (`80` through `100`).\n\nWatch the exact boundary numbers carefully (`40` is `"ELEVATED"` and `80` is `"CRITICAL"`), and make sure your returned word is in ALL CAPS.',
+      '### Field Scenario\n\n' +
+      'Minutes after Knox hauls the supply crates indoors, radar alarms chirp across Outpost Zero\'s watchtower console as scout drones lift off into the freezing sky. Captain Vance leans over the glowing display while Lt. Aria patches in live heat scans from the northern ridge, where shadowy silhouettes are already testing our outer wire under Viktor Kane\'s orders.\n\n' +
+      'Each drone sweep feeds back a single danger rating `score` from `0` to `100`, and Vance cannot afford to waste flare rounds on wind noise or miss a real raid. Running `score` through `classifyThreat(score)` turns the raw number into a clear threat label so the outpost knows whether to hold fire, ready weapons, or sound the full alarm.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer `score`, return one of three uppercase labels using these exact rules:\n' +
+      '- Return `"LOW"` if `score` is less than `40` (`0` through `39`).\n' +
+      '- Return `"ELEVATED"` if `score` is at least `40` and at most `79` (`40` through `79`).\n' +
+      '- Return `"CRITICAL"` if `score` is `80` or higher (`80` through `100`).\n\n' +
+      'Watch the exact boundary numbers carefully (`40` is `"ELEVATED"` and `80` is `"CRITICAL"`), and make sure your returned word is in ALL CAPS.',
     inputFormat: 'A single integer `score` between `0` and `100` passed into `classifyThreat(score)`.',
     outputFormat: 'Return one of the exact uppercase strings: `"LOW"`, `"ELEVATED"`, or `"CRITICAL"`.',
     examples: [
@@ -238,7 +256,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Our rescue beacon sends out numbered signal pulses to guide lost squad members back to camp. Pulse `1` has strength `1`, pulse `2` has strength `2`, and so on up to pulse `n`, which has strength `n`.\n\nGiven an integer `n`, calculate and return the total sum of all whole numbers from `1` through `n`: `1 + 2 + 3 + ... + n`.\n\nIf `n` is `0` (or negative), no pulses are fired, so return `0`.',
+      '### Field Scenario\n\n' +
+      'A blinding snow squall slams into Outpost Zero, swallowing the outer guard posts in freezing static right as Bravo Squad\'s patrol misses its radio check-in. Sgt. Knox cranks open the rooftop rescue beacon while Captain Vance watches the backup power gauge flicker, determined to guide every stranded soldier back inside the fence before Viktor Kane\'s strike teams close in.\n\n' +
+      'The beacon fires a series of `n` numbered signal pulses out into the storm, where pulse `1` has strength `1`, pulse `2` has strength `2`, and each pulse climbs by one up to pulse `n`. Calculating the combined strength in `sumOneToN(n)` lets Knox confirm the emergency generator can handle the full rescue broadcast without blowing our last fuse.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer `n`, calculate and return the total sum of all whole numbers from `1` through `n`: `1 + 2 + 3 + ... + n`.\n\n' +
+      'If `n` is `0` (or negative), no pulses are fired, so return `0`.',
     inputFormat: 'A single integer `n` passed into `sumOneToN(n)`.',
     outputFormat: 'Return a single integer equal to the sum `1 + 2 + ... + n` (or `0` when `n <= 0`).',
     examples: [
@@ -285,7 +308,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'string',
     },
     description:
-      'Captain Vance just intercepted a taunting radio message from Viktor Kane\'s scouts, but every callsign inside it was written completely backwards to slow our team down.\n\nGiven a string `s`, return a new string with all of its characters in reverse order—so the last character becomes first, the second-to-last becomes second, and the first character moves to the very end.\n\nKeep every character exactly as given, including capital letters, underscores, and symbols. If `s` has only one character, reversing it simply returns that same character.',
+      '### Field Scenario\n\n' +
+      'Just as Outpost Zero\'s perimeter holds steady, every speaker in the bunker spits harsh static and Viktor Kane\'s mocking voice breaks straight over our secured channel. Seconds later, a line of scrambled scout callsigns flashes onto Lt. Aria\'s screen—every word deliberately written backwards to slow our team down while Obsidian Eclipse fortifies the northern border highway.\n\n' +
+      'Captain Vance signals you to strip away Kane\'s taunt before his scouts slip out of range. Passing the intercepted callsign `s` into `reverseCallsign(s)` flips the characters back into readable order, revealing where Kane\'s border patrols are digging in next so our squad can roll out for the Northern Border Wall.\n\n' +
+      '### Your Task\n\n' +
+      'Given a string `s`, return a new string with all of its characters in reverse order—so the last character becomes first, the second-to-last becomes second, and the first character moves to the very end.\n\n' +
+      'Keep every character exactly as given, including capital letters, underscores, and symbols. If `s` has only one character, reversing it simply returns that same character.',
     inputFormat: 'A non-empty string `s` passed into `reverseCallsign(s)`.',
     outputFormat: 'Return a string containing the exact characters of `s` in backwards order.',
     examples: [
@@ -334,7 +362,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'string',
     },
     description:
-      'Incoming radio signals at the border gate arrive tagged with an integer channel ID `n`. Lt. Aria discovered that friendly squad channels always use even numbers, while Obsidian Eclipse decoy signals use odd numbers.\n\nGiven an integer `n`, return `"EVEN"` if `n` is even, or `"ODD"` if `n` is odd.\n\nAn **even** number divides into two equal whole parts with nothing left over (including `0` and negative even numbers like `-100`), while an **odd** number always leaves `1` left over (including negative odd numbers like `-7`). Make sure your returned word is in ALL CAPS.',
+      '### Field Scenario\n\n' +
+      'Our armored trucks roll into the frozen pines below the Northern Border Wall, where floodlit concrete towers and steel gates block the main road east. Huddled over the back bench, Lt. Aria splices into the perimeter fence\'s relay box while snow swirls through the headlights, warning Captain Vance that Obsidian Eclipse mixed decoy pings into every incoming radio stream.\n\n' +
+      'Before the squad slips up to the outer gate, Aria spots the rule built into the border wiring: friendly squad channels always carry even channel IDs, while Viktor Kane\'s traps always use odd ones. Sorting each incoming integer ID `n` cleanly into `"EVEN"` or `"ODD"` keeps the fence alarms silent and opens our approach to the wall.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer `n`, return `"EVEN"` if `n` is even, or `"ODD"` if `n` is odd.\n\n' +
+      'An **even** number divides into two equal whole parts with nothing left over (including `0` and negative even numbers like `-100`), while an **odd** number always leaves `1` left over (including negative odd numbers like `-7`). Make sure your returned word is in ALL CAPS.',
     inputFormat: 'A single integer `n` (positive, zero, or negative) passed into `checkParity(n)`.',
     outputFormat: 'Return the exact uppercase string `"EVEN"` or `"ODD"`.',
     examples: [
@@ -387,7 +420,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Every enemy supply truck carries an integer ID code `n` on its route sheet. Lt. Aria figured out that the truck\'s real destination code is always hidden in the **last digit**—the single rightmost digit in the ones place.\n\nGiven an integer `n`, extract and return that rightmost decimal digit as a non-negative integer from `0` to `9`.\n\nIf `n` is negative, ignore the minus sign so the returned digit is still positive or zero. For example, `-1204` has a last digit of `4` (not `-4`), and `0` has a last digit of `0`.',
+      '### Field Scenario\n\n' +
+      'Crouched behind an abandoned snowplow beside the Northern Border Wall checkpoint, our squad watches armored Obsidian Eclipse supply trucks rumble past the heavy barriers toward the prime-locked gates. Lt. Aria pulls a burst of route sheets off a passing truck\'s short-range scanner, while Sgt. Knox frowns at the long, noisy ID numbers scrolling across his wrist screen.\n\n' +
+      'Aria cracks Kane\'s disguise in seconds: almost every digit in a truck\'s integer ID `n` is meaningless clutter, and the vehicle\'s real drop-bay code is always hidden in the very last digit. Pulling out that single rightmost digit from `n` strips away the noise and shows Captain Vance which border bay holds the enemy\'s spare gate keys.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer `n`, extract and return its **last digit**—the single rightmost decimal digit in the ones place—as a non-negative integer from `0` to `9`.\n\n' +
+      'If `n` is negative, ignore the minus sign so the returned digit is still positive or zero. For example, `-1204` has a last digit of `4` (not `-4`), and `0` has a last digit of `0`.',
     inputFormat: 'A single integer `n` (positive, zero, or negative) passed into `lastDigit(n)`.',
     outputFormat: 'Return a single integer from `0` to `9` representing the last digit of `|n|`.',
     examples: [
@@ -435,7 +473,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Sgt. Knox refuses to disarm a captured warhead relay until we verify its safety code. A genuine code always matches its **digit checksum**—the total you get by adding every individual decimal digit in the number together.\n\nGiven an integer `n`, compute and return the sum of all digits of `n`.\n\nIf `n` is negative, ignore the minus sign and add its digits normally (for example, `-777` gives `7 + 7 + 7 = 21`). If `n` is `0`, its only digit is `0`, so return `0`.',
+      '### Field Scenario\n\n' +
+      'Inside a cramped maintenance bunker along the Northern Border Wall, Sgt. Knox kneels beside a captured warhead relay humming behind cracked glass, wire cutters hovering inches from the main bundle. Viktor Kane\'s engineers slipped fake arming codes alongside genuine service tags, hoping a rushed breach team will cut the wrong line and bring the whole checkpoint down.\n\n' +
+      'Knox refuses to move a muscle until you verify the integer safety code `n` stamped across the casing. Every real code matches its **digit checksum**—the total you get by adding every single decimal digit of `n` together—so returning that sum lets Knox spot the trap, disarm the relay cleanly, and push our squad deeper along the border wall.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer `n`, compute and return the sum of all decimal digits of `n`.\n\n' +
+      'If `n` is negative, ignore the minus sign and add its digits normally (for example, `-777` gives `7 + 7 + 7 = 21`). If `n` is `0`, its only digit is `0`, so return `0`.',
     inputFormat: 'A single integer `n` (positive, zero, or negative) passed into `sumOfDigits(n)`.',
     outputFormat: 'Return a single non-negative integer equal to the sum of all digits in `|n|`.',
     examples: [
@@ -482,7 +525,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'boolean',
     },
     description:
-      'Viktor Kane sealed the northern fortress wall behind a frequency lock that only opens for **prime numbers**. If our squad sends the wrong channel, the perimeter sentry guns spin up right away.\n\nGiven an integer `n`, return `true` if `n` is a prime number, and `false` otherwise.\n\nA **prime number** is a whole number of at least `2` that can only be divided evenly by `1` and itself (with no remainder). That means `2` is the smallest prime number, while `1`, `0`, and all negative numbers are **not** prime. Keep in mind that `n` can be as large as `1,000,000,000`, so your check needs to be fast.',
+      '### Field Scenario\n\n' +
+      'Towering blast doors seal the main tunnel through the Northern Border Wall, watched over by twin rotary sentry turrets sweeping the frozen road. Viktor Kane\'s cold voice cuts straight into our earpieces, warning Ghost-7 that his prime frequency lock stands between our squad and Bunker One—and one bad code will spin those gun barrels up in an instant.\n\n' +
+      'Captain Vance keeps the team pinned behind concrete dividers while Lt. Aria streams candidate key numbers onto your field laptop. Checking whether each integer `n` is truly a prime number lets you feed the genuine override into the Obsidian Perimeter Seal, shutting down the sentry guns and cracking the Northern Border Wall wide open.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer `n`, return `true` if `n` is a prime number, and `false` otherwise.\n\n' +
+      'A **prime number** is a whole number of at least `2` that can only be divided evenly by `1` and itself (with no remainder). That means `2` is the smallest prime number, while `1`, `0`, and all negative numbers are **not** prime. Keep in mind that `n` can be as large as `1,000,000,000`, so your check needs to run fast.',
     inputFormat: 'A single integer `n` (from `-10^5` up to `10^9`) passed into `isPrime(n)`.',
     outputFormat: 'Return the boolean `true` if `n` is prime, or `false` if it is not.',
     examples: [
@@ -539,7 +587,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Two satellite relay clocks along the border have drifted out of step, threatening to cut off our squad\'s secure radio link. Sgt. Knox needs the largest time unit that fits evenly into both clock cycles so we can lock them back together.\n\nGiven two integers `a` and `b`, return their **Greatest Common Divisor (GCD)**—the largest positive whole number that divides both `|a|` and `|b|` evenly with no remainder.\n\nIgnore any minus signs on `a` or `b` so the answer is never negative. If one of the numbers is `0`, every positive integer divides `0` evenly, so the GCD is simply the absolute value of the other number (and if both are `0`, return `0`).',
+      '### Field Scenario\n\n' +
+      'High on the wind-scoured ridge above the Northern Border Wall, thick ice coats two allied relay dishes fighting to hold our tactical link open through Obsidian Eclipse jamming. Static starts chewing through Captain Vance\'s orders as Sgt. Knox climbs the frozen ladder, shouting that the twin satellite clocks have drifted out of step and will kill our signal on the next beat.\n\n' +
+      'Both clocks tick along repeating cycles given by the integers `a` and `b`, and Knox can only lock them together again using the largest time unit that fits evenly into both cycles. Finding that shared unit from `a` and `b` steadies our encrypted radio link and keeps the squad connected to Command during the border assault.\n\n' +
+      '### Your Task\n\n' +
+      'Given two integers `a` and `b`, return their **Greatest Common Divisor (GCD)**—the largest positive whole number that divides both `|a|` and `|b|` evenly with no remainder.\n\n' +
+      'Ignore any minus signs on `a` or `b` so the answer is never negative. If one of the numbers is `0`, every positive integer divides `0` evenly, so the GCD is simply the absolute value of the other number (and if both are `0`, return `0`).',
     inputFormat: 'Two integers `a` and `b` (positive, zero, or negative) passed into `computeGcd(a, b)`.',
     outputFormat: 'Return a single non-negative integer equal to the greatest common divisor of `|a|` and `|b|`.',
     examples: [
@@ -589,7 +642,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'To slip our breach team past Kane\'s listening posts unseen, Captain Vance wants to fire up a decoy radio beacon on a clean channel somewhere between `low` and `high`.\n\nGiven two integers `low` and `high`, find and return **any prime number** `p` inside the inclusive range from `low` to `high` (`low <= p <= high`). Remember that a prime number is a whole number of at least `2` that is only divisible by `1` and itself.\n\n**Multiple Valid Answers:** You are guaranteed that at least one prime number exists in `[low, high]`. When more than one prime sits inside that range, returning **any one** of them is accepted.',
+      '### Field Scenario\n\n' +
+      'Before our breach team sprints across the floodlit snow beneath the Northern Border Wall, Captain Vance spots two Obsidian Eclipse listening dishes swinging straight toward our hiding spot. Sgt. Knox props a spare portable transmitter behind a snowdrift, ready to drown Viktor Kane\'s scanners in false radio traffic and pull the guard searchlights down the far side of the valley.\n\n' +
+      'Lt. Aria pins down a clean broadcast band stretching from `low` through `high`, warning that only a true prime channel will fool Kane\'s automated filters long enough to work. Picking any valid prime number inside that range lights up our phantom decoy beacon and buys the squad a quiet crossing window toward the main gate.\n\n' +
+      '### Your Task\n\n' +
+      'Given two integers `low` and `high`, find and return **any prime number** `p` inside the inclusive range from `low` to `high` (`low <= p <= high`). Remember that a prime number is a whole number of at least `2` that is only divisible by `1` and itself.\n\n' +
+      '**Multiple Valid Answers:** You are guaranteed that at least one prime number exists in `[low, high]`. When more than one prime sits inside that range, returning **any one** of them is accepted.',
     inputFormat:
       'Two positive integers `low` and `high` (`low <= high`) passed into `anyPrimeInRange(low, high)`. At least one prime is guaranteed to exist in `[low, high]`.',
     outputFormat: 'Return any prime integer `p` such that `low <= p <= high`.',
@@ -658,7 +716,12 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'We have breached the outer gates of Fortress IronCore! Inside the control room, the missile bank stores its targeting frequencies in an integer list `nums`, sorted cleanly from smallest to largest with no duplicate values.\n\nGiven the sorted array `nums` and a frequency `target`, locate `target` and return its **0-based index** (meaning the first element is at index `0`, the second at index `1`, and so on). If `target` does not appear anywhere in `nums`, return `-1`.\n\nBecause the launch timer is running down, your solution should take advantage of the sorted order to find `target` quickly instead of checking every element one by one.',
+      '### Field Scenario\n\n' +
+      'Heavy blast doors slam shut behind our squad as we push deep into Fortress IronCore\'s subterranean corridor, where razor-thin crimson lasers crisscross the steel catwalk ahead of the missile bay. Warning sirens throb in the tunnel while Viktor Kane\'s launch countdown marches closer, and Captain Vance waves you straight to the wall console before the corridor defenses lock the room down.\n\n' +
+      'Inside the firing bank, Lt. Aria pulls up the targeting frequency list `nums`, sorted cleanly from smallest to largest with no duplicate entries, along with the exact frequency `target` we need to kill. Pinpointing where `target` sits inside `nums` before the security sweep resets shuts off the laser grid and lets Sgt. Knox move the team into the silo chamber.\n\n' +
+      '### Your Task\n\n' +
+      'Given the sorted integer array `nums` (strictly ascending with no duplicates) and an integer `target`, locate `target` and return its **0-based index** (meaning the first element is at index `0`, the second at index `1`, and so on). If `target` does not appear anywhere in `nums`, return `-1`.\n\n' +
+      'Because the corridor timer is running down, your solution should take advantage of the sorted order to find `target` quickly instead of checking every element one by one.',
     inputFormat:
       'A strictly increasing (sorted, no duplicates) integer array `nums` and an integer `target` passed into `binarySearch(nums, target)`.',
     outputFormat: 'Return the 0-based integer index of `target` inside `nums`, or `-1` if it is not found.',
@@ -1919,6 +1982,112 @@ export function syncWarfareIronHorizonV17(
     const sector = sectorById.get(mission.sectorId);
     const sceneLine = sector ? sector.storyBrief.split('\n')[0] || '' : '';
     const briefed = composeSimpleMissionBrief(
+      row.description,
+      sector?.agentName || mission.sectorId,
+      sceneLine,
+      mission.plannedTitle,
+      mission.storyHook
+    );
+    if (
+      mission.problemId.startsWith('wf-') ||
+      mission.problemId.startsWith('ars-') ||
+      mission.problemId.startsWith('camp-')
+    ) {
+      updateTitleAndDesc.run(mission.plannedTitle, briefed, mission.problemId);
+    } else {
+      updateDesc.run(briefed, mission.problemId);
+    }
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationId,
+    new Date().toISOString()
+  );
+}
+
+function composeStoryMissionBrief(
+  baseDesc: string,
+  sectorName: string,
+  sceneLine: string,
+  missionTitle: string,
+  storyHook: string
+): string {
+  let clean = baseDesc.trim();
+  if (clean.startsWith('> **')) {
+    const lines = clean.split('\n');
+    let idx = 0;
+    while (idx < lines.length && lines[idx].trim().startsWith('>')) {
+      idx++;
+    }
+    while (idx < lines.length && lines[idx].trim() === '') {
+      idx++;
+    }
+    clean = lines.slice(idx).join('\n').trim();
+  }
+
+  const cleanScene = sceneLine.replace(/^\[|\]$/g, '').trim();
+  const speakerMatch = storyHook.trim().match(/^([A-Z0-9.\s[\]-]{2,32}):\s*(.+)$/);
+  const formattedDispatch = speakerMatch
+    ? `**${speakerMatch[1].trim()}:** ${speakerMatch[2].trim()}`
+    : storyHook.trim();
+
+  const headerContext = cleanScene || sectorName;
+
+  if (/^###\s+Field Scenario\b/i.test(clean)) {
+    return `> **${missionTitle}** · *${headerContext}*\n>\n> ${formattedDispatch}\n\n${clean}`;
+  }
+
+  clean = clean
+    .replace(/^(?:###\s+Your Task\s*\n+|\*\*(?:Mission\s+)?Objective:\*\*\s*)/i, '')
+    .trim();
+  return `> **${missionTitle}** · *${headerContext}*\n>\n> ${formattedDispatch}\n\n### Your Task\n\n${clean}`;
+}
+
+export function syncWarfareIronHorizonV18(
+  coreSeedProblems: Array<{
+    id: string;
+    description: string;
+    inputFormat: string;
+    outputFormat: string;
+    examples: Array<{ input: string; output: string; explanation?: string }>;
+    hints: string[];
+  }> = []
+): void {
+  const db = getDb();
+  const migrationId = 'v18_ironhorizon_elaborative_story_and_problems';
+  const applied = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationId);
+  if (applied) return;
+
+  runWarfareCatalogSync('v18_ironhorizon_elaborative_story_catalog', true);
+
+  const updateProblemCopy = db.prepare(
+    `UPDATE problems
+     SET description = ?, input_format = ?, output_format = ?, examples_json = ?, hints_json = ?
+     WHERE id = ?`
+  );
+
+  for (const p of [...CAMPAIGN_PROBLEMS, ...WARFARE_PLAYABLE_PROBLEMS, ...coreSeedProblems]) {
+    updateProblemCopy.run(
+      p.description,
+      p.inputFormat,
+      p.outputFormat,
+      JSON.stringify(p.examples),
+      JSON.stringify(p.hints),
+      p.id
+    );
+  }
+
+  const sectorById = new Map(WARFARE_SECTORS.map((s) => [s.id, s]));
+  const readProb = db.prepare('SELECT description FROM problems WHERE id = ?');
+  const updateDesc = db.prepare('UPDATE problems SET description = ? WHERE id = ?');
+  const updateTitleAndDesc = db.prepare('UPDATE problems SET title = ?, description = ? WHERE id = ?');
+
+  for (const mission of WARFARE_MISSIONS) {
+    const row = readProb.get(mission.problemId) as { description: string } | undefined;
+    if (!row) continue;
+    const sector = sectorById.get(mission.sectorId);
+    const sceneLine = sector ? sector.storyBrief.split('\n')[0] || '' : '';
+    const briefed = composeStoryMissionBrief(
       row.description,
       sector?.agentName || mission.sectorId,
       sceneLine,

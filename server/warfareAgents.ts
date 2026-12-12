@@ -127,7 +127,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Unmarked Practice Drills',
     codename: 'OPERATION IRONHORIZON : LIVE-FIRE RANGE',
     storyBrief:
-      '[HANGAR DELTA : LIVE-FIRE TRAINING RANGE]\nSGT. KNOX: "Rehearsed drills make you soft, Ghost-7. Down on this range there are no topic labels and no chapter hints—just raw missions and live targets."\nCPT. VANCE: "Drop by the Range between chapters. When Viktor Kane throws us a surprise mid-mission, sharp instincts are what keep the squad alive."',
+      '[HANGAR DELTA : LIVE-FIRE TRAINING RANGE]\nSGT. KNOX: "Rehearsed drills make you soft, Ghost-7. Down in Hangar Delta there are no chapter titles and no warning signs—just live targets and raw trouble."\nLT. ARIA: "I wired the range board to pull real jamming glitches from across the eastern war zone, so you have to read each crisis cold."\nCPT. VANCE: "Drop by Hangar Delta between chapters. When Viktor Kane springs a surprise mid-mission, the instincts you sharpen here keep the whole squad breathing."\nGHOST-7: "Load the next slate, Knox. Let us run it live."',
     topics: ['Arrays', 'Dynamic Programming', 'Greedy', 'Hashing', 'Sliding Window'],
     prerequisites: [],
     isSkippable: false,
@@ -165,7 +165,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Input, Output & Basic Loops',
     codename: 'PROLOGUE : SIGNAL BOOTCAMP',
     storyBrief:
-      '[OUTPOST ZERO : EMERGENCY BLACKOUT]\nLT. ARIA: "Eastern Command just went completely dark. Former intelligence chief Viktor Kane hijacked our defense network—his group, Obsidian Eclipse, is taking over."\nCPT. VANCE: "Get your field radio online and warm up in Bootcamp, Ghost-7. If you already know the coding basics, you can skip straight ahead to the border wall."',
+      '[PROLOGUE : OUTPOST ZERO BLACKOUT]\nLT. ARIA: "Eastern Command just went completely dark! Former defense chief Viktor Kane and his rogue faction, Obsidian Eclipse, hijacked our defense grid and started a missile countdown up in the frost mountains."\nSGT. KNOX: "The yard lights are dead, Radio Alpha is stone cold, supply crates are scattered everywhere, and scout drones are already buzzing our fence."\nCPT. VANCE: "Wake the radio, run guard roll call, and trace that faint SOS from Bravo Squad, Ghost-7. Warm up in Bootcamp—or skip straight to the Northern Border Wall if you are already combat-ready."\nGHOST-7: "Radio Alpha is warming up. Give me the first check, Aria."',
     topics: ['Standard I/O', 'Loops', 'Conditionals', 'Digit Ops', 'Strings'],
     prerequisites: [],
     isSkippable: true,
@@ -202,7 +202,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Speed, GCD & Prime Numbers',
     codename: 'CHAPTER 01 : RADAR PRIME BREACH',
     storyBrief:
-      '[ACT I : NORTHERN BORDER WALL]\nLT. ARIA: "We reached the outer border wall, but Kane locked every radar gate with rotating prime number codes. Slow guesswork will trigger the guard turrets."\nVIKTOR KANE [INTERCEPT]: "Task Force IronHorizon sent Ghost-7? Let\'s see if your math is fast enough to beat my countdown clock."',
+      '[ACT I : NORTHERN BORDER WALL]\nLT. ARIA: "Outpost Zero is back on the air, and Bravo Squad\'s distress trail pointed straight north to the border wall. Kane locked every radar gate with rotating number codes that arm the wall turrets if we guess slowly."\nVIKTOR KANE [INTERCEPT]: "Task Force IronHorizon sent Ghost-7 to my front door? Let us see if you can crack my border locks before the mountain missiles finish fueling."\nCPT. VANCE: "Ignore his noise, Ghost-7. Break through these outer gate codes fast so we can slip into Bunker One."\nGHOST-7: "Searchlights are sweeping the wall. Locking onto the gate terminal now."',
     topics: ['Complexity Analysis', 'Modular Arithmetic', 'Euclidean GCD', 'Factors & Primes'],
     prerequisites: ['N00'],
     mapX: 345,
@@ -237,7 +237,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Single-Pass Arrays & Grids',
     codename: 'CHAPTER 02 : SENSOR BUFFER SWEEP',
     storyBrief:
-      '[ACT I : BUNKER ONE SENSOR ROOM]\nSGT. KNOX: "Blast charges blew the bunker door open, and now the radar screens are flooding with ten thousand numbers a second."\nCPT. VANCE: "Stay sharp and don\'t waste time re-reading old noise. Spot the strongest signal streak and scan the grid in one clean pass."',
+      '[ACT I : BUNKER ONE SENSOR ROOM]\nSGT. KNOX: "We cleared the Northern Border Wall and my breach charges just blew Bunker One\'s hatch wide open—now the radar consoles are dumping ten thousand wild numbers a second!"\nLT. ARIA: "Kane\'s retreating techs flooded the screens with garbage static, yet the real patrol surge and floor map are still buried somewhere inside that live stream."\nCPT. VANCE: "Stay sharp and do not stall rereading old static, Ghost-7. Pull the clearest signal streak out of the flood and sweep the bunker grid clean before Eclipse counterattacks."\nGHOST-7: "Jacked into the sensor console—filtering the noise now."',
     topics: ['Dynamic Arrays', 'Kadane Algorithm', 'Prefix/Suffix Products', 'Matrix Traversal'],
     prerequisites: ['N01'],
     mapX: 545,
@@ -272,7 +272,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Hash Maps & Running Sums',
     codename: 'CHAPTER 03 : TELEMETRY DELTA LEDGER',
     storyBrief:
-      '[ACT I : BUNKER ONE SIGNAL DESK]\nLT. ARIA: "Kane broke our drop-zone coordinates into scattered pieces and mixed negative interference dips right into the radio feed."\nCPT. VANCE: "Write down every reading as it arrives. The second a matching pair or target sum shows up, lock onto it and move."',
+      '[ACT I : BUNKER ONE ARCHIVE DESK]\nLT. ARIA: "Past the sensor room, Kane\'s guards torched the command desk and shredded the supply logs—our missing drop coordinates are chopped into scattered readings laced with false dips."\nSGT. KNOX: "Half these crate tallies look rigged at first glance, and Bravo Squad could be pinned down anywhere along the river valley."\nCPT. VANCE: "Track every reading as it lands, Ghost-7. Match the missing pairs and exact supply totals so we can follow Eclipse\'s trail out of this bunker."',
     topics: ['Hash Maps', 'Hash Sets', 'Prefix Sums', 'Complement Lookup'],
     prerequisites: ['N01'],
     mapX: 545,
@@ -306,7 +306,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Inward & 3-Way Pointers',
     codename: 'CHAPTER 04 : DUAL-EDGE CONTAINMENT',
     storyBrief:
-      '[ACT I : FLOODED TRENCH]\nSGT. KNOX: "Kane blew the outer dam! Water is pouring between the trench walls, and the heavy blast doors are sliding shut from both ends."\nCPT. VANCE: "Work both sides inward at the same time, Ghost-7. Drop the weaker wall, keep the taller one, and clear a path through."',
+      '[ACT I : RED DAM SPILLWAY]\nSGT. KNOX: "Bunker One\'s intel led us straight across Red Dam—and Kane just blew the upper sluice gates! Freezing water is pouring down the spillway while heavy blast barriers grind shut from both sides."\nLT. ARIA: "Our armored truck can only hold steady if we measure how much floodwater the concrete walls trap and clear the jammed cargo lanes blocking the exit ramp."\nCPT. VANCE: "Work both edges of the spillway before the trench floods over, Ghost-7. Find us a dry path across Red Dam."\nGHOST-7: "Reading the concrete markers—clearing a safe lane through the surge."',
     topics: ['Opposite-End Pointers', 'Fast & Slow Cursors', '3-Way Partitioning', 'Sorted Pairs'],
     prerequisites: ['N02'],
     mapX: 755,
@@ -340,7 +340,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Growing & Fixed Windows',
     codename: 'CHAPTER 05 : ROLLING RADAR APERTURE',
     storyBrief:
-      '[ACT I : RIDGE LISTENING POST]\nLT. ARIA: "Eclipse\'s main radio line never stops talking—it\'s one long coded stream hiding our next relay password somewhere inside."\nCPT. VANCE: "Slide a live reading window across the stream. Stretch it forward while it\'s valid, then shrink it from the back the moment it breaks."',
+      '[ACT I : WATCHTOWER RIDGE JAMMERS]\nLT. ARIA: "The shredded Bunker One logs pointed right up Watchtower Ridge—Eclipse\'s hilltop jammers are blasting one nonstop wall of coded chatter across the whole border."\nSGT. KNOX: "My helmet radio is howling with static, and somewhere inside that endless feed sits the short relay password that kills their towers."\nCPT. VANCE: "Keep your eyes locked on the live stream as it rolls past, Ghost-7. Catch the exact clean slice we need and silence those ridge jammers."',
     topics: ['Variable Sliding Window', 'Frequency Maps', 'Monotonic Deque', 'Subarray Invariants'],
     prerequisites: ['N03'],
     mapX: 755,
@@ -374,7 +374,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Stacks, Brackets & Next Greater',
     codename: 'CHAPTER 06 : COMMAND DECK LIFO',
     storyBrief:
-      '[ACT I : REACTOR AIRLOCK DECK]\nSGT. KNOX: "We\'ve got nested blast doors ahead—one mismatched lock blows the whole room, and the reactor heat readings are spiking fast."\nCPT. VANCE: "Handle the newest lock first, Ghost-7. Keep your eyes ahead for the next bigger heat spike and clear the airlock."',
+      '[ACT I : RIDGE WEAPONS CONSOLE DECK]\nSGT. KNOX: "With Bunker One\'s maps in hand we breached the ridge weapons deck, only to hit jammed weapon consoles sealed under layers of nested blast locks—one bad switch welds the airlock shut!"\nLT. ARIA: "Worse, the turret cooling pipes are rattling and pressure is climbing—we have to know when the next bigger heat spike hits every gauge down the corridor."\nCPT. VANCE: "Work through the newest lock layer first and stay ahead of those heat surges, Ghost-7. Open the weapon consoles before this deck blows."\nGHOST-7: "Hands on the airlock terminal—popping the safety latches now."',
     topics: ['Stacks', 'Monotonic Stack', 'Monotonic Deque', 'Expression Parsing'],
     prerequisites: ['N02', 'N03'],
     arsenalRequiredCount: 1,
@@ -409,7 +409,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Reversing, Loops & Merging Lists',
     codename: 'CHAPTER 07 : RELAY CHAIN COURIERS',
     storyBrief:
-      '[ACT I : BROKEN FIBER TUNNEL]\nLT. ARIA: "Kane\'s charges severed our main cable. All we have left are fragile relay links connected one hop at a time in the dark."\nCPT. VANCE: "Rewire the chain in place without dropping a single link. When multiple lines meet at the junction, bring in our Heap squad to merge them."',
+      '[ACT I : DARK FIBER SERVICE TUNNEL]\nLT. ARIA: "We scrambled off Red Dam ahead of the flood, only to find Kane\'s blast charges shredded the service tunnel\'s main trunk line—all that survived are fragile fiber relays linked one hop at a time in the dark."\nSGT. KNOX: "Some of these cut cables twist back on themselves like a trap, and half our emergency signals are rolling in backward."\nCPT. VANCE: "Splice the broken relay chains right where they hang without dropping a single link, Ghost-7. We need live comms before we push toward the sector airfield."\nGHOST-7: "Headlamp on—tracing the tunnel wires one junction at a time."',
     topics: ['Singly/Doubly Linked Lists', 'Dummy Head Pattern', 'In-Place Reversal', 'Cycle Detection'],
     prerequisites: ['N04'],
     mapX: 965,
@@ -443,7 +443,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Sorting, Intervals & Custom Rules',
     codename: 'CHAPTER 08 : AIRSPACE SLOT ORDERING',
     storyBrief:
-      '[ACT I : AIRSPACE CONTROL TOWER]\nSGT. KNOX: "Flight schedules are overlapping all over the radar—our rescue choppers and strike drones are about to run right into each other."\nCPT. VANCE: "Put the schedule in order first. Merge overlapping flight blocks, fit in emergency launches, and drop only the flights that truly clash."',
+      '[ACT I : SECTOR AIRSPACE CONTROL]\nSGT. KNOX: "Red Dam is behind us and the ridge weapons deck is quiet, so we took Sector Airspace Control—and the radar wall is total chaos! Rescue choppers and strike drones are packed into colliding flight slots."\nLT. ARIA: "Kane scrambled every departure schedule on purpose. Unless we clean up the overlapping airspace blocks, our extraction birds fly straight into friendly fire."\nCPT. VANCE: "Put the flight board back in order, Ghost-7. Combine overlapping corridors, fit in urgent launches, and cancel the bare minimum of clashing runs."',
     topics: ['Interval Merging', 'Custom Comparators', 'Partitioning / QuickSelect', 'Order Statistics'],
     prerequisites: ['N04', 'N06'],
     mapX: 1175,
@@ -476,7 +476,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Splitting Problems & Fast Powers',
     codename: 'CHAPTER 09 : BIFURCATED FIRE-CONTROL',
     storyBrief:
-      '[ACT I FINALE : IRONCORE OUTER BLAST DOOR]\nCPT. VANCE: "One huge armored gate separates the border wall from IronCore Underground Base. Its security locks run billion-step math checks and scrambled logs."\nLT. ARIA: "Marching one step at a time will take forever, Ghost-7. Cut the work cleanly in half at every step and blow Act I wide open."',
+      '[ACT I FINALE : IRONCORE OUTER FIREWALL]\nCPT. VANCE: "Our birds own the sector sky again, and now only one massive armored firewall separates the border wall from IronCore Underground Base."\nLT. ARIA: "Its outer lock fires off colossal repeated calculations and scrambles giant access logs—plowing through them one slow step at a time will leave us pinned outside until dawn."\nVIKTOR KANE [INTERCEPT]: "Shivering outside my front gate, IronHorizon? Your little border raid ends right here on the concrete."\nGHOST-7: "Breaking his outer firewall apart piece by piece—stand back, Knox, we are going underground."',
     topics: ['Recursion Trees', 'Binary Exponentiation', 'Divide & Conquer', 'Call-Stack Framing'],
     prerequisites: ['N01', 'N08'],
     mapX: 1175,
@@ -511,7 +511,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Searching Sorted & Rotated Lists',
     codename: 'CHAPTER 10 : HALVING LOCK-ON',
     storyBrief:
-      '[ACT II : IRONCORE MISSILE RING]\nLT. ARIA: "We\'re inside IronCore Underground Base! Kane\'s crew spun every sorted launch dial off zero so our targeting computers can\'t lock on."\nCPT. VANCE: "Even after a spin, at least half the dial is still in sorted order. Cut the search space in half every step and lock on fast."',
+      '[ACT II : IRONCORE MISSILE RING]\nLT. ARIA: "We cracked the outer firewall and dropped straight into IronCore Underground Base! Ahead of us, Kane\'s engineers twisted every ordered blast-door dial off zero so our targeting gear cannot lock on."\nSGT. KNOX: "Heavy boots are already echoing down the steel catwalks—crawling past every notch one by one will get us trapped in the entryway."\nCPT. VANCE: "Read the dial order fast and pin down the exact blast-door mark in just a handful of checks, Ghost-7."\nGHOST-7: "Panel lights are flashing red—dialing in the override now."',
     topics: ['Classic Binary Search', 'Lower/Upper Bounds', 'Rotated Arrays', 'Peak Finding'],
     prerequisites: ['N08'],
     mapX: 1385,
@@ -544,7 +544,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Binary Search on the Answer',
     codename: 'CHAPTER 11 : MONOTONIC RANGE CALIBRATION',
     storyBrief:
-      '[ACT II : IRONCORE CONVOY BAY]\nSGT. KNOX: "There are no sorted lists down here, Ghost-7. Command wants the smallest truck size and slowest drain rate that can still beat the deadline."\nCPT. VANCE: "Then test the answer directly. If a guess works in time, try going even smaller; if it fails, bump the guess up."',
+      '[ACT II : IRONCORE CONVOY BAY]\nSGT. KNOX: "Past the missile ring blast doors we hit IronCore\'s underground convoy bay, Ghost-7—and the supply squeeze is brutal. Command needs the tightest truck capacity and battery draw that still beats the lockup clock."\nLT. ARIA: "There is no tidy list waiting on the screen this time, just a huge stretch of possible limits and an unforgiving deadline."\nCPT. VANCE: "Test realistic limits against the clock until you zero in on the exact sweet spot that keeps our trucks moving."\nGHOST-7: "Running convoy clearance tests—giving you the tightest safe cap now."',
     topics: ['Parametric Search', 'Monotonic Feasibility', 'Minimax / Maximin', 'Implicit Grids'],
     prerequisites: ['N10'],
     arsenalRequiredCount: 2,
@@ -577,7 +577,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'XOR Pairs, Flags & Bit Counting',
     codename: 'CHAPTER 12 : XOR SIGNAL MASKS',
     storyBrief:
-      '[ACT II : IRONCORE RADIO VAULT]\nLT. ARIA: "One of Kane\'s sleeper beacons is hiding inside our paired friendly ID signals—buried right down in the raw 1s and 0s."\nCPT. VANCE: "Cancel out every matching friendly pair at hardware speed. Zero extra memory, zero wasted steps—flush that lone sleeper out."',
+      '[ACT II : IRONCORE HARDWARE SWITCH ROOM]\nLT. ARIA: "Tracing the Northern Border radar codes brought us right to IronCore\'s raw hardware switchboard—every friendly beacon comes wired in matching pairs, except one rogue Eclipse tracker hiding inside the bank."\nSGT. KNOX: "These underground relay boards have almost zero spare memory left, so clumsy table scans will trip the breakers."\nCPT. VANCE: "Work straight on the raw switch signals, Ghost-7. Strip out every friendly pair and smoke that lone sleeper beacon into the open."',
     topics: ['XOR Cancellation', 'Bit Count (Brian Kernighan)', 'Power of Two', 'Parity Registers'],
     prerequisites: ['N01'],
     mapX: 1385,
@@ -609,7 +609,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Bitwise Ranges & Subset Masks',
     codename: 'CHAPTER 13 : SUBSET REGISTER SWEEP',
     storyBrief:
-      '[ACT II : IRONCORE BASEMENT CODE LAB]\nLT. ARIA: "Eclipse just flooded the radio channel with two billion back-to-back beacon IDs—and two rogue signals broke out of formation together."\nVIKTOR KANE [INTERCEPT]: "Checking those IDs one by one won\'t finish before my missiles launch, Ghost-7. Let\'s see if you really understand binary."',
+      '[ACT II : IRONCORE BASEMENT CODE LAB]\nLT. ARIA: "Flushing that sleeper beacon tripped Kane\'s basement countermeasures—Eclipse just dumped billions of back-to-back beacon IDs onto the wire while two rogue signals slipped out of formation."\nVIKTOR KANE [INTERCEPT]: "Clever work in my switch room, Ghost-7. Let us see how steady your hands stay when billions of channels roar down the line at once."\nCPT. VANCE: "Do not try checking two billion channels one by one. Spot what holds true across the entire range and shut his basement lab down cold."\nGHOST-7: "Locking onto the shared switch bank—cutting Kane\'s flood off now."',
     topics: ['Common Prefix Range AND', 'Josephus Bit Rotation', 'Bitmask Enumeration', 'Signed Shift Guards'],
     prerequisites: ['N12'],
     mapX: 1595,
@@ -642,7 +642,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Subsets, Arrangements & Pruning',
     codename: 'CHAPTER 14 : MINEFIELD PATH PRUNING',
     storyBrief:
-      '[ACT II : IRONCORE LASER GRID]\nSGT. KNOX: "Every hallway ahead branches into ten trap tiles. Put one piece in the wrong lane and the whole room lights up with crossfire."\nCPT. VANCE: "Step forward, test the move, and pull right back the second a path turns bad. Leave the board clean for the next try."',
+      '[ACT II : IRONCORE LASER VAULT]\nSGT. KNOX: "Beyond the outer firewall sits Kane\'s gleaming laser vault, Ghost-7—crimson beams cross every floor plate, and dropping one jammer on the wrong lane lights up the whole chamber."\nLT. ARIA: "We need safe setups for every relay device without letting two beams collide or burning our power budget."\nCPT. VANCE: "Test a clean move forward, pull straight back the instant a branch goes bad, and skip hopeless paths before the turrets wake."\nGHOST-7: "Mapping the laser tiles—stay behind the pillar until I mark the lane green."',
     topics: ['Choose-Explore-Unchoose', 'Combinatorial Search', 'Constraint Pruning', 'State Rollback'],
     prerequisites: ['N09'],
     mapX: 1595,
@@ -675,7 +675,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Tree Traversals, Depth & Paths',
     codename: 'CHAPTER 15 : COMMAND TREE RELAY',
     storyBrief:
-      '[ACT II : IRONCORE POWER SHAFT]\nLT. ARIA: "IronCore sends power down a huge branching tree of relay cables. We need to know how deep the shaft goes and where the longest wire path runs."\nCPT. VANCE: "Send recon drones from the top down and level by level. Collect clean reports from every branch before we cut the main line."',
+      '[ACT II : UNDERGROUND SERVER SHAFT]\nLT. ARIA: "Beneath the outer tunnels, IronCore feeds power down one towering underground tree of server racks and cooling shafts—we need to measure its true depth and longest cable span before cutting the trunk."\nSGT. KNOX: "Blast glass blocks the lower walkways, so my recon drones have to sweep down every branch and inspect floor after floor."\nCPT. VANCE: "Guide those drones across every split cleanly, Ghost-7. Bring back a full layout of the server shaft before we pull the main plug."',
     topics: ['Preorder / Inorder / Postorder', 'Level-Order BFS', 'Max Depth & Diameter', 'LCA Logic'],
     prerequisites: ['N06', 'N09'],
     mapX: 1595,
@@ -706,7 +706,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Ordered Trees, Bounds & Kth Item',
     codename: 'CHAPTER 16 : ORDERED VAULT LOOKUP',
     storyBrief:
-      '[ACT II : IRONCORE SECURITY VAULT]\nLT. ARIA: "Kane\'s launch registry looks neatly ordered on the surface, but Eclipse slipped bad codes deep down inside the branches to trick quick checks."\nCPT. VANCE: "Don\'t just check a node against its direct parent—enforce the full min and max limits all the way down, then grab our key."',
+      '[ACT II : IRONCORE ROUTING VAULT]\nLT. ARIA: "The server shaft led right into Kane\'s ordered routing hub—every access locker looks cleanly arranged at first glance, yet Eclipse slipped forged codes deep down the branches to fool quick checks."\nSGT. KNOX: "One poisoned locker route sends our breach squad walking straight into an automated kill box."\nCPT. VANCE: "Check every single locker against the full allowed rules from top to bottom, Ghost-7, then pull out the exact launch record we need."\nGHOST-7: "Scanning every branch from the vault entrance down—no fake key slips through."',
     topics: ['BST Invariants', 'Range Validation', 'Kth Smallest Inorder', 'BST LCA'],
     prerequisites: ['N15'],
     mapX: 1805,
@@ -738,7 +738,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Priority Queues & Top-K Picks',
     codename: 'CHAPTER 17 : PRIORITY THREAT QUEUE',
     storyBrief:
-      '[ACT II : IRONCORE AIR-DEFENSE DECK]\nSGT. KNOX: "Incoming rockets from every direction! We don\'t have time to sort every blip on radar—we just need to knock down the deadliest K right now."\nCPT. VANCE: "Keep our priority list ready, Ghost-7. Always grab the biggest threat first and keep the defense barrels moving."',
+      '[ACT II : IRONCORE EMERGENCY ALARM DECK]\nSGT. KNOX: "Every siren in IronCore just blew at once! Incoming rocket warnings and automated turret locks are pouring onto the air-defense board faster than anyone can read."\nLT. ARIA: "We cannot afford to tidy up every blip on the screen—we just need the deadliest handful pulled straight to the top, plus a live middle reading as new alerts flood in."\nCPT. VANCE: "Keep the worst danger lined up right at the top of the firing board, Ghost-7. Feed Knox clean targets before the deck collapses."\nGHOST-7: "Sorting the loudest sirens to the front—take your shots, Knox."',
     topics: ['Min/Max Binary Heaps', 'Top-K Pattern', 'K-Way Merge', 'Two-Heap Median'],
     prerequisites: ['N08', 'N15'],
     mapX: 1805,
@@ -770,7 +770,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Best Local Moves & Fuel Planning',
     codename: 'CHAPTER 18 : SCARCE SUPPLY RATIONING',
     storyBrief:
-      '[ACT II : IRONCORE DESERT SUPPLY ROAD]\nSGT. KNOX: "The bridges are full of craters, fuel barrels are half empty, and supplies are tight. One bad call leaves our convoy stranded in the sand."\nCPT. VANCE: "Push our reach as far forward as we can—and if the fuel gauge hits zero, pull from the fullest depot we already passed."',
+      '[ACT II : CRATERED SUPPLY TUNNEL]\nSGT. KNOX: "With the alarm deck cleared we rolled out toward the inner silo—and Kane\'s mortars just shredded the supply tunnel! Fuel drums are half empty, bridges are blown out, and one bad route call strands us under fire."\nLT. ARIA: "The fuel depots around the tunnel ring barely hold enough gas for a full loop—we have to launch from the exact stop that never lets our tank hit dry."\nCPT. VANCE: "Push our reach as far as every stretch allows and make every gallon count, Ghost-7. Pull this convoy out of the mortar storm alive."\nGHOST-7: "Plotting the jump ramps and fuel stops—floor it, Knox!"',
     topics: ['Greedy Invariants', 'Reachability Frontier', 'Circular Fuel Balance', 'Exchange Arguments'],
     prerequisites: ['N08', 'N17'],
     arsenalRequiredCount: 3,
@@ -804,7 +804,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Grids, Islands & Shortest Hops',
     codename: 'CHAPTER 19 : UNDERGROUND BUNKER GRID',
     storyBrief:
-      '[ACT II : FLOODED DRAINAGE TUNNELS]\nLT. ARIA: "Under IronCore sits a maze of flooded bunker rooms—and Eclipse just set off jamming gas spreading out from several vents at the same time."\nCPT. VANCE: "Map every connected room, time how fast the gas spreads step by step, and find the shortest safe route out."',
+      '[ACT II : FLOODED BRAVO BUNKER MAZE]\nLT. ARIA: "Wait—I locked onto Bravo Squad\'s SOS! They are trapped inside the flooded bunker grid beneath the server shaft, and Eclipse just cracked jammer-gas vents across multiple corridors at once!"\nSGT. KNOX: "Every second down there is a death sentence—pick the wrong hallway and the gas seals Bravo\'s blast door before we reach them."\nCPT. VANCE: "Map every connected dry pocket, time how fast the gas spreads step by step, and carve the shortest-hop rescue route straight to Bravo Squad."\nGHOST-7: "Running the bunker floor map now—hang on, Bravo, IronHorizon is coming."',
     topics: ['Adjacency Lists', 'Grid DFS / BFS', 'Multi-Source BFS', 'Bipartite & Cycles'],
     prerequisites: ['N06', 'N15'],
     mapX: 2015,
@@ -836,7 +836,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Task Order & Shortest Weighted Paths',
     codename: 'CHAPTER 20 : SHORTEST EXTRACTION ROUTE',
     storyBrief:
-      '[ACT II : MOUNTAIN RESCUE TUNNELS]\nSGT. KNOX: "Our rescue choppers are stuck behind locked prep lists that depend on each other, and every mountain pass carries a different danger cost."\nCPT. VANCE: "Untangle the task order first and check for impossible loops, then chart the lowest-cost flight path past Kane\'s defenses."',
+      '[ACT II : MISSILE LAUNCH TUNNELS]\nSGT. KNOX: "Bravo Squad is out of the floodwater and back on their feet, Ghost-7—nice rescue! Now the missile launch tunnels ahead are sealed behind linked disarm steps that lock tight if you hit one out of order."\nLT. ARIA: "Once the tunnel locks clear, every passage climbing toward the mountain ridges carries different patrol heat and travel costs."\nCPT. VANCE: "Untangle the disarm order first, flag any impossible circular deadlock, and map the lowest-cost climb out of the launch tunnels."',
     topics: ['Topological Sort (Kahn)', 'Dijkstra Shortest Path', 'Bellman-Ford', 'DAG Scheduling'],
     prerequisites: ['N17', 'N19'],
     mapX: 2015,
@@ -868,7 +868,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Step-by-Step 1D Dynamic Programming',
     codename: 'CHAPTER 21 : FIRST WAR-GAME CACHE',
     storyBrief:
-      '[ACT II : IRONCORE STRATEGY ROOM]\nLT. ARIA: "Plain branching search just froze up—Eclipse\'s war simulator forces slow code to solve the exact same room choices millions of times over."\nCPT. VANCE: "Stop re-fighting yesterday\'s battles, Ghost-7. Save each solved step in memory and build straight up to the final answer."',
+      '[ACT II : IRONCORE STRATEGY BUNKER]\nLT. ARIA: "Past the laser vault we broke into IronCore\'s composite bunker core, and our bypass rig just ground to a halt—Kane\'s war-game locks force slow search routines to replay the exact same sub-choices millions of times."\nSGT. KNOX: "The missile clocks on the wall keep dropping while our screen spins its wheels!"\nCPT. VANCE: "Quit re-fighting the same room twice, Ghost-7. Carry forward the best result from every stage you clear and punch straight through the bunker core."\nGHOST-7: "Keeping every cleared stage on deck—watch that lock timer fold."',
     topics: ['1D Tabulation', 'State Space Compression', 'Non-Adjacent Choice', 'LIS Optimization'],
     prerequisites: ['N09', 'N14'],
     arsenalRequiredCount: 4,
@@ -902,7 +902,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Coins, Budgets & 0/1 Packing',
     codename: 'CHAPTER 22 : MUNITIONS PAYLOAD SPLIT',
     storyBrief:
-      '[ACT II FINALE : IRONCORE HEAVY WEAPONS VAULT]\nSGT. KNOX: "Simple greedy picks won\'t open the Citadel doors ahead—we need exact breach weights and two perfectly balanced supply loads."\nCPT. VANCE: "Fill the weight table carefully and watch your loop direction, Ghost-7. Clear this vault and IronCore is ours—next stop, Citadel Zero."',
+      '[ACT II FINALE : IRONCORE MUNITIONS VAULT]\nSGT. KNOX: "The strategy bunker is ours and the snow road to Citadel Zero waits just beyond these doors—but quick guesswork fails on the heavy munitions vault. We need exact breach weights and two perfectly balanced stealth loadouts."\nLT. ARIA: "Watch the packing rules carefully: standard breach charges can be reused as needed, while heavy demo packs are strictly one-use only."\nCPT. VANCE: "Nail every exact weight and balanced pack, Ghost-7. Clear this vault and IronCore Underground Base belongs to us—next stop, Kane\'s mountain fortress."\nGHOST-7: "Packing the stealth rigs down to the last ounce—Citadel Zero is next."',
     topics: ['Unbounded Knapsack', '0/1 Knapsack', 'Subset Partition', 'Loop Direction Control'],
     prerequisites: ['N21'],
     mapX: 2225,
@@ -935,7 +935,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: '2D Grids, Text Matching & Edits',
     codename: 'CHAPTER 23 : TERRAIN & TRANSCRIPT MATRIX',
     storyBrief:
-      '[ACT III : CITADEL ZERO OUTER RING]\nLT. ARIA: "We\'ve reached Kane\'s mountain base, Citadel Zero—and the launch countdown is already running. Wide 2D hazard grids block the slopes, and our missile software has been altered."\nCPT. VANCE: "Find the lowest-risk path across the grid cell by cell, then compare and repair the corrupted code before the blast doors shut."',
+      '[ACT III : CITADEL ZERO BLIZZARD SLOPE]\nLT. ARIA: "IronCore lies dark behind us and Citadel Zero looms ahead through a howling blizzard—and Kane\'s launch countdown is already running! Wide hazard grids cover the slopes, and our missile-abort software has been tampered with."\nSGT. KNOX: "Snow is blinding our visors and every grid square hides a different mine load."\nCPT. VANCE: "Chart the safest step-by-step track across the slope grid, Ghost-7, then find the fewest edits needed to patch our abort transcript before the blast doors shut."\nGHOST-7: "Eyes on the telemetry grid and the corrupted script—climbing the peak."',
     topics: ['2D Grid DP', 'Longest Common Subsequence', 'Edit Distance', 'Stock State Machines'],
     prerequisites: ['N21', 'N22'],
     mapX: 2435,
@@ -966,7 +966,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Tree DP, Range DP & Bitmask DP',
     codename: 'CHAPTER 24 : BITMASK SQUADRON SYNC',
     storyBrief:
-      '[ACT III : CITADEL ZERO COMMAND HUB]\nVIKTOR KANE [INTERCEPT]: "IronCore was just a warm-up, Ghost-7. Now try coordinating branching relay vaults, chain mines, and a full squad sweep all at once."\nCPT. VANCE: "Track the whole squad in compact bit flags and build our plan from the ground up. Show Kane how IronHorizon finishes a fight."',
+      '[ACT III : CITADEL OUTER TOWERS]\nVIKTOR KANE [INTERCEPT]: "You marched up my mountain through a whiteout—not bad, Ghost-7. Now try disabling linked vault alarms, chain-reaction mines, and twenty patrol checkpoints all at once."\nLT. ARIA: "Tripping neighboring alarm vaults seals the whole floor, and the order we clear those chain mines drastically changes the blast fallout."\nCPT. VANCE: "Track every cleared checkpoint tightly and plan each tower branch from the bottom up, Ghost-7. Show Kane how IronHorizon ends a siege."\nGHOST-7: "Syncing the tower sweep—taking his outer defenses down together."',
     topics: ['Tree DP (Take/Skip)', 'Bitmask DP (N <= 20)', 'Interval DP', 'State Compression'],
     prerequisites: ['N13', 'N15', 'N23'],
     mapX: 2435,
@@ -998,7 +998,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'LRU Cache & Instant Data Stores',
     codename: 'CHAPTER 25 : CORE BUNKER HARDWARE',
     storyBrief:
-      '[ACT III : CITADEL ZERO SERVER ROOM]\nLT. ARIA: "Obsidian Eclipse is hammering our command cache at full speed—anything slower than an instant lookup will overheat the whole server rack."\nCPT. VANCE: "Pair instant lookups with fast cleanup so old data clears out in one step. Keep every command fast under fire."',
+      '[ACT III : CITADEL ZERO SERVER DECK]\nLT. ARIA: "We breached past the outer towers into Citadel Zero\'s server deck, and Obsidian Eclipse is hammering our command unit with nonstop status traffic—anything slower than an instant answer fries the whole rack!"\nSGT. KNOX: "Storage slots are capped tight, so the stalest records have to clear out the second fresh targeting data lands."\nCPT. VANCE: "Build a zero-lag storage rig that handles lookups, updates, and cleanups in one snap, Ghost-7. Keep our fire-control deck alive under fire."',
     topics: ['LRU / LFU Design', 'O(1) Hash + Array', 'Time-Keyed Search', 'Composite APIs'],
     prerequisites: ['N03', 'N07', 'N17'],
     mapX: 2645,
@@ -1030,7 +1030,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Word Prefix Trees & XOR Trees',
     codename: 'CHAPTER 26 : PREFIX CALLSIGN TREE',
     storyBrief:
-      '[ACT III : CITADEL ZERO RADIO TOWER]\nLT. ARIA: "Millions of fake callsigns and 32-bit launch keys are flooding Citadel comms, all sharing overlapping starting letters."\nCPT. VANCE: "Store the shared prefixes in a tree—even down to single binary bits. Filter out the decoys and lock onto the strongest matching key pair."',
+      '[ACT III : OBSIDIAN ECLIPSE CODENAME VAULT]\nLT. ARIA: "Above the server deck sits Citadel Zero\'s codename vault—Eclipse buried their real launch keys inside millions of fake callsigns, wildcard codes, and paired numeric keys that all share nearly identical openings."\nSGT. KNOX: "Checking that vault one callsign at a time will burn every last second on the launch clock!"\nCPT. VANCE: "Group every shared opening cleanly so you cut straight past the decoys, Ghost-7, and lock onto the strongest matching key pair."\nGHOST-7: "Sifting the codename vault now—pulling Kane\'s real callsigns into focus."',
     topics: ['Prefix Tries', 'Wildcard Trie DFS', 'Bitwise XOR Trie', 'Word Pruning'],
     prerequisites: ['N13', 'N25'],
     arsenalRequiredCount: 5,
@@ -1064,7 +1064,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Fast Group Merging & Min Cables',
     codename: 'CHAPTER 27 : DYNAMIC LINK GRID',
     storyBrief:
-      '[ACT III : CITADEL ZERO CABLE JUNCTION]\nSGT. KNOX: "Kane\'s crews are wiring backup cables across the base—somewhere in this mess is an extra loop keeping Eclipse\'s backup power alive."\nCPT. VANCE: "Track which towers are already linked in near-instant time, cut the extra loop wire, and connect our network using the shortest cable possible."',
+      '[ACT III : SEVERED MOUNTAIN RADAR NET]\nSGT. KNOX: "The blizzard snapped half the mountain radar net, Ghost-7, and Kane\'s engineers keep stringing extra backup wires between the icy towers to keep his shield grid humming."\nLT. ARIA: "We have to pinpoint the spare cable closing a hidden power loop, then link our own ridge dishes using the shortest stretch of stormproof wire we can haul."\nCPT. VANCE: "Track which towers already share a line almost instantly, slice that extra loop wire, and stitch our radar net tight before the final push."\nGHOST-7: "Tracing every tower cable in the sleet—cutting his backup loop now."',
     topics: ['Disjoint Set Union', 'Path Compression', 'Union by Rank/Size', 'Kruskal MST'],
     prerequisites: ['N19', 'N20'],
     mapX: 2845,
@@ -1096,7 +1096,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Fast Pattern Search & Rolling Hash',
     codename: 'CHAPTER 28 : ROLLING HASH INTERCEPT',
     storyBrief:
-      '[ACT III : CITADEL ZERO CODE CORE]\nLT. ARIA: "Eclipse dropped a fast-changing worm packed with repeating fake headers designed to stall simple text scanners until time runs out."\nCPT. VANCE: "Never back up over text we already checked. Use the repeating prefix clues to skip straight past the noise to the Citadel summit."',
+      '[ACT III : CITADEL BROADCAST CORE]\nLT. ARIA: "One blast hatch from the summit launch room, Eclipse just jammed the radio deck with counterfeit broadcasts—endless streams of near-identical fake headers built to make simple scanners restart from scratch over and over."\nSGT. KNOX: "The summit hatch stays sealed until we catch every hidden trigger phrase inside that nonstop static!"\nCPT. VANCE: "Never waste steps backing up over chatter you already read, Ghost-7. Carry forward what already matched and blow the summit hatch wide open."',
     topics: ['KMP Prefix Function', 'Rabin-Karp Rolling Hash', 'Longest Happy Prefix', 'Anti-Collision Mod'],
     prerequisites: ['N05', 'N26'],
     mapX: 2845,
@@ -1128,7 +1128,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Prime Sieve, Sweep Line & Finale',
     codename: 'CHAPTER 29 : CITADEL ZERO FINALE',
     storyBrief:
-      '[ACT III FINALE : CITADEL ZERO SUMMIT]\nVIKTOR KANE [INTERCEPT]: "All twenty-eight sectors broken?! Fine—activate the five-million prime shield wall, scramble every launch schedule, and seal the main power core!"\nCPT. VANCE: "Sweep his prime wall in one fast pass, track the busiest flight moments step by step, and split the final lock in half. End Operation IronHorizon right here, Ghost-7!"',
+      '[ACT III FINALE : CITADEL ZERO SUMMIT]\nVIKTOR KANE [INTERCEPT]: "Twenty-eight divisions broken?! Impossible! Raise the five-million Mass Prime Shield Array, stagger every missile shield-drop window, and lock down the forty-switch launch core! Nobody stops Eclipse!"\nLT. ARIA: "The silo roof is cranking open into the blizzard, Ghost-7! His shield drops only during peak overlapping power cycles, and the final kill-switch bank has too many switches to test blindly."\nCPT. VANCE: "Shatter his prime shield wall in one clean sweep, time every shield-drop window to the instant, and break that core lock wide open. End Operation IronHorizon right here!"\nGHOST-7: "Kill switch in sight—shutting Kane\'s missiles down for good."',
     topics: ['Sieve of Eratosthenes', 'Sweep Line Events', 'Active Heap Tracking', 'Meet in the Middle'],
     prerequisites: ['N11', 'N24', 'N27'],
     arsenalRequiredCount: 6,
@@ -1166,7 +1166,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Instant Range Min, Tree Jumps & Bridges',
     codename: 'BLACK-VAULT 01 : PHANTOM LIFTING & BRIDGES',
     storyBrief:
-      '[BLACK-VAULT 01 : SECRET ARCHIVE WING]\nLT. ARIA: "Citadel Zero is shut down, Ghost-7—great work. While clearing Kane\'s private bunker, we pulled four locked Black-Vault drives. Drive One holds instant range tables, fast tree jumps, and weak-link bridge maps."\nCPT. VANCE: "Optional elite missions only. If you\'re up for tournament-level gear, crack these instant lookup tables, giant tree jumps, and weak bridge links."',
+      '[BLACK-VAULT 01 : SHATTERED COMMAND DECK]\nLT. ARIA: "The launch sirens are silent and Citadel Zero is ours, Ghost-7—what a finish on that summit! While sweeping Kane\'s shattered command deck, we pulled four sealed Black-Vault drives from the rubble."\nSGT. KNOX: "Drive One packs Kane\'s toughest archived blueprints: instant low-point checks across frozen logs, huge leaps up deep relay chains, and fragile bridge links whose loss splits an entire network in two."\nCPT. VANCE: "Strictly optional archive drills for operatives who want elite mastery beyond the main war. Crack Drive One whenever you are ready."\nGHOST-7: "Slotting Drive One into the deck—let us see what Kane hid down here."',
     topics: ['Sparse Table RMQ', 'Binary Lifting LCA', 'Tarjan Critical Bridges', 'Low-Link DFS'],
     prerequisites: ['N15', 'N19', 'N29'],
     isMandatory: false,
@@ -1202,7 +1202,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Live Range Updates & Tree Flattening',
     codename: 'BLACK-VAULT 02 : SEGMENT RANGE ARCHIVE',
     storyBrief:
-      '[BLACK-VAULT 02 : LIVE DATA ARCHIVE]\nSGT. KNOX: "Fixed lists are old news down here, Ghost-7. Drive Two changes live numbers mid-mission and still asks for range sums in a flash."\nLT. ARIA: "Fast range updates, live totals, and flattened tree paths—pure high-speed precision if you want to push past the main campaign."',
+      '[BLACK-VAULT 02 : LIVE ARCHIVE VAULT]\nSGT. KNOX: "Drive One was frozen records, Ghost-7, but Drive Two is a live wire—the supply counts keep changing mid-scan while the console still demands instant range totals across whole stretches at once."\nLT. ARIA: "Even trickier, some of Kane\'s subterranean blueprints hide full underground branches that must be tracked and updated as clean continuous strips."\nCPT. VANCE: "Keep every live update and wide range check razor fast. Clear Drive Two and shifting battlefield data will never slow you down again."',
     topics: ['Fenwick BIT', 'Segment Trees', 'Lazy Propagation', 'Euler Tour & Lifting'],
     prerequisites: ['N15', 'N29'],
     isMandatory: false,
@@ -1234,7 +1234,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Strongly Linked Groups & Max Flow',
     codename: 'BLACK-VAULT 03 : CONDUIT FLOW ARCHIVE',
     storyBrief:
-      '[BLACK-VAULT 03 : NETWORK FLOW ARCHIVE]\nLT. ARIA: "Drive Three holds Kane\'s deepest network blueprints—tightly looped command clusters and supply lines pushed to their absolute limit."\nCPT. VANCE: "Shrink every tangled loop into a clean one-way map, then route the maximum possible flow through the network."',
+      '[BLACK-VAULT 03 : CONDUIT BLUEPRINT VAULT]\nLT. ARIA: "Drive Three unlocks Obsidian Eclipse\'s deepest underground pipe and command blueprints—tightly looped outpost clusters where every road feeds back into itself, alongside pressurized supply conduits pushed to the limit."\nSGT. KNOX: "Any crew planning relief runs through those tunnels has to spot which outposts are permanently tied together and measure the absolute top supply flow the pipes can handle."\nCPT. VANCE: "Group every closed loop cleanly and push the conduit network to its true top capacity, Ghost-7."\nGHOST-7: "Loading Drive Three\'s schematics—tracing every loop and pressure line now."',
     topics: ['Tarjan SCC & Bridges', 'Dinic Max-Flow', 'Bipartite Matching', 'Convex Hull'],
     prerequisites: ['N20', 'N27'],
     isMandatory: false,
@@ -1267,7 +1267,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     subtitle: 'Matrix Powers, Substrings & DP Speedups',
     codename: 'BLACK-VAULT 04 : ORACLE ARCHIVE APEX',
     storyBrief:
-      '[BLACK-VAULT 04 : THE ORACLE CORE]\nVIKTOR KANE [INTERCEPT]: "Recorded message for whoever opens Drive Four... if you made it this far, Ghost-7, you aren\'t just a field coder anymore. You think like a master."\nCPT. VANCE: "Billion-step matrix jumps, full substring maps, and our fastest shortcut tricks. Lock down the last vault drive and close the books on Obsidian Eclipse for good."',
+      '[BLACK-VAULT 04 : THE ORACLE ARCHIVE]\nVIKTOR KANE [INTERCEPT]: "Recorded message for whoever opens Drive Four... if you beat Citadel Zero and broke all three prior vaults, Ghost-7, you are no ordinary field coder. You think ten steps beyond the board."\nLT. ARIA: "This final drive bundles Kane\'s most extreme files: billion-step state leaps, complete pattern maps of massive radio transcripts, reversible network logs, and his fastest strategic shortcuts."\nCPT. VANCE: "Crack Drive Four, Ghost-7, and seal the last ghost of Obsidian Eclipse away for good."\nGHOST-7: "Opening the final vault file—finishing Operation IronHorizon all the way to zero."',
     topics: ['Matrix Exponentiation', 'Suffix Automaton', 'DP Opt (CHT/D&C)', 'Rollback DSU'],
     prerequisites: ['V01', 'V02', 'V03'],
     isMandatory: false,

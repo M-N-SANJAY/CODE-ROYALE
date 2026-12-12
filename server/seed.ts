@@ -12,6 +12,7 @@ import {
   syncWarfareIronHorizonV15,
   syncWarfareIronHorizonV16,
   syncWarfareIronHorizonV17,
+  syncWarfareIronHorizonV18,
   syncWarfareIronHorizonV9,
   syncWarfareMapLayout,
 } from './campaignSeed.ts';
@@ -84,7 +85,15 @@ export const SEED_PROBLEMS: SeedProblem[] = [
       ],
       returnType: 'int[]',
     },
-    description: `You are given a list of integers \`nums\` and a single target number \`target\`.
+    description: `### Field Scenario
+
+Rain slams into the muddy ridge outside Bunker One while Bravo Squad's rescue chopper circles blind through thick low clouds. Down below, Lt. Aria intercepts an emergency beacon log from the ground team: a row of numbered beacon markers \`nums\` scattered across the clearing, where only one exact pair of beacons carries the paired frequency needed to light up the landing strip.
+
+Captain Vance leans over the field radio as enemy spotlights begin sweeping the treeline. "Give me the two beacon positions that combine to our exact lock value \`target\`, Ghost-7," he says. "Light the wrong markers and Kane's gunships spot the chopper first—nail the right pair and Bravo comes home."
+
+### Your Task
+
+You are given a list of integers \`nums\` and a single target number \`target\`.
 
 Find the **two different positions (0-based indexes)** in \`nums\` whose numbers add up to \`target\`.
 
@@ -177,7 +186,15 @@ public:
       params: [{ name: 's', type: 'string' }],
       returnType: 'boolean',
     },
-    description: `You are given a string \`s\` made only of bracket characters: \`(\`, \`)\`, \`{\`, \`}\`, \`[\`, and \`]\`.
+    description: `### Field Scenario
+
+Warning strobes flash crimson inside the sub-level airlock corridor just beyond Watchtower Ridge. While Task Force IronHorizon advances toward the reactor deck, Viktor Kane triggers a remote pressure dump, slamming blast doors shut down the hallway and scrambling their electronic latch codes.
+
+Sgt. Knox wedges a steel pry bar against the trembling bulkhead and shouts over the hiss of leaking air. "Every inner door has to seal and unlock in exact nested order, Ghost-7—round bolts, square gates, and heavy pressure clamps all have their own pairs! Check the latch string \`s\` before I hit the manual override, or this whole hallway blows open."
+
+### Your Task
+
+You are given a string \`s\` made only of bracket characters: \`(\`, \`)\`, \`{\`, \`}\`, \`[\`, and \`]\`.
 
 Check whether all the brackets are properly matched and nested. A string is valid when:
 1. Every opening bracket is closed by the **same type** of bracket.
@@ -256,7 +273,15 @@ public:
       params: [{ name: 's', type: 'string' }],
       returnType: 'int',
     },
-    description: `You are given a string \`s\`. Find the length of the **longest continuous stretch of characters** (a substring) inside \`s\` where **no character appears more than once**.
+    description: `### Field Scenario
+
+High up on Watchtower Ridge, freezing wind rattles the rusted radio mast while Lt. Aria taps straight into Obsidian Eclipse's live command frequency. Kane's mobile jammers blast a nonstop stream of characters across the monitor, slipping repeated decoy symbols into the broadcast to hide the real military orders buried underneath.
+
+"Our decoder can only lock onto a clean slice of the feed where every single character is different," Aria says, tapping the scrolling log \`s\` on her screen. "The longer the clean stretch we capture, the deeper we can read into Kane's next move toward the Red Dam. Measure the longest repeat-free burst before the signal shifts."
+
+### Your Task
+
+You are given a string \`s\`. Find the length of the **longest continuous stretch of characters** (a substring) inside \`s\` where **no character appears more than once**.
 
 Note: A substring must be unbroken—you cannot skip characters in the middle. If \`s\` is empty, return \`0\`.`,
     inputFormat: `A single string \`s\` (may be empty or include spaces and symbols).`,
@@ -332,7 +357,15 @@ public:
       params: [{ name: 'height', type: 'int[]' }],
       returnType: 'int',
     },
-    description: `You are given an array \`height\` of \`n\` vertical walls standing side by side at positions \`0, 1, ..., n - 1\`. The wall at position \`i\` has height \`height[i]\`.
+    description: `### Field Scenario
+
+Deep inside the Red Dam spillway, cracks spiderweb across the concrete retaining walls after Kane's demolition squad blows the upper sluice gate. Roaring dark water surges toward the underground supply depot where Task Force IronHorizon stashed its dry communications gear and medical packs.
+
+Sgt. Knox throws open the floodgate control panel, pulling up the heights of every vertical steel barrier \`height\` lined up along the spillway channel. "We only have hydraulic power left to raise two walls before the wave hits, Ghost-7!" Knox yells over the roar. "Pick the two barriers that trap the largest volume of floodwater between them so the rest of the tunnel stays dry."
+
+### Your Task
+
+You are given an array \`height\` of \`n\` vertical walls standing side by side at positions \`0, 1, ..., n - 1\`. The wall at position \`i\` has height \`height[i]\`.
 
 Pick **two walls** to act as the left and right sides of a water tank. The amount of water they can hold is:
 - **Width:** the distance between the two walls (\`right - left\`)
@@ -409,7 +442,15 @@ public:
       ],
       returnType: 'int',
     },
-    description: `You are given an array \`coins\` listing the available coin values, and a target total \`amount\`.
+    description: `### Field Scenario
+
+Crouched behind reinforced steel crates outside IronCore's blast vault, Sgt. Knox cracks open an emergency demolition locker lined with standard charge cells. Every cell type delivers a fixed energy rating listed in \`coins\`, and the reinforced vault hinge demands an exact total blast charge of \`amount\`—too little leaves the door jammed shut, while too much brings the tunnel roof down on the squad.
+
+Footsteps echo down the corridor as Kane's patrol rounds the corner. "Every extra cell takes precious seconds to wire, Ghost-7," Knox whispers, handing you the detonator pad. "Use as few cells as humanly possible to hit \`amount\` on the nose—or tell me right away if this locker can't build it at all."
+
+### Your Task
+
+You are given an array \`coins\` listing the available coin values, and a target total \`amount\`.
 
 You have an **unlimited supply** of every coin in \`coins\`. Find the **smallest number of coins** needed to add up to \`amount\` exactly.
 
@@ -484,7 +525,15 @@ public:
       params: [{ name: 'height', type: 'int[]' }],
       returnType: 'int',
     },
-    description: `You are given a list of non-negative integers \`height\`, where each number represents the height of a bar of width \`1\` standing side by side.
+    description: `### Field Scenario
+
+A violent storm sweeps across the broken Red Dam spillway as the squad fights for footing along the flooded access trench. Kane's saboteurs shattered the outer drainage pipes, sending torrents of rainwater pouring down across rows of uneven concrete ridges whose heights are logged in \`height\`.
+
+Sgt. Knox aims his headlamp down the dark channel where the water is already creeping over the battery pumps. "Our bilge pumps can only drain a fixed load before they burn out, Ghost-7," Knox warns over the thunder. "Calculate the exact total volume of water trapped in every pocket across these concrete walls so Captain Vance knows whether we can hold the trench or have to pull back."
+
+### Your Task
+
+You are given a list of non-negative integers \`height\`, where each number represents the height of a bar of width \`1\` standing side by side.
 
 After heavy rain, water gets caught in the low gaps between taller bars. For any position \`i\`, water can sit above bar \`i\` up to the level of the **shorter** of the tallest wall to its left and the tallest wall to its right.
 
@@ -560,7 +609,15 @@ public:
       params: [{ name: 'head', type: 'ListNode' }],
       returnType: 'ListNode',
     },
-    description: `You are given the \`head\` node of a singly linked list where each node points forward to the next node.
+    description: `### Field Scenario
+
+Sparks shower down from the ceiling of the dark maintenance tunnel beneath Bunker One after Kane's shock charges blow the central radio hub. Our main fiber-optic line survived, but its one-way signal repeaters—each linked strictly forward to the next node starting from \`head\`—are still pushing emergency intelligence straight toward enemy receivers instead of back to Forward Command.
+
+Lt. Aria clips her field tablet onto the exposed cable while Sgt. Knox stands watch at the tunnel bend. "We can't pull new wire in the dark, Ghost-7," Aria says quickly. "Flip every link in this relay chain backward so the last station becomes the new starting point and our warnings flow back to Command."
+
+### Your Task
+
+You are given the \`head\` node of a singly linked list where each node points forward to the next node.
 
 Flip all the links so the list runs **completely backward**, and return the **new head** (which used to be the last node). If the list is empty, return \`null\`.
 
@@ -666,7 +723,15 @@ class Solution {
       params: [{ name: 'root', type: 'TreeNode' }],
       returnType: 'int[]',
     },
-    description: `You are given the \`root\` node of a binary tree. Visit every node in **inorder** sequence and return their values in an array.
+    description: `### Field Scenario
+
+Deep inside Fortress IronCore, hums from towering black server racks vibrate through the steel grating beneath Ghost-7's boots. Ahead lies a locked ventilation maze connecting Kane's subterranean relay hubs in a clean branching layout starting at the top hub \`root\`, where each station splits into at most a left wing and a right wing.
+
+Lt. Aria launches a palm-sized scout drone into the upper shaft and hands you the flight visor. "Our mapping unit expects every station code logged in strict left-to-right sweep order—check the whole left wing, log the station itself, then sweep the right wing," she says. "Give me the full list so we can pinpoint where Kane hid the silo override."
+
+### Your Task
+
+You are given the \`root\` node of a binary tree. Visit every node in **inorder** sequence and return their values in an array.
 
 **Inorder** always follows the same 3-step rule at every node:
 1. Visit the entire **left** branch first.
@@ -1009,4 +1074,5 @@ export function seedDatabaseIfEmpty(): void {
   syncWarfareIronHorizonV15();
   syncWarfareIronHorizonV16();
   syncWarfareIronHorizonV17(SEED_PROBLEMS);
+  syncWarfareIronHorizonV18(SEED_PROBLEMS);
 }

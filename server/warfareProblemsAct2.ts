@@ -23,7 +23,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Deep inside the IronCore underground missile base, Lt. Aria intercepts a sorted log of enemy radio frequencies and needs to pinpoint the exact window where a specific signal repeats.\n\nYou are given an integer array `nums` sorted in ascending (non-decreasing) order and an integer `target`. Return a 2-element array `[first, last]` giving the earliest and latest 0-based indexes (positions starting from `0`) where `target` appears in `nums`.\n\nIf `target` appears only once at index `i`, return `[i, i]`. If `target` is missing from `nums` (including when `nums` is empty), return `[-1, -1]`.',
+      '### Field Scenario\n\n' +
+      'Just inside IronCore\'s upper intake corridor, emergency lights strobe across wet concrete walls while Viktor Kane\'s patrol drones sweep the tunnels overhead. Lt. Aria splices into a rusted wall terminal and pulls down a sorted log of enemy radio frequencies, whispering that one command channel repeats across a tight slice of the feed.\n\n' +
+      'That sorted frequency log sits in `nums`, and the active channel Aria wants to jam is `target`. Ghost-7 must pinpoint the exact first and last spots where `target` appears so she can blanket that frequency window without waking the outer guard posts.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` sorted in ascending (non-decreasing) order and an integer `target`. Return a 2-element array `[first, last]` giving the earliest and latest 0-based indexes (positions starting from `0`) where `target` appears in `nums`.\n\n' +
+      'If `target` appears only once at index `i`, return `[i, i]`. If `target` is missing from `nums` (including when `nums` is empty), return `[-1, -1]`.',
     inputFormat: 'A sorted integer array `nums` (in non-decreasing order) and an integer `target`.',
     outputFormat: 'Return a 2-element integer array `[first, last]`, or `[-1, -1]` if `target` is not found.',
     examples: [
@@ -69,7 +74,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Sgt. Knox is scanning the rocky ridge above IronCore\'s main vent shaft to pick a high-ground lookout spot for Ghost-7. Any spot that sits higher than the ground immediately next to it will do.\n\nYou are given an integer array `nums` where no two neighboring values are equal (`nums[i] != nums[i + 1]`). A **peak** is an element that is strictly greater than both of its immediate neighbors. Treat the space just outside both ends of the array as lower than any possible number (minus infinity), so index `0` is a peak if `nums[0] > nums[1]`, the last index is a peak if it beats the element before it, and a 1-element array always has index `0` as a peak.\n\nReturn the 0-based index of **any** peak element in `nums`. If multiple peaks exist, returning any one of their indexes is accepted.',
+      '### Field Scenario\n\n' +
+      'While Lt. Aria holds the radio channel open, Sgt. Knox scrambles onto the jagged rock ridge overlooking IronCore\'s massive main vent shaft, cold wind howling through the grates below. Enemy searchlights cut across the lower catwalks, and Captain Vance calls for an elevated lookout ledge where Knox can anchor a zipline and cover the squad\'s drop.\n\n' +
+      'Knox\'s handheld scanner maps elevation readings along the ridge into `nums`, where no two neighboring spots sit at the exact same height. Ghost-7 must spot any ledge higher than both sides next to it so Knox can lock down high ground before the next patrol arrives.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` where no two neighboring values are equal (`nums[i] != nums[i + 1]`). A **peak** is an element that is strictly greater than both of its immediate neighbors. Treat the space just outside both ends of the array as lower than any possible number (minus infinity), so index `0` is a peak if `nums[0] > nums[1]`, the last index is a peak if it beats the element before it, and a 1-element array always has index `0` as a peak.\n\n' +
+      'Return the 0-based index of **any** peak element in `nums`. If multiple peaks exist, returning any one of their indexes is accepted.',
     inputFormat: 'A non-empty integer array `nums` where adjacent elements are always different.',
     outputFormat: 'Return the 0-based index of any peak element.',
     examples: [
@@ -120,7 +130,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Captain Vance\'s team needs to drain IronCore\'s backup power cells before the blast doors seal shut. Draining too fast trips the security alarm, so you want the slowest steady drain speed that still finishes on time.\n\nYou are given an integer array `piles`, where `piles[i]` is the amount of charge in cell `i`, and an integer `h` giving the total hours available. Each hour, you choose one power cell and drain up to `k` units from it. If a cell has fewer than `k` units left, you drain the rest of it and wait until the next hour before starting another cell—meaning cell `i` takes `ceil(piles[i] / k)` full hours (rounded up to the next whole number).\n\nReturn the **smallest positive whole number `k`** that lets you drain every power cell in `h` hours or fewer.',
+      '### Field Scenario\n\n' +
+      'Dropping out of the vent shaft, Captain Vance crouches beside IronCore\'s colossal outer blast door as steel bolts begin grinding shut and lockdown sirens echo down the tunnel. Sgt. Knox pries open the auxiliary breaker panel and points to rows of humming backup power cells feeding the locks, warning that draining them too fast will trip an instant thermal alarm.\n\n' +
+      'Each power cell\'s remaining charge is recorded in `piles`, and the squad has only `h` hours left before the steel doors seal the passage for good. Ghost-7 must find the slowest steady drain speed `k` that empties every cell on time so the door stays cracked open without triggering Kane\'s surge sensors.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `piles`, where `piles[i]` is the amount of charge in cell `i`, and an integer `h` giving the total hours available. Each hour, you choose one power cell and drain up to `k` units from it. If a cell has fewer than `k` units left, you drain the rest of it and wait until the next hour before starting another cell—meaning cell `i` takes `ceil(piles[i] / k)` full hours (rounded up to the next whole number).\n\n' +
+      'Return the **smallest positive whole number `k`** that lets you drain every power cell in `h` hours or fewer.',
     inputFormat: 'An array of positive integers `piles` and a deadline `h` in hours.',
     outputFormat: 'Return the smallest positive integer speed `k` that finishes within `h` hours.',
     examples: [
@@ -169,7 +184,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Ghost-7 is hauling heavy supply crates down IronCore\'s main freight elevator before Viktor Kane\'s guard shift changes. The crates sit in a single-file line on a conveyor belt and must be loaded in that exact order.\n\nYou are given an array `weights` of crate weights and an integer `days` giving the maximum number of trips allowed. On each trip, you load consecutive crates from left to right without exceeding the elevator\'s weight limit. You cannot reorder crates or split a crate across trips; as soon as the next crate would push the load over the limit, you send the elevator and start the next trip with that crate.\n\nReturn the **smallest elevator weight limit** that lets you move every crate within `days` trips.',
+      '### Field Scenario\n\n' +
+      'Past the propped-open blast door, IronCore\'s main freight bay stretches into a shadowy cavern packed with heavy supply crates rolling along a rattling steel conveyor belt. Lt. Aria monitors the base intercom as Viktor Kane orders fresh Obsidian Eclipse guards down to the loading dock, leaving only a short window to drop the squad\'s gear to the lower floor.\n\n' +
+      'The crates arrive in fixed single-file order with weights given in `weights`, and the freight elevator can make at most `days` trips before the guard shift reaches the doors. Ghost-7 must determine the smallest safe weight rating the elevator needs to haul every crate in order without stalling or leaving gear behind.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array `weights` of crate weights and an integer `days` giving the maximum number of trips allowed. On each trip, you load consecutive crates from left to right without exceeding the elevator\'s weight limit. You cannot reorder crates or split a crate across trips; as soon as the next crate would push the load over the limit, you send the elevator and start the next trip with that crate.\n\n' +
+      'Return the **smallest elevator weight limit** that lets you move every crate within `days` trips.',
     inputFormat: 'An array of positive crate weights `weights` and a trip limit `days`.',
     outputFormat: 'Return the minimum weight limit needed to move all crates within `days` trips.',
     examples: [
@@ -218,7 +238,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronCore\'s main corridor is lined with security checkpoints whose threat levels are given in `nums`. Captain Vance wants to divide the corridor into `k` consecutive sections—one per strike squad—so that the hardest-working squad has the smallest possible total threat.\n\nYou are given a non-negative integer array `nums` and an integer `k`. You must split `nums` into exactly `k` non-empty **contiguous subarrays** (unbroken slices of neighboring elements, keeping the original order and using every element once). For any split, compute the sum of each group and look at the **largest** sum among the `k` groups.\n\nReturn the **smallest possible value** of that largest group sum across all valid `k`-way splits.',
+      '### Field Scenario\n\n' +
+      'Stepping off the freight lift, the squad faces IronCore\'s central defense corridor—a long concrete tunnel bristling with sentry cameras, sandbagged nests, and automated security gates. Captain Vance gathers his strike teams behind an armored bulkhead, determined to clear the entire stretch in one coordinated push so no single team gets pinned under crushing fire.\n\n' +
+      'Each checkpoint down the corridor carries a measured danger level listed in `nums`, and Vance has `k` strike squads ready to take unbroken neighboring stretches of the tunnel. Ghost-7 must calculate the lowest possible peak threat faced by the hardest-working squad so every team breaks through together alive.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-negative integer array `nums` and an integer `k`. You must split `nums` into exactly `k` non-empty **contiguous subarrays** (unbroken slices of neighboring elements, keeping the original order and using every element once). For any split, compute the sum of each group and look at the **largest** sum among the `k` groups.\n\n' +
+      'Return the **smallest possible value** of that largest group sum across all valid `k`-way splits.',
     inputFormat: 'A non-negative integer array `nums` and the number of groups `k`.',
     outputFormat: 'Return the smallest possible maximum group sum.',
     examples: [
@@ -266,7 +291,11 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Inside IronCore\'s control room, a row of security switches is stored as a single non-negative integer `n`. Each `1` in the binary form of `n` stands for an active switch that Lt. Aria needs to tally.\n\nYou are given a non-negative integer `n`. Convert `n` to its base-2 (binary) form made of `0`s and `1`s, and count how many `1` bits appear in it. If `n` is `0`, there are no `1` bits, so return `0`.',
+      '### Field Scenario\n\n' +
+      'Inside IronCore\'s humming security control room, rows of cold metal server cabinets glow with tiny amber indicator lights wired straight into the missile bay locks. Sgt. Knox wipes grease from an exposed circuit board and tells Ghost-7 that the whole bank of live hardware switches is packed into a single status number flashing on the wall monitor.\n\n' +
+      'Lt. Aria reads off the non-negative status value `n`, where every `1` in its binary form marks an active switch drawing power from the main line. Ghost-7 must count exactly how many switches are flipped on so Knox can pull the right fuses without shorting out the room.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-negative integer `n`. Convert `n` to its base-2 (binary) form made of `0`s and `1`s, and count how many `1` bits appear in it. If `n` is `0`, there are no `1` bits, so return `0`.',
     inputFormat: 'A single non-negative integer `n`.',
     outputFormat: 'Return the number of `1` bits in the binary form of `n`.',
     examples: [
@@ -312,7 +341,11 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Lt. Aria wants a fast lookup table of active switch counts for every status code from `0` up to `n` so she can scan IronCore\'s firewall alerts in real time.\n\nYou are given a non-negative integer `n`. Return an integer array `ans` of length `n + 1` where, for every index `i` from `0` through `n` (inclusive), `ans[i]` equals the number of `1` bits in the binary representation of `i`.',
+      '### Field Scenario\n\n' +
+      'Suddenly the control room monitors flash crimson as Viktor Kane\'s automated firewall begins firing bursts of rapid security alerts across the bunker. Lt. Aria hooks her tactical tablet into the wall bus, fingers flying over the keys as she warns over the wailing klaxons that checking one status code at a time is far too slow to survive the flood.\n\n' +
+      'Every incoming alert code from `0` up to `n` encodes a binary row of active lock switches, and Aria needs every switch count ready for instant lookup. Ghost-7 must build that complete table up to `n` so she can filter out Kane\'s noise and spot the real override signals in real time.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-negative integer `n`. Return an integer array `ans` of length `n + 1` where, for every index `i` from `0` through `n` (inclusive), `ans[i]` equals the number of `1` bits in the binary representation of `i`.',
     inputFormat: 'A single non-negative integer `n`.',
     outputFormat: 'Return an integer array of length `n + 1` where `ans[i]` is the count of `1` bits in `i`.',
     examples: [
@@ -358,7 +391,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Friendly ID tags inside IronCore always ping three times so the squad can verify them. Viktor Kane slipped a single enemy tracker into the log that only pings once.\n\nYou are given an integer array `nums` where every number appears **exactly three times**, except for one lone number that appears **exactly once**. Numbers in `nums` can be positive, zero, or negative.\n\nFind and return the single number that appears only once.',
+      '### Field Scenario\n\n' +
+      'As the firewall alarms fade into low static, Captain Vance raises a closed fist for silence—an extra blip just appeared on the squad\'s encrypted motion screen, creeping right behind them in the dark corridor. Lt. Aria pulls the raw transponder log and grimaces: friendly IronCore ID tags always ping in clean groups of three, but Viktor Kane slipped a lone enemy tracker into the stream.\n\n' +
+      'The intercepted tag stream is stored in `nums`, where every friendly ID repeats three times while Kane\'s rogue tracker appears just once. Ghost-7 must expose that single intruder ID immediately so Vance can kill its feed before enemy hunters corner the team.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` where every number appears **exactly three times**, except for one lone number that appears **exactly once**. Numbers in `nums` can be positive, zero, or negative.\n\n' +
+      'Find and return the single number that appears only once.',
     inputFormat: 'An integer array `nums` where every value appears three times except one value appearing once.',
     outputFormat: 'Return the single integer that appears only once.',
     examples: [
@@ -406,7 +444,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Deeper inside IronCore\'s vault, every friendly badge ID is logged twice (once entering and once exiting), except for two Obsidian Eclipse intruders whose IDs were logged only once.\n\nYou are given an integer array `nums` where every number appears **exactly twice**, except for **two distinct numbers** `a` and `b` that each appear **exactly once**. Values may be negative, zero, or positive.\n\nReturn a 2-element array `[a, b]` containing those two single numbers sorted in ascending order (smaller number first, larger number second).',
+      '### Field Scenario\n\n' +
+      'Deeper inside IronCore, a triple-sealed laser bulkhead opens into the chilled inner access vault, where pale red sensor beams slice across the dark concrete floor. Lt. Aria downloads the door reader\'s badge log and warns Captain Vance that every authorized technician swiped both entering and leaving—except for two Obsidian Eclipse saboteurs who slipped inside and stayed hidden.\n\n' +
+      'All recorded badge swipes are listed in `nums`, where every legitimate ID shows up twice while the two infiltrators\' IDs each appear only once. Ghost-7 must identify both lone badge numbers in ascending order so the squad can lock out their clearances before they ambush us from the shadows.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` where every number appears **exactly twice**, except for **two distinct numbers** `a` and `b` that each appear **exactly once**. Values may be negative, zero, or positive.\n\n' +
+      'Return a 2-element array `[a, b]` containing those two single numbers sorted in ascending order (smaller number first, larger number second).',
     inputFormat: 'An integer array `nums` where every value appears twice except two distinct single values.',
     outputFormat: 'Return `[a, b]` with both single numbers sorted in ascending order.',
     examples: [
@@ -452,7 +495,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Sgt. Knox has a rack of breaching charges with weights listed in `nums` and needs a total weight of exactly `target` to blow open an armored blast door cleanly. Before picking a kit, he wants to know how many different ways he can choose charges to hit `target`.\n\nYou are given an array of positive integers `nums` and a positive integer `target`. A **subset** is any selection of items chosen by their positions (each index `i` can be picked at most once, and order does not matter). If the same number appears at two different indexes, choosing index `0` vs choosing index `1` counts as two distinct subsets.\n\nReturn the exact number of subsets whose elements add up to `target`, or `0` if none exist.',
+      '### Field Scenario\n\n' +
+      'A massive titanium blast door seals off the stairwell down to IronCore\'s underground server wing, locked tight under Kane\'s base-wide alert. Sgt. Knox swings open his battered demolition crate, lining up mismatched breaching charges across an ammo box while warning Captain Vance that too little weight won\'t crack the hinges and too much will bring the ceiling crashing down on the squad.\n\n' +
+      'The rack of individual charges has weights recorded in `nums`, and Knox needs an exact combined blast weight of `target` to blow the door cleanly. Ghost-7 must count how many distinct subsets of charges total `target` so Knox knows all his safe backup mixes before arming the fuse.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of positive integers `nums` and a positive integer `target`. A **subset** is any selection of items chosen by their positions (each index `i` can be picked at most once, and order does not matter). If the same number appears at two different indexes, choosing index `0` vs choosing index `1` counts as two distinct subsets.\n\n' +
+      'Return the exact number of subsets whose elements add up to `target`, or `0` if none exist.',
     inputFormat: 'An array of positive integers `nums` and a positive target sum `target`.',
     outputFormat: 'Return the total number of subsets whose sum equals `target`.',
     examples: [
@@ -501,7 +549,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronCore\'s generator panel takes standard battery packs in distinct sizes listed in `candidates`, and you have an unlimited supply of every size. Lt. Aria wants to count how many unique combinations of battery packs produce a total charge of exactly `target`.\n\nYou are given an array of distinct positive integers `candidates` and a positive integer `target`. You may reuse any value in `candidates` as many times as you like. Order does **not** matter—combinations using the same numbers the same number of times (such as `[2, 2, 3]` and `[3, 2, 2]`) count as just **one** unique combination.\n\nReturn the total number of unique combinations that add up to `target`, or `0` if `target` cannot be formed.',
+      '### Field Scenario\n\n' +
+      'Beyond the smoking blast door, IronCore\'s reserve power station sits pitch-black except for Captain Vance\'s flashlight beam sweeping over metal racks of backup batteries. Lt. Aria jacks into the dead generator console and calls out that the bunker elevators and main lights need one exact voltage charge to reboot without frying the relays.\n\n' +
+      'The supply shelves hold unlimited stacks of standard battery packs in the distinct capacities listed in `candidates`, and the console demands a total charge of exactly `target`. Ghost-7 must count how many unique pack combinations reach `target` so Sgt. Knox can build the cleanest rig on the first try.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of distinct positive integers `candidates` and a positive integer `target`. You may reuse any value in `candidates` as many times as you like. Order does **not** matter—combinations using the same numbers the same number of times (such as `[2, 2, 3]` and `[3, 2, 2]`) count as just **one** unique combination.\n\n' +
+      'Return the total number of unique combinations that add up to `target`, or `0` if `target` cannot be formed.',
     inputFormat: 'An array of distinct positive integers `candidates` and a positive integer `target`.',
     outputFormat: 'Return the number of unique combinations summing to `target`.',
     examples: [
@@ -550,7 +603,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'boolean',
     },
     description:
-      'To unlock IronCore\'s security console, Ghost-7 must trace a secret passkey `word` across a rectangular grid of uppercase letters `board`.\n\nYou are given `board`, an array of equal-length uppercase strings representing the rows of a 2D letter grid, and a target string `word`. You may start on any cell and move one step at a time to a neighboring cell directly up, down, left, or right (no diagonal moves). You **cannot** visit the same cell twice in the same path.\n\nReturn `true` if `word` can be formed by a valid path on `board`, or `false` otherwise.',
+      '### Field Scenario\n\n' +
+      'As the bunker lights hum back to life, an armored glass console slides up from the floor, its touch screen glowing with rows of bright uppercase letters. Viktor Kane\'s recorded voice echoes from the ceiling speaker, taunting Ghost-7 that the inner blast lock only opens for operators who can trace the right command passkey across the keypad in one unbroken path.\n\n' +
+      'The keypad letters form the rectangular grid `board`, and the stolen passkey Lt. Aria pulled from the outer vault is `word`. Ghost-7 must check whether `word` can be traced step by neighboring step across `board` without reusing any square before Kane\'s security timer locks the terminal.\n\n' +
+      '### Your Task\n\n' +
+      'You are given `board`, an array of equal-length uppercase strings representing the rows of a 2D letter grid, and a target string `word`. You may start on any cell and move one step at a time to a neighboring cell directly up, down, left, or right (no diagonal moves). You **cannot** visit the same cell twice in the same path.\n\n' +
+      'Return `true` if `word` can be formed by a valid path on `board`, or `false` otherwise.',
     inputFormat: 'An array of equal-length uppercase strings `board` and a target string `word`.',
     outputFormat: 'Return `true` if `word` exists as a valid path in `board`, or `false` otherwise.',
     examples: [
@@ -591,7 +649,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Captain Vance is setting up `n` automated defense turrets inside an `n x n` square chamber of IronCore. Each turret fires straight beams across its entire row, its entire column, and both diagonal lines, so no two turrets can sit in each other\'s line of fire.\n\nGiven an integer `n`, count how many distinct layouts place `n` turrets on an `n x n` grid such that no two turrets share the same row, the same column, or the same 45-degree diagonal (in either direction).\n\nReturn the total number of valid layouts, or `0` if none are possible.',
+      '### Field Scenario\n\n' +
+      'Heavy boots thunder down the upper concrete ramps—Kane\'s shock troops heard the blast door blow and are storming toward IronCore\'s square staging chamber. Captain Vance orders Sgt. Knox to pop the floor hatches and raise `n` automated defense turrets, but Knox warns that their laser beams sweep straight across rows, columns, and diagonals and will fry each other if any two cross paths.\n\n' +
+      'The chamber floor is an `n x n` square grid, and the squad must place all `n` turrets safely with zero overlapping firing lanes. Ghost-7 must count every valid layout so Vance knows how many safe defense formations the squad can switch between while holding the room.\n\n' +
+      '### Your Task\n\n' +
+      'Given an integer `n`, count how many distinct layouts place `n` turrets on an `n x n` grid such that no two turrets share the same row, the same column, or the same 45-degree diagonal (in either direction).\n\n' +
+      'Return the total number of valid layouts, or `0` if none are possible.',
     inputFormat: 'A positive integer `n` giving both the grid size (`n x n`) and the number of turrets.',
     outputFormat: 'Return the total count of distinct valid turret placements.',
     examples: [
@@ -639,7 +702,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronCore\'s radio relays are wired together in a binary tree layout. Lt. Aria wants to measure the longest possible signal hop across the network—the greatest number of direct cable links between any two relays.\n\nYou are given the `root` of a binary tree. The **diameter** of a binary tree is the length of the longest path between **any** two nodes in the tree, counted by the **number of edges** (connections) along that path. Note that the longest path does **not** have to pass through the root! A tree with only 1 node has no edges, so its diameter is `0`.\n\nReturn the diameter of the tree.',
+      '### Field Scenario\n\n' +
+      'After driving Kane\'s shock troops back up the ramp, the squad drops into IronCore\'s chilled underground server hall, where giant cooling fans roar around branching bundles of armored cable. Lt. Aria clips her signal tester onto the top relay junction and frowns—status pings are dragging across the network, meaning the farthest two relays in the wiring tree may stretch her breach pulse too thin.\n\n' +
+      'The relay wiring forms a binary tree starting at `root`, with each direct cable linking a parent relay to a child. Ghost-7 must find the greatest number of cable links between any two relays in the whole tree so Aria can measure the worst-case signal hop before triggering her override.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `root` of a binary tree. The **diameter** of a binary tree is the length of the longest path between **any** two nodes in the tree, counted by the **number of edges** (connections) along that path. Note that the longest path does **not** have to pass through the root! A tree with only 1 node has no edges, so its diameter is `0`.\n\n' +
+      'Return the diameter of the tree.',
     inputFormat: 'The `root` of a binary tree given in level-order array format.',
     outputFormat: 'Return the number of edges in the longest path between any two nodes.',
     examples: [
@@ -680,7 +748,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Each junction box in IronCore\'s power tree either supplies power (a positive value) or drains power (a negative value). Ghost-7 needs to tap a continuous chain of connected boxes to collect the highest total power possible.\n\nYou are given the `root` of a non-empty binary tree where each node has an integer value `node.val` (positive, zero, or negative). A **path** is any non-empty chain of connected nodes where consecutive nodes share a parent-child link and no node is visited more than once. A path may start and end at **any** nodes—it does not need to pass through the root, and it may contain just a single node.\n\nReturn the **maximum possible sum** of node values across all valid non-empty paths.',
+      '### Field Scenario\n\n' +
+      'Across the server hall, blue sparks snap from battered junction boxes along IronCore\'s emergency power spine after the firefight. Some intact boxes still push out clean voltage, while charred, shorted-out boxes drain energy from any line routed through them, and Sgt. Knox holds two heavy jumper clamps waiting for Ghost-7 to pick the strongest unbroken chain to jump-start the lower lift.\n\n' +
+      'The power spine is mapped as a binary tree starting at `root`, where each box holds an integer showing how much power it adds or drains. Ghost-7 must calculate the highest possible power sum across any connected chain of boxes so Knox can clamp on once and pull full current cleanly.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `root` of a non-empty binary tree where each node has an integer value `node.val` (positive, zero, or negative). A **path** is any non-empty chain of connected nodes where consecutive nodes share a parent-child link and no node is visited more than once. A path may start and end at **any** nodes—it does not need to pass through the root, and it may contain just a single node.\n\n' +
+      'Return the **maximum possible sum** of node values across all valid non-empty paths.',
     inputFormat: 'The `root` of a non-empty binary tree given in level-order array format.',
     outputFormat: 'Return the maximum sum of any non-empty path in the tree.',
     examples: [
@@ -728,7 +801,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'boolean',
     },
     description:
-      'IronCore stores clearance keys inside an ordered binary tree vault. Viktor Kane may have scrambled some entries, so Lt. Aria needs to verify that the entire tree still obeys Binary Search Tree rules.\n\nYou are given the `root` of a binary tree. It is a valid **Binary Search Tree (BST)** if and only if, for **every** node in the tree, every node anywhere in its left subtree is **strictly less** than its value, and every node anywhere in its right subtree is **strictly greater** than its value.\n\nChecking only immediate children is not enough—a node deep inside a right subtree must still be strictly greater than every ancestor above it to the left, and duplicate values are not allowed. Return `true` if the tree is a valid BST, or `false` otherwise.',
+      '### Field Scenario\n\n' +
+      'Ghost-7 plugs into IronCore\'s subterranean routing hub just as a crackle of static shakes the monitor—Viktor Kane\'s voice laughs over the line, bragging that he scrambled the vault key tables before pulling back toward the missile silos. Lt. Aria leans over the console, double-checking the ordered clearance directory because trusting one misplaced entry could trip the halon gas traps sealing the room.\n\n' +
+      'The downloaded clearance directory arrives as a binary tree starting at `root`, which is supposed to follow strict ordered-vault sorting on every single branch. Ghost-7 must inspect the entire tree and verify whether every clearance code sits in its rightful spot before Aria dares read a key from it.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `root` of a binary tree. It is a valid **Binary Search Tree (BST)** if and only if, for **every** node in the tree, every node anywhere in its left subtree is **strictly less** than its value, and every node anywhere in its right subtree is **strictly greater** than its value.\n\n' +
+      'Checking only immediate children is not enough—a node deep inside a right subtree must still be strictly greater than every ancestor above it to the left, and duplicate values are not allowed. Return `true` if the tree is a valid BST, or `false` otherwise.',
     inputFormat: 'The `root` of a binary tree given in level-order array format.',
     outputFormat: 'Return `true` if the tree is a valid Binary Search Tree, or `false` otherwise.',
     examples: [
@@ -777,7 +855,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Now that IronCore\'s key vault is verified, Ghost-7 needs to pull out the `k`-th lowest clearance key from the Binary Search Tree to bypass the inner bulkhead lock.\n\nYou are given the `root` of a valid Binary Search Tree and a 1-based rank `k` (`k = 1` means the smallest value in the tree, `k = 2` means the second smallest, and so on).\n\nReturn the integer value of the `k`-th smallest node.',
+      '### Field Scenario\n\n' +
+      'With the clearance directory confirmed untouched, the heavy armored bulkhead guarding IronCore\'s inner command deck still refuses to budge, blinking with an amber badge prompt. Captain Vance pulls out the worn maintenance sheet recovered from the border breach in Act I and spots the exact security rank required to spoof an engineer\'s pass without waking the silent alarms.\n\n' +
+      'The verified key vault is stored in the ordered tree rooted at `root`, and Vance needs the exact clearance key sitting at rank `k` when every key is counted from lowest to highest. Ghost-7 must pull that `k`-th smallest key immediately so the squad can slide past the inner bulkhead unseen.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `root` of a valid Binary Search Tree and a 1-based rank `k` (`k = 1` means the smallest value in the tree, `k = 2` means the second smallest, and so on).\n\n' +
+      'Return the integer value of the `k`-th smallest node.',
     inputFormat: 'The `root` of a valid BST (in level-order array format) followed by a 1-based integer `k`.',
     outputFormat: 'Return the integer value of the `k`-th smallest node.',
     examples: [
@@ -827,7 +910,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Two control terminals `p` and `q` inside IronCore\'s ordered command tree are feeding power to the missile bay. To cut off both terminals with one breaker switch, Captain Vance needs to locate their lowest shared command node.\n\nYou are given the `root` of a valid Binary Search Tree with unique integer values, along with two distinct values `p` and `q` that both exist in the tree. The **Lowest Common Ancestor (LCA)** of `p` and `q` is the deepest node in the tree that has both `p` and `q` inside its subtree—and a node counts as an ancestor of itself (so if `p` sits directly above `q`, then `p` is their LCA).\n\nReturn the integer value of the LCA node.',
+      '### Field Scenario\n\n' +
+      'The moment the inner bulkhead slides open, twin ceiling turrets spin to life along the catwalk, showering the metal grating with sparks as the squad dives behind concrete pillars. Lt. Aria traces their targeting feeds to two separate control terminals `p` and `q` buried in IronCore\'s ordered command tree, and Sgt. Knox shouts that he has only one EMP spike left to shut both down at once.\n\n' +
+      'The ordered command tree is rooted at `root` and contains both active terminals `p` and `q`. Ghost-7 must locate their lowest shared command node so Knox can slam his last EMP spike into the one breaker box that kills power to both turrets together.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `root` of a valid Binary Search Tree with unique integer values, along with two distinct values `p` and `q` that both exist in the tree. The **Lowest Common Ancestor (LCA)** of `p` and `q` is the deepest node in the tree that has both `p` and `q` inside its subtree—and a node counts as an ancestor of itself (so if `p` sits directly above `q`, then `p` is their LCA).\n\n' +
+      'Return the integer value of the LCA node.',
     inputFormat: 'The `root` of a valid unique-value BST, followed by two distinct node values `p` and `q`.',
     outputFormat: 'Return the integer value of the Lowest Common Ancestor node.',
     examples: [
@@ -875,7 +963,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Sgt. Knox is disposing of stockpiled explosive cores inside IronCore by slamming the two heaviest cores together in a blast chamber until at most one core is left.\n\nYou are given an array of positive integers `stones` representing the weights of the active cores. On each round, pick the **two heaviest** cores with weights `y` and `x` (`y >= x`) and smash them together: if `x == y`, both are completely destroyed; if `x < y`, the lighter core is destroyed and the heavier core survives with weight `y - x` and returns to the pile.\n\nRepeat until zero or one core remains, and return the final remaining weight (or `0` if none remain).',
+      '### Field Scenario\n\n' +
+      'Past the silenced turrets, IronCore\'s emergency alarm deck blares with warning horns while a shelf of damaged Obsidian Eclipse explosive cores sweats dangerous heat inside a scorched storage bay. Sgt. Knox powers up the remote steel crusher arm inside the sealed blast chamber, telling Captain Vance the safest way to burn off their unstable charges is to smash the two heaviest cores together over and over until at most one piece remains.\n\n' +
+      'The active core weights are listed in `stones`, and each blast round slams the two heaviest cores against each other inside the armored pit. Ghost-7 must calculate the exact leftover weight at the end so Knox knows whether the blast chamber walls can absorb the final shock safely.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of positive integers `stones` representing the weights of the active cores. On each round, pick the **two heaviest** cores with weights `y` and `x` (`y >= x`) and smash them together: if `x == y`, both are completely destroyed; if `x < y`, the lighter core is destroyed and the heavier core survives with weight `y - x` and returns to the pile.\n\n' +
+      'Repeat until zero or one core remains, and return the final remaining weight (or `0` if none remain).',
     inputFormat: 'An array of positive integers `stones` representing core weights.',
     outputFormat: 'Return the weight of the last remaining core, or `0` if all cores are destroyed.',
     examples: [
@@ -919,7 +1012,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'IronCore\'s radar screen is flooded with incoming alert IDs from Viktor Kane\'s drone swarm. Lt. Aria wants to isolate the `k` most frequent alert IDs so the automated turrets target the biggest threats first.\n\nYou are given an integer array `nums` of alert IDs and a positive integer `k`. It is guaranteed that the top `k` most frequent IDs have strictly different counts, so there is never a tie at the top.\n\nReturn an array containing the `k` most frequent IDs, **ordered from most frequent to least frequent**.',
+      '### Field Scenario\n\n' +
+      'A shrill metallic whine fills the cavern ceiling as dozens of Viktor Kane\'s hunter drones pour out of the air ducts, flooding IronCore\'s radar board with hundreds of overlapping warning pings. Lt. Aria grabs the controls of a hacked point-defense turret, shouting over the gunfire that the targeting rack can only lock onto a few threat codes at once and must hit the loudest repeat swarms first.\n\n' +
+      'Every incoming radar alert ID is captured in `nums`, and the turret rack can track the top `k` most frequent threat codes. Ghost-7 must extract those `k` most common IDs from highest count to lowest so Aria can clear the thickest drone waves out of the sky before they overwhelm the bridge.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` of alert IDs and a positive integer `k`. It is guaranteed that the top `k` most frequent IDs have strictly different counts, so there is never a tie at the top.\n\n' +
+      'Return an array containing the `k` most frequent IDs, **ordered from most frequent to least frequent**.',
     inputFormat: 'An integer array `nums` and a positive integer `k`.',
     outputFormat: 'Return an array of the `k` most frequent IDs, sorted from highest frequency to lowest frequency.',
     examples: [
@@ -968,7 +1066,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Ghost-7\'s portable radar sits at coordinate `(0, 0)` in the center of IronCore\'s main cavern, surrounded by enemy patrols at coordinates `points[i] = [x, y]`. To set the defense perimeter cleanly, you need the exact distance to the `k`-th closest patrol.\n\nYou are given a 2D array `points` of `[x, y]` coordinates and a 1-based integer `k` (`k = 1` means the closest patrol). To avoid decimals from square roots, measure each patrol\'s **squared distance** from `(0, 0)` as `x^2 + y^2`. Rank all patrols from smallest squared distance to largest (ties occupy consecutive spots in the ranking).\n\nReturn the integer **squared distance `x^2 + y^2`** of the `k`-th closest patrol.',
+      '### Field Scenario\n\n' +
+      'Smoke drifts across IronCore\'s main cavern floor after the drone battle, and Ghost-7 sets a portable motion radar dead center on a steel crate while Captain Vance checks the side tunnels. Faint green blips begin creeping inward from every shadow—Kane\'s ground patrols are tightening a ring around our position, and Vance wants to anchor our trip-flares right at the range of the `k`-th nearest enemy squad.\n\n' +
+      'Each patrol\'s map coordinates relative to Ghost-7 at `(0, 0)` are listed in `points`, and Vance asks for the exact squared distance to the `k`-th closest threat. Ghost-7 must return that cutoff value fast so Sgt. Knox can arm the defensive flare ring before the front scouts break cover.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a 2D array `points` of `[x, y]` coordinates and a 1-based integer `k` (`k = 1` means the closest patrol). To avoid decimals from square roots, measure each patrol\'s **squared distance** from `(0, 0)` as `x^2 + y^2`. Rank all patrols from smallest squared distance to largest (ties occupy consecutive spots in the ranking).\n\n' +
+      'Return the integer **squared distance `x^2 + y^2`** of the `k`-th closest patrol.',
     inputFormat: 'A 2D integer array `points` where each item is `[x, y]`, and a 1-based integer `k`.',
     outputFormat: 'Return the squared distance (`x^2 + y^2`) of the `k`-th closest point to `(0, 0)`.',
     examples: [
@@ -1017,7 +1120,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronCore\'s defense console can fire one weapon shot per second, but firing the **same** weapon code again too soon overheats its barrel. Captain Vance needs the shortest possible firing schedule to clear every queued shot.\n\nYou are given an array of weapon codes `tasks` and a non-negative cooldown `n`. Each time slot, the console can either fire one waiting shot or sit idle. You may fire the shots in **any order**, provided there are at least `n` other time slots (firing different weapon codes or staying idle) between any two shots of the **same** weapon code. If `n = 0`, identical shots can fire back-to-back with no waiting.\n\nReturn the **minimum total number of time slots** required to complete every shot in `tasks`.',
+      '### Field Scenario\n\n' +
+      'Armored shield squads march out of the far tunnel mouth, forcing Ghost-7 and Captain Vance to commandeer IronCore\'s rotary defense battery to hold the steel bridge. Sgt. Knox yells over the clang of ammo belts that the battery fires one shot per time slot, yet firing the same weapon barrel again too soon will overheat the chamber and jam the entire mount.\n\n' +
+      'The waiting shots are listed by weapon code in `tasks`, and every identical weapon code requires a mandatory cooldown of at least `n` slots between shots. Ghost-7 must calculate the shortest total time slots needed to fire every shot safely so Vance knows exactly how long the squad must hold cover.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of weapon codes `tasks` and a non-negative cooldown `n`. Each time slot, the console can either fire one waiting shot or sit idle. You may fire the shots in **any order**, provided there are at least `n` other time slots (firing different weapon codes or staying idle) between any two shots of the **same** weapon code. If `n = 0`, identical shots can fire back-to-back with no waiting.\n\n' +
+      'Return the **minimum total number of time slots** required to complete every shot in `tasks`.',
     inputFormat: 'A string array `tasks` of weapon codes and a non-negative cooldown integer `n`.',
     outputFormat: 'Return the minimum total number of time slots needed to finish all shots.',
     examples: [
@@ -1065,7 +1173,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Before pushing deeper into IronCore, Sgt. Knox is handing out emergency med-packs to a row of squad members. To stay fair without wasting supplies, higher-priority teammates must receive more packs than lower-priority teammates standing right next to them.\n\nYou are given an integer array `ratings`, where `ratings[i]` is the priority score of the `i`-th person in line. Assign a whole number of packs to each person following two rules: every person receives **at least `1` pack**, and anyone with a **strictly higher** rating than an immediate left or right neighbor must receive **strictly more** packs than that neighbor. Neighbors with **equal** ratings have no rule between them (one can even get just `1` pack).\n\nReturn the **minimum total number of packs** needed for everyone in line.',
+      '### Field Scenario\n\n' +
+      'Behind a welded bulkhead inside IronCore\'s service garage, bruised fighters from the outer assault teams line up beneath flickering yellow bulbs while Sgt. Knox pries open the last crate of field med-packs. Supplies are razor thin, and Captain Vance insists on a strict, fair rule so nobody feels cheated before the final push: teammates facing higher urgency than someone standing right beside them must receive more packs.\n\n' +
+      'Each teammate\'s priority score in line order is stored in `ratings`. Ghost-7 must determine the smallest total number of med-packs needed so everyone gets at least one pack and anyone with a strictly higher score than an immediate neighbor gets strictly more than that neighbor.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `ratings`, where `ratings[i]` is the priority score of the `i`-th person in line. Assign a whole number of packs to each person following two rules: every person receives **at least `1` pack**, and anyone with a **strictly higher** rating than an immediate left or right neighbor must receive **strictly more** packs than that neighbor. Neighbors with **equal** ratings have no rule between them (one can even get just `1` pack).\n\n' +
+      'Return the **minimum total number of packs** needed for everyone in line.',
     inputFormat: 'An integer array `ratings` of priority scores in line order.',
     outputFormat: 'Return the minimum total number of packs required.',
     examples: [
@@ -1115,7 +1228,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Your armored truck needs to drive `target` miles down IronCore\'s underground supply highway to reach the missile silo before Viktor Kane seals the main gate. Every stop costs precious minutes, so Captain Vance wants to arrive in as few refuel stops as possible.\n\nYou start at mile `0` with `startFuel` gallons of fuel, and your truck burns `1` gallon per mile (your fuel tank has no maximum size limit). Along the highway are fuel depots listed in `stations` in ascending order of distance, where `stations[i] = [position, fuel]` means a depot at mile `position` holds `fuel` gallons. Reaching a depot or `target` with `0` fuel remaining still counts as making it, and stopping at a depot transfers all of its fuel into your tank.\n\nReturn the **minimum number of refuel stops** needed to reach `target`, or `-1` if it is impossible.',
+      '### Field Scenario\n\n' +
+      'Outside the service garage, a diesel engine roars as Sgt. Knox hotwires a stolen Obsidian Eclipse armored truck to race down IronCore\'s long subterranean supply highway toward the lower missile silo. Lt. Aria taps the cracked dashboard gauge—the tank is running low, and every minute lost pulling into roadside fuel bays gives Viktor Kane more time to drop the silo blast gate ahead.\n\n' +
+      'The silo lies `target` miles ahead, the truck starts with `startFuel` gallons, and every tunnel depot is listed in `stations` by mile marker and available fuel. Ghost-7 must calculate the fewest refuel stops required to make the run—or warn Captain Vance right away if the truck can never reach the gate.\n\n' +
+      '### Your Task\n\n' +
+      'You are given integers `target` (the destination mile) and `startFuel`, along with a list of fuel depots `stations`. You start at mile `0` with `startFuel` gallons of fuel, and your truck burns `1` gallon per mile (your fuel tank has no maximum size limit). Along the highway are fuel depots listed in `stations` in ascending order of distance, where `stations[i] = [position, fuel]` means a depot at mile `position` holds `fuel` gallons. Reaching a depot or `target` with `0` fuel remaining still counts as making it, and stopping at a depot transfers all of its fuel into your tank.\n\n' +
+      'Return the **minimum number of refuel stops** needed to reach `target`, or `-1` if it is impossible.',
     inputFormat: 'Integers `target` and `startFuel`, followed by a 2D array `stations` of `[position, fuel]` pairs sorted by position.',
     outputFormat: 'Return the minimum number of refuel stops to reach `target`, or `-1` if unreachable.',
     examples: [
@@ -1163,7 +1281,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronCore\'s flooded lower cavern contains dry concrete platforms where Viktor Kane\'s guards are stationed. Before sending in strike teams, Lt. Aria pulls up a thermal scan to count how many separate enemy platforms exist.\n\nYou are given a 2D map `grid` as an array of strings made of `\'1\'` (solid platform) and `\'0\'` (flooded water). An **island** is a connected group of `\'1\'` cells touching **up, down, left, or right** (diagonal touches do **not** connect two platforms). Assume everything outside the grid borders is water.\n\nReturn the total number of separate islands in `grid`.',
+      '### Field Scenario\n\n' +
+      'Cold waist-deep water laps against concrete pillars in IronCore\'s flooded lower bunker, where emergency flares cast orange ripples across the dark tunnels. Lt. Aria pulls up a crackling thermal scan and catches her breath—trapped Bravo Squad\'s weak distress beacon from the opening night is pinging from down here, ringed by dry concrete platforms swarming with Viktor Kane\'s guards.\n\n' +
+      'The thermal scan comes in as a 2D map `grid`, where `\'1\'` marks dry concrete platforms and `\'0\'` marks flooded water. Ghost-7 must count every separate platform island in `grid` so Captain Vance can split the rescue teams cleanly and sweep each enemy foothold without missing a single sniper nest.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a 2D map `grid` as an array of strings made of `\'1\'` (solid platform) and `\'0\'` (flooded water). An **island** is a connected group of `\'1\'` cells touching **up, down, left, or right** (diagonal touches do **not** connect two platforms). Assume everything outside the grid borders is water.\n\n' +
+      'Return the total number of separate islands in `grid`.',
     inputFormat: 'A string array `grid` where each string is a row of `\'0\'` (water) and `\'1\'` (platform) characters.',
     outputFormat: 'Return the total number of distinct islands.',
     examples: [
@@ -1204,7 +1327,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Viktor Kane just unleashed a jamming virus into IronCore\'s floor grid of radio relays. Every minute, every infected relay spreads the virus to its neighboring clean relays at the exact same time, and Ghost-7 needs to know how long before the whole network goes dark.\n\nYou are given a 2D integer grid `grid` where `0` is an empty wall (blocks the virus), `1` is a clean relay, and `2` is an infected relay. Each minute, every currently infected relay (`2`) simultaneously infects any clean relay (`1`) directly touching it up, down, left, or right (not diagonally).\n\nReturn the **minimum number of minutes** until zero clean relays remain. Return `0` if there are already zero clean relays, or `-1` if any clean relay is walled off and can never be reached.',
+      '### Field Scenario\n\n' +
+      'The moment Captain Vance locks onto Bravo Squad\'s radio across the flooded vault, Viktor Kane cuts into the intercom with a cold sneer and injects a fast-spreading jamming virus straight into the cavern\'s floor relays. Every minute, every corrupted relay scrambles all clean relays standing right beside it, threatening to sever Bravo\'s lifeline before the rescue boats can reach them.\n\n' +
+      'The cavern relay map is stored in `grid`, separating concrete walls (`0`), clean relays (`1`), and already corrupted relays (`2`). Ghost-7 must figure out how many minutes remain until every reachable clean relay goes dark—or whether any clean relay stays safely walled off—so Lt. Aria knows how long the rescue channel will hold.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a 2D integer grid `grid` where `0` is an empty wall (blocks the virus), `1` is a clean relay, and `2` is an infected relay. Each minute, every currently infected relay (`2`) simultaneously infects any clean relay (`1`) directly touching it up, down, left, or right (not diagonally).\n\n' +
+      'Return the **minimum number of minutes** until zero clean relays remain. Return `0` if there are already zero clean relays, or `-1` if any clean relay is walled off and can never be reached.',
     inputFormat: 'A 2D integer array `grid` containing `0` (wall), `1` (clean relay), and `2` (infected relay).',
     outputFormat: 'Return the minimum minutes until all clean relays are infected, or `-1` if impossible.',
     examples: [
@@ -1250,7 +1378,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'boolean',
     },
     description:
-      'IronCore\'s radio towers interfere with each other whenever two directly linked towers broadcast on the same channel. Lt. Aria only has **two** clean frequencies left (Channel A and Channel B) and needs to know if every tower can be assigned a channel with zero interference.\n\nYou are given an undirected graph as an adjacency list `graph` of length `n`, where towers are numbered `0` through `n - 1` and `graph[u]` lists every tower directly linked to tower `u`. Note that the graph may have separate disconnected groups or isolated towers with no links.\n\nReturn `true` if all nodes can be divided into two groups so that **every** link connects a node in one group to a node in the other group (never two nodes in the same group), or `false` otherwise.',
+      '### Field Scenario\n\n' +
+      'With the floor relays dying fast under Kane\'s jamming wave, Lt. Aria scrambles to route an emergency rescue channel through IronCore\'s overhead radio towers to keep guiding Bravo Squad through the flooded corridors. Only two clean frequencies remain free of enemy static, and any two directly linked towers sharing the same frequency will drown each other out in blinding feedback.\n\n' +
+      'The tower connections are listed in `graph`, where each entry names the towers directly linked to it. Ghost-7 must determine whether every tower can be assigned to one of just two channels with zero neighboring conflicts so Aria knows whether the backup rescue net will hold long enough to extract Bravo.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an undirected graph as an adjacency list `graph` of length `n`, where towers are numbered `0` through `n - 1` and `graph[u]` lists every tower directly linked to tower `u`. Note that the graph may have separate disconnected groups or isolated towers with no links.\n\n' +
+      'Return `true` if all nodes can be divided into two groups so that **every** link connects a node in one group to a node in the other group (never two nodes in the same group), or `false` otherwise.',
     inputFormat: 'An adjacency list `graph` (`int[][]`) where `graph[u]` lists the neighbors of node `u`.',
     outputFormat: 'Return `true` if the graph can be cleanly split into two non-conflicting groups, or `false` otherwise.',
     examples: [
@@ -1296,7 +1429,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Ghost-7 needs to cross a square security floor inside IronCore from the top-left entry hatch `(0, 0)` to the bottom-right exit `(n - 1, n - 1)` without stepping on any mined tiles.\n\nYou are given an `n x n` grid `grid` where `0` is a safe clear tile and `1` is a blocked mined tile. From any clear tile, you may step onto any adjacent clear tile in **all 8 directions** (up, down, left, right, and all 4 diagonals). The path length is the **total number of cells visited**, counting both the starting cell `(0, 0)` and the target cell `(n - 1, n - 1)`.\n\nReturn the shortest possible path length from `(0, 0)` to `(n - 1, n - 1)`, or `-1` if either endpoint is blocked (`1`) or no safe path exists.',
+      '### Field Scenario\n\n' +
+      'Bravo Squad is pinned behind a watertight bulkhead on the far side of a sunken security vault, separated from Ghost-7 by a dark tiled floor studded with underwater pressure mines. Sgt. Knox spots faint red sensor dots glowing beneath the surface and calls out that cutting diagonally across safe tiles will shave precious seconds off the sprint while Kane\'s patrol boats close in behind us.\n\n' +
+      'The square floor scan is mapped in `grid`, with safe tiles marked `0` and armed mines marked `1`, running from entry hatch `(0, 0)` to Bravo\'s bulkhead at `(n - 1, n - 1)`. Ghost-7 must calculate the shortest safe step count across the vault floor so we can breach the hatch and pull Bravo out alive.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an `n x n` grid `grid` where `0` is a safe clear tile and `1` is a blocked mined tile. From any clear tile, you may step onto any adjacent clear tile in **all 8 directions** (up, down, left, right, and all 4 diagonals). The path length is the **total number of cells visited**, counting both the starting cell `(0, 0)` and the target cell `(n - 1, n - 1)`.\n\n' +
+      'Return the shortest possible path length from `(0, 0)` to `(n - 1, n - 1)`, or `-1` if either endpoint is blocked (`1`) or no safe path exists.',
     inputFormat: 'An `n x n` 2D integer array `grid` containing `0` (clear) and `1` (blocked).',
     outputFormat: 'Return the minimum number of cells in a clear path from top-left to bottom-right, or `-1` if none exists.',
     examples: [
@@ -1347,7 +1485,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'boolean',
     },
     description:
-      'To shut down IronCore\'s missile launch system, Lt. Aria has to disable `numCourses` security stages numbered `0` through `numCourses - 1`. Some stages cannot be turned off until another stage is completed first, and Viktor Kane may have wired a circular trap that blocks a full shutdown.\n\nYou are given `numCourses` and a list of requirement pairs `prerequisites`, where each pair `[a, b]` means you **must finish stage `b` before you can complete stage `a`**. You may complete stages in any order that obeys all requirement pairs.\n\nReturn `true` if there is a valid order to finish all `numCourses` stages, or `false` if a circular dependency makes it impossible.',
+      '### Field Scenario\n\n' +
+      'With Bravo Squad freed from the flooded vault and back in formation, the reunited team storms into IronCore\'s roaring missile launch deck as giant gantry cranes groan around an armed warhead. Lt. Aria jacks into the master abort terminal and frowns—shutting down the launch requires disabling locked security stages in strict order, and she suspects Viktor Kane wired a circular trap to stop any software abort cold.\n\n' +
+      'There are `numCourses` stages governed by the lock rules in `prerequisites`, where each pair forces one stage to shut down before another can unlock. Ghost-7 must check whether every stage can be completed cleanly, or whether Kane\'s circular deadlock blocks the shutdown completely.\n\n' +
+      '### Your Task\n\n' +
+      'You are given `numCourses` stages numbered `0` through `numCourses - 1` and a list of requirement pairs `prerequisites`, where each pair `[a, b]` means you **must finish stage `b` before you can complete stage `a`**. You may complete stages in any order that obeys all requirement pairs.\n\n' +
+      'Return `true` if there is a valid order to finish all `numCourses` stages, or `false` if a circular dependency makes it impossible.',
     inputFormat: 'An integer `numCourses` and a 2D array `prerequisites` of `[a, b]` pairs (meaning `b` must come before `a`).',
     outputFormat: 'Return `true` if all stages can be finished, or `false` if blocked by a cycle.',
     examples: [
@@ -1397,7 +1540,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Captain Vance fires an emergency abort pulse from relay station `k` inside IronCore. The pulse travels along one-way cables connecting stations numbered `1` through `n`, and the shutdown only locks in once **every** station has received it.\n\nYou are given a list of one-way cables `times`, where each entry `[u, v, w]` means a signal goes from station `u` to station `v` in `w` seconds (`w >= 0`). Stations use **1-based** numbering (`1` to `n`), and the pulse leaves station `k` at time `0`. The instant any station receives the pulse, it immediately forwards it along all of its outgoing cables simultaneously.\n\nReturn the **minimum total time** until **all `n` stations** have received the pulse (the arrival time of the last station to get it), or `-1` if at least one station can never be reached from `k`.',
+      '### Field Scenario\n\n' +
+      'Confirmed clear of any deadlock trap—Captain Vance slams the red override lever and fires a high-voltage abort pulse out from relay station `k` deep inside IronCore\'s missile shaft. Armored one-way cables spider across the silo walls, and the heavy warhead locks will only snap back to safe mode once that single pulse reaches every station in the bay.\n\n' +
+      'The one-way cables and their travel delays are listed in `times`, connecting stations `1` through `n` starting from station `k`. Ghost-7 must find the shortest total time until every station gets the abort pulse—or flag right away if any station sits cut off from the grid.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a list of one-way cables `times`, where each entry `[u, v, w]` means a signal goes from station `u` to station `v` in `w` seconds (`w >= 0`). Stations use **1-based** numbering (`1` to `n`), and the pulse leaves station `k` at time `0`. The instant any station receives the pulse, it immediately forwards it along all of its outgoing cables simultaneously.\n\n' +
+      'Return the **minimum total time** until **all `n` stations** have received the pulse (the arrival time of the last station to get it), or `-1` if at least one station can never be reached from `k`.',
     inputFormat: 'A 2D array `times` of `[u, v, w]` one-way links, the total station count `n`, and the starting station `k`.',
     outputFormat: 'Return the minimum time for all `n` stations to receive the pulse, or `-1` if any station is unreachable.',
     examples: [
@@ -1443,7 +1591,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Ghost-7\'s strike team must cross a rocky cavern floor inside IronCore from the top-left entrance `(0, 0)` to the bottom-right bunker `(rows - 1, cols - 1)`. Steep drops and climbs slow the team down, so they want the path with the gentlest worst step.\n\nYou are given a 2D integer grid `heights` where `heights[r][c]` is the elevation of cell `(r, c)`. You can move in **4 directions** (up, down, left, or right). The **effort** of a route is **not** the sum of all steps—it is the **single largest absolute height difference** `|heights[r1][c1] - heights[r2][c2]|` between any two consecutive cells along the route. (For a `1 x 1` grid, no steps are needed so the effort is `0`.)\n\nReturn the **minimum possible effort** required to travel from `(0, 0)` to `(rows - 1, cols - 1)`.',
+      '### Field Scenario\n\n' +
+      'Even with the local silo stalled, deep seismic blasts rock the bunker and rain concrete dust from the ceiling as Viktor Kane collapses the launch tunnel behind his retreat. Carrying wounded Bravo troopers on canvas litters, Ghost-7 must guide the squad across a shattered, jagged cavern floor toward the escape bunker without risking a sharp drop that could snap a harness.\n\n' +
+      'Every tile\'s elevation along the fractured floor is recorded in `heights`, stretching from entry ledge `(0, 0)` to the far bunker at `(rows - 1, cols - 1)`. Ghost-7 must plot the route with the smallest worst height jump between any two neighboring tiles so every wounded teammate makes it across safely.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a 2D integer grid `heights` where `heights[r][c]` is the elevation of cell `(r, c)`. You can move in **4 directions** (up, down, left, or right). The **effort** of a route is **not** the sum of all steps—it is the **single largest absolute height difference** `|heights[r1][c1] - heights[r2][c2]|` between any two consecutive cells along the route. (For a `1 x 1` grid, no steps are needed so the effort is `0`.)\n\n' +
+      'Return the **minimum possible effort** required to travel from `(0, 0)` to `(rows - 1, cols - 1)`.',
     inputFormat: 'A 2D integer grid `heights` giving the elevation at each cell.',
     outputFormat: 'Return the minimum route effort from top-left to bottom-right.',
     examples: [
@@ -1490,7 +1643,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronCore\'s extraction chopper must fly through underground air shafts numbered `0` through `n - 1` to get from shaft `src` to shaft `dst`. Each tunnel leg burns a fixed amount of fuel, and because enemy radar locks on fast, the pilot can make at most `k` stops along the way.\n\nYou are given the number of shafts `n`, a list of one-way flight legs `flights` where `flights[i] = [from, to, price]`, a starting shaft `src`, a destination shaft `dst`, and a stop limit `k`. An **intermediate stop** is any shaft visited strictly between `src` and `dst`, so making at most `k` stops means using **at most `k + 1` flight legs** (`k = 0` allows only a single direct flight from `src` to `dst`).\n\nReturn the **lowest total cost** to reach `dst` from `src` with at most `k` intermediate stops, or `-1` if no valid route exists.',
+      '### Field Scenario\n\n' +
+      'Past the collapsed tunnel, an allied stealth chopper hovers inside IronCore\'s massive exhaust shaft, rotors beating against black granite while Sgt. Knox lifts Bravo Squad through the side doors. Enemy radar towers sweep the connecting air tunnels overhead, so the pilot can touch down at only a handful of transfer shafts while conserving every drop of fuel for the climb into the frost mountains.\n\n' +
+      'All `n` air shafts and one-way fuel-cost legs are stored in `flights`, moving from launch shaft `src` to exit shaft `dst` with at most `k` intermediate stops. Ghost-7 must find the cheapest valid route so Bravo\'s chopper clears the mountain ridge undetected.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the number of shafts `n` (numbered `0` through `n - 1`), a list of one-way flight legs `flights` where `flights[i] = [from, to, price]`, a starting shaft `src`, a destination shaft `dst`, and a stop limit `k`. An **intermediate stop** is any shaft visited strictly between `src` and `dst`, so making at most `k` stops means using **at most `k + 1` flight legs** (`k = 0` allows only a single direct flight from `src` to `dst`).\n\n' +
+      'Return the **lowest total cost** to reach `dst` from `src` with at most `k` intermediate stops, or `-1` if no valid route exists.',
     inputFormat: 'Integer `n`, 2D array `flights` of `[from, to, price]` one-way legs, and integers `src`, `dst`, and `k`.',
     outputFormat: 'Return the lowest valid route cost, or `-1` if `dst` cannot be reached within `k` stops.',
     examples: [
@@ -1538,7 +1696,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Ghost-7 is climbing an `n`-step maintenance ladder up IronCore\'s missile shaft to reach the upper catwalk. To stay quick on their feet, Ghost-7 climbs either `1` step or `2` steps on each move.\n\nGiven a positive integer `n`, count how many **distinct sequences** of `1`-step and `2`-step moves take you from step `0` to step `n`. Order matters: taking `1` step then `2` steps counts separately from taking `2` steps then `1` step.\n\nReturn the total number of distinct ways to reach the top.',
+      '### Field Scenario\n\n' +
+      'Bravo\'s extraction chopper disappears up the snowy exhaust shaft, leaving Ghost-7, Captain Vance, Lt. Aria, and Sgt. Knox alone at the foot of IronCore\'s central missile tower. Steel rungs rattle under heavy boots while distant launch chimes echo through the cavernous bay, and Knox cracks a grim smile—with missing bolts on every other rung, Ghost-7 will be taking one or two steps at a time all the way up to the telemetry catwalk.\n\n' +
+      'The narrow maintenance stairway rises exactly `n` steps from the silo floor to the upper bridge, and each stride climbs `1` or `2` steps. Ghost-7 must count every distinct climb pattern to step `n` as you sprint upward to cut IronCore\'s live link.\n\n' +
+      '### Your Task\n\n' +
+      'Given a positive integer `n`, count how many **distinct sequences** of `1`-step and `2`-step moves take you from step `0` to step `n`. Order matters: taking `1` step then `2` steps counts separately from taking `2` steps then `1` step.\n\n' +
+      'Return the total number of distinct ways to reach the top.',
     inputFormat: 'A positive integer `n` representing the total number of steps.',
     outputFormat: 'Return the total number of distinct ways to climb to step `n`.',
     examples: [
@@ -1584,7 +1747,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'IronCore\'s launch computer broadcasts a noisy stream of frequency readings `nums`. Hidden inside the noise is a steadily rising arming code, and Lt. Aria needs to measure the longest upward pattern buried inside the stream.\n\nYou are given an integer array `nums`. A **subsequence** is formed by selecting some elements from `nums` while keeping their original left-to-right order (you may skip elements in between, but you cannot rearrange them). A subsequence is **strictly increasing** if every chosen element is strictly larger than the previous chosen element (`a < b`; equal numbers do **not** count as increasing).\n\nReturn the length of the **longest strictly increasing subsequence** in `nums`.',
+      '### Field Scenario\n\n' +
+      'Reaching the upper telemetry bridge, Lt. Aria splices straight into IronCore\'s humming missile guidance core while streams of green frequency numbers cascade across glass screens. Buried inside all that static sits Viktor Kane\'s steadily rising arming handshake—the signal that reveals how close the subterranean grid is to syncing with Citadel Zero high in the blizzard peaks.\n\n' +
+      'The noisy burst of frequency readings is stored in `nums`, with Kane\'s true arming sequence hidden in left-to-right order beneath the junk values. Ghost-7 must measure the longest strictly rising pattern inside `nums` so Aria can judge how much time remains before the link locks solid.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums`. A **subsequence** is formed by selecting some elements from `nums` while keeping their original left-to-right order (you may skip elements in between, but you cannot rearrange them). A subsequence is **strictly increasing** if every chosen element is strictly larger than the previous chosen element (`a < b`; equal numbers do **not** count as increasing).\n\n' +
+      'Return the length of the **longest strictly increasing subsequence** in `nums`.',
     inputFormat: 'A non-empty integer array `nums`.',
     outputFormat: 'Return the length of the longest strictly increasing subsequence.',
     examples: [
@@ -1630,7 +1798,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Viktor Kane\'s officers send secret orders as unbroken digit strings where `\'A\'` = `1`, `\'B\'` = `2`, and so on up to `\'Z\'` = `26`. Because there are no spaces separating the numbers, an intercepted message `s` may decode in more than one way, and Lt. Aria wants to count every valid reading.\n\nYou are given a string `s` made solely of digits `\'0\'` through `\'9\'`. Split `s` from left to right into 1-digit or 2-digit pieces so that every piece matches a valid code from `"1"` to `"26"`. Leading zeros are **never** valid—`"0"` does not match any letter, and `"06"` is **not** allowed to stand for `"6"`.\n\nReturn the total number of valid ways to decode the entire string `s`, or `0` if no valid decoding exists.',
+      '### Field Scenario\n\n' +
+      'A burst of static cuts across the telemetry bridge as Lt. Aria traps a high-priority radio dispatch transmitted straight from Viktor Kane\'s retreating convoy toward Citadel Zero\'s frozen summit. Pulling the printout from the console, Aria frowns—Obsidian Eclipse packs its secret orders into unbroken digit strings with zero spaces, leaving multiple ways to split the numbers back into words.\n\n' +
+      'The intercepted order arrives as the digit string `s`, where code numbers `1` through `26` stand for letters `A` through `Z`. Ghost-7 must count every valid way to decode `s` so Captain Vance knows how many possible instructions Kane just sent up the mountain.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a string `s` made solely of digits `\'0\'` through `\'9\'`, where `"1"` maps to `\'A\'`, `"2"` to `\'B\'`, and so on up to `"26"` for `\'Z\'`. Split `s` from left to right into 1-digit or 2-digit pieces so that every piece matches a valid code from `"1"` to `"26"`. Leading zeros are **never** valid—`"0"` does not match any letter, and `"06"` is **not** allowed to stand for `"6"`.\n\n' +
+      'Return the total number of valid ways to decode the entire string `s`, or `0` if no valid decoding exists.',
     inputFormat: 'A non-empty string `s` containing digits `\'0\'` through `\'9\'`.',
     outputFormat: 'Return the total number of valid decodings of `s`.',
     examples: [
@@ -1681,7 +1854,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'In IronCore\'s final supply bay, Sgt. Knox has unlimited stacks of modular power cells with distinct capacities listed in `coins`. He wants to count how many unique ways he can combine cells to reach an exact total charge of `amount`.\n\nYou are given a non-negative integer `amount` and an array of distinct positive integers `coins`. You may reuse any value in `coins` as many times as you need. Order does **not** matter—picking `[1, 2, 2]` and `[2, 1, 2]` count as the **same** single combination. When `amount` is `0`, there is `1` valid way (choosing zero cells).\n\nReturn the total number of unique combinations that sum to `amount`, or `0` if `amount` cannot be formed.',
+      '### Field Scenario\n\n' +
+      'Deep inside IronCore\'s final supply bay, armored coolant pipes hiss with white steam around the master lock console holding the subterranean missile tubes offline. Sgt. Knox hauls open crates of modular power cells, wiping soot from his cheek as he tells Ghost-7 they need one exact total charge to weld the lower silos shut behind them before the squad marches up to Citadel Zero.\n\n' +
+      'The supply racks offer unlimited stacks of cells in the distinct capacities listed in `coins`, and the override bus requires an exact charge of `amount`. Ghost-7 must count how many unique cell combinations total `amount` so Knox can assemble the cleanest pack without wasting a second.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-negative integer `amount` and an array of distinct positive integers `coins`. You may reuse any value in `coins` as many times as you need. Order does **not** matter—picking `[1, 2, 2]` and `[2, 1, 2]` count as the **same** single combination. When `amount` is `0`, there is `1` valid way (choosing zero cells).\n\n' +
+      'Return the total number of unique combinations that sum to `amount`, or `0` if `amount` cannot be formed.',
     inputFormat: 'A non-negative integer `amount` followed by an array of distinct positive integers `coins`.',
     outputFormat: 'Return the total number of unique combinations summing to `amount`.',
     examples: [
@@ -1730,7 +1908,12 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'To disable IronCore\'s master warhead lock, Lt. Aria must switch every voltage regulator in `nums` to either `+` (boost) or `-` (reverse) so the final combined voltage equals `target`.\n\nYou are given an array of non-negative integers `nums` and an integer `target`. You must place either a `+` sign or a `-` sign in front of **every** element in `nums` (you cannot skip any element, and even a `0` has two distinct choices: `+0` and `-0`) and sum the resulting signed numbers.\n\nReturn the total number of distinct sign assignments whose sum equals `target`, or `0` if none exist.',
+      '### Field Scenario\n\n' +
+      'One last chamber stands between IronCore\'s shutdown and the blizzard push up to Citadel Zero—the subterranean master warhead lock, crackling with red voltage arcs as Kane\'s remote launch sequence fights back. Captain Vance holds the steel doorway while Lt. Aria grips a row of heavy polarity switches, warning that setting every regulator to boost or reverse must land on one exact net voltage to kill the warhead core for good.\n\n' +
+      'Each regulator\'s voltage rating is listed in `nums`, and the net charge needed to silence IronCore permanently is `target`. Ghost-7 must count every distinct combination of `+` and `-` settings summing to `target` so Aria can lock the kill switch and clear the road to Citadel Zero.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of non-negative integers `nums` and an integer `target`. You must place either a `+` sign or a `-` sign in front of **every** element in `nums` (you cannot skip any element, and even a `0` has two distinct choices: `+0` and `-0`) and sum the resulting signed numbers.\n\n' +
+      'Return the total number of distinct sign assignments whose sum equals `target`, or `0` if none exist.',
     inputFormat: 'An array of non-negative integers `nums` and an integer `target`.',
     outputFormat: 'Return the number of distinct `+`/`-` sign assignments that add up to `target`.',
     examples: [

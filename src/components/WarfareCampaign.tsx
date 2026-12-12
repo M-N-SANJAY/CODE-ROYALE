@@ -1064,19 +1064,22 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               {
                 act: 'ACT I : BORDER BREACH',
                 color: 'var(--accent-blue)',
-                summary: "Break through Viktor Kane's northern border wall, clear Bunker One, and get past the outer defenses.",
+                summary:
+                  "Reboot darkened Outpost Zero, smash through Viktor Kane's Northern Border Wall, clear Bunker One and the flooded Red Dam, splice the tunnel cables, and crack the Outer Firewall guarding IronCore.",
                 ids: ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'N09'],
               },
               {
                 act: 'ACT II : OPERATION IRONCORE',
                 color: 'var(--verdict-ac)',
-                summary: 'Fight your way through the underground IronCore missile base, crack the command vaults, and cross the flooded tunnels.',
+                summary:
+                  "Rappel deep inside Kane's underground IronCore missile complex, break rotated blast locks and server trees, pull trapped Bravo Squad out of the flooded tunnels, and shatter the central command vault.",
                 ids: ['N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N17', 'N18', 'N19', 'N20', 'N21', 'N22'],
               },
               {
                 act: 'ACT III : CITADEL ZERO',
                 color: 'var(--verdict-wa)',
-                summary: "Climb to the mountaintop Obsidian Citadel, shut down Kane's shield grid, and stop the missile launch before time runs out.",
+                summary:
+                  "Storm the blizzard-lashed peak of Citadel Zero, patch hijacked missile firmware, outsmart Kane's counterfeit broadcasts, shatter the Mass Prime Shield Array, and pull the launch abort switch.",
                 ids: ['N23', 'N24', 'N25', 'N26', 'N27', 'N28', 'N29'],
               },
             ].map((stage) => {
@@ -1114,9 +1117,10 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           {/* Live Opening Intercept */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
             {renderDialogueLine('[FORWARD COMMAND : EASTERN DEFENSE GRID]', 'ribbon-0')}
-            {renderDialogueLine('CPT. VANCE: "Former defense chief Viktor Kane just turned our own security grid against us under Obsidian Eclipse. Three border outposts are dark and his launch clock is already ticking."', 'ribbon-1')}
-            {renderDialogueLine('SGT. KNOX: "Every zone ahead uses a different kind of lock. Stop by Hangar Delta\'s Live-Fire Range between missions—practicing without topic hints keeps your instincts sharp when Kane switches things up."', 'ribbon-2')}
-            {renderDialogueLine('VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... so you sent Ghost-7. Twenty-nine fortified zones stand between your squad and Citadel Zero. Come and try to stop me."', 'ribbon-3')}
+            {renderDialogueLine('CPT. VANCE: "Former defense chief Viktor Kane just turned our own security grid against us under Obsidian Eclipse. Three border outposts went dark in seconds, Bravo Squad is cut off behind the wall, and his missile clock at Citadel Zero is already ticking."', 'ribbon-1')}
+            {renderDialogueLine('LT. ARIA: "Every division between here and the mountain peak runs a different digital lock. Crack each sector in order and we can trace Kane straight from the border wall down into IronCore and up to the launch deck."', 'ribbon-2')}
+            {renderDialogueLine('SGT. KNOX: "Don\'t rely on chapter labels alone, Ghost-7. Drop into Hangar Delta\'s Live-Fire Range between acts—solving unmarked emergencies under pressure keeps your reflexes sharp when Kane throws curveballs."', 'ribbon-3')}
+            {renderDialogueLine('VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... so Vance finally brought Ghost-7 out of the shadows. Twenty-nine fortified zones stand between your little squad and my launch console. Come break them—if you can."', 'ribbon-4')}
           </div>
         </div>
       )}
