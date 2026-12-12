@@ -20,12 +20,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'An assault mech enters `(0, 0)` of an `m x n` radiation sector `grid` and advances only **right** or **down** to exit `(m-1, n-1)`.\n\nReturn the **minimum total radiation exposure** along any valid trajectory.',
-    inputFormat: 'Non-negative 2D matrix `grid`.',
-    outputFormat: 'Return minimum path sum.',
-    examples: [{ input: '[[1,3,1],[1,5,1],[4,2,1]]', output: '7' }],
+      'Our assault mech is crossing a blasted ridge outside Citadel Zero to reach the fortress gate. The terrain is mapped as an `m x n` grid where each cell `grid[r][c]` holds a non-negative number showing how much radiation damage you take by stepping onto that spot.\n\nYou start in the top-left corner `(0, 0)` and must reach the bottom-right corner `(m - 1, n - 1)`. At each step, you can only move **one cell right** or **one cell down** (never left, up, or diagonally). Your total damage is the sum of every cell you step on, including both the starting cell and the ending cell.\n\nReturn the **smallest possible total damage** along any valid route from the top-left corner to the bottom-right corner.',
+    inputFormat: 'A 2D grid of non-negative integers `grid` with `m` rows and `n` columns.',
+    outputFormat: 'Return a single integer: the lowest total damage from `(0, 0)` to `(m - 1, n - 1)`.',
+    examples: [
+      {
+        input: '[[1,3,1],[1,5,1],[4,2,1]]',
+        output: '7',
+        explanation:
+          'Follow the route 1 -> 3 -> 1 -> 1 -> 1 (right, right, down, down) for a total damage of 7, which beats every other path.',
+      },
+    ],
     constraints: ['1 <= m, n <= 200'],
-    hints: ['Each cell dp[c] upgrades cleanly in O(n) rolling memory via grid[r][c] + min(dp[c], dp[c-1]).'],
+    hints: [
+      'To enter any cell (r, c), you must have stepped from the cell directly above (r - 1, c) or the cell directly to the left (r, c - 1).',
+      'Fill a table row by row using best[r][c] = grid[r][c] + min(best[r - 1][c], best[r][c - 1]). You can even reuse a single row of size n to keep memory small.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-mps-s1', input: '[[1,3,1],[1,5,1],[4,2,1]]', expectedOutput: '7' },
       { id: 'tc-wf-mps-s2', input: '[[1,2,3],[4,5,6]]', expectedOutput: '12' },
@@ -56,15 +66,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Compare two intercepted transmissions `text1` and `text2` to isolate the length of their **Longest Common Subsequence** (preserving relative order without requiring contiguity).',
+      'Lt. Aria intercepted two coded messages from Citadel Zero, given as strings `text1` and `text2`. She suspects both messages share a hidden sequence of command letters buried inside noise.\n\nA **subsequence** of a string is formed by deleting zero or more characters without changing the left-to-right order of the remaining characters. The characters do **not** need to sit right next to each other (for example, `"ace"` is a subsequence of `"abcde"`, while `"aec"` is not).\n\nReturn the length of the **longest subsequence shared by both `text1` and `text2`**. If they have no characters in common, return `0`.',
     inputFormat: 'Two lowercase strings `text1` and `text2`.',
-    outputFormat: 'Return length of longest common subsequence.',
+    outputFormat: 'Return a single integer: the length of their longest common subsequence.',
     examples: [
-      { input: 'abcde\nace', output: '3' },
-      { input: 'ironhorizon\norion', output: '5' },
+      {
+        input: 'abcde\nace',
+        output: '3',
+        explanation: 'The longest shared subsequence is "ace", which appears in order in both strings and has length 3.',
+      },
+      {
+        input: 'ironhorizon\norion',
+        output: '5',
+        explanation: 'Every letter of "orion" appears in order inside "ironhorizon" (o-r-i-o-n), giving length 5.',
+      },
     ],
     constraints: ['1 <= text1.length, text2.length <= 1000'],
-    hints: ['When text1[i-1] === text2[j-1] advance 1 + dp[i-1][j-1]; else max(dp[i-1][j], dp[i][j-1]).'],
+    hints: [
+      'Build a 2D table where dp[i][j] holds the longest shared subsequence of the first i letters of text1 and the first j letters of text2.',
+      'If text1[i - 1] matches text2[j - 1], take 1 + dp[i - 1][j - 1]. Otherwise, skip one character from either string and take max(dp[i - 1][j], dp[i][j - 1]).',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-lcs-s1', input: 'abcde\nace', expectedOutput: '3' },
       { id: 'tc-wf-lcs-s2', input: 'ironhorizon\norion', expectedOutput: '5' },
@@ -95,15 +116,28 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Patch compromised firmware `word1` into verified signature `word2` using single-character Insert, Delete, or Replace actions.\n\nReturn the **minimum number of edit operations** required.',
-    inputFormat: 'Two strings `word1` and `word2`.',
-    outputFormat: 'Return minimum Levenshtein edit distance.',
+      'Ghost-7 pulled a corrupted door passkey `word1` from a Citadel Zero terminal. To open the inner bulkhead quietly, you must turn `word1` into the verified passkey `word2` in as few edits as possible.\n\nIn a single step, you may perform **one** of three character edits anywhere in the string: **insert** one character, **delete** one character, or **replace** one character with any other character.\n\nReturn the **minimum number of edits** needed to change `word1` into `word2`. Either string can be empty, and if both strings already match, return `0`.',
+    inputFormat: 'Two strings `word1` (starting key) and `word2` (target key).',
+    outputFormat: 'Return a single integer: the fewest inserts, deletes, or replacements needed.',
     examples: [
-      { input: 'horse\nros', output: '3' },
-      { input: 'intention\nexecution', output: '5' },
+      {
+        input: 'horse\nros',
+        output: '3',
+        explanation:
+          'Turn "horse" into "ros" in 3 steps: replace "h" with "r" ("rorse"), delete the second "r" ("rose"), and delete "e" ("ros").',
+      },
+      {
+        input: 'intention\nexecution',
+        output: '5',
+        explanation:
+          'Transform "intention" into "execution" in 5 steps: delete "t" ("inention"), replace "i" with "e" ("enention"), replace "n" with "x" ("exention"), replace "n" with "c" ("exection"), and insert "u" ("execution").',
+      },
     ],
     constraints: ['0 <= word1.length, word2.length <= 500'],
-    hints: ['Initialize base row/col with deletion/insertion counts and inspect 1 + min(insert, delete, replace) when characters differ.'],
+    hints: [
+      'Use a 2D table where dp[i][j] is the fewest edits needed to turn the first i characters of word1 into the first j characters of word2.',
+      'Fill the first row and column with 0, 1, 2, ... for empty-string conversions. When two letters match, copy dp[i - 1][j - 1]; when they differ, take 1 + min(insert, delete, replace).',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-ed-s1', input: 'horse\nros', expectedOutput: '3' },
       { id: 'tc-wf-ed-s2', input: 'intention\nexecution', expectedOutput: '5' },
@@ -133,15 +167,27 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Tethered mines `nums[0..n-1]` (with virtual boundary shields `1` on both outer ends) yield `left * nums[k] * right` explosive points when mine `k` is detonated **using remaining live neighbors**.\n\nReturn the **maximum** points extractable across all detonation orders.',
-    inputFormat: 'Non-negative integer array `nums`.',
-    outputFormat: 'Return maximum detonation score.',
+      'Sgt. Knox found a row of `n` armored mines blocking Citadel Zero\'s outer wall, where `nums[i]` is the blast rating of mine `i` (`0`-indexed). You will blow up every mine one by one in any order you choose to deal maximum damage to the fortress wall.\n\nWhen you detonate mine `k`, you score `left * nums[k] * right` blast points, where `left` and `right` are the ratings of the closest **still-undetonated** mines right next to it on either side. Once mine `k` explodes, it disappears and its left and right neighbors sit directly next to each other. If no mine remains on the left or right edge, treat that missing neighbor as `1`.\n\nReturn the **maximum total blast points** you can score by choosing the best detonation order.',
+    inputFormat: 'An array of non-negative integers `nums` giving the blast rating of each mine.',
+    outputFormat: 'Return a single integer: the maximum total blast points possible.',
     examples: [
-      { input: '[3,1,5,8]', output: '167' },
-      { input: '[1,5]', output: '10' },
+      {
+        input: '[3,1,5,8]',
+        output: '167',
+        explanation:
+          'Detonate 1 (3*1*5 = 15), then 5 (3*5*8 = 120), then 3 (1*3*8 = 24), and finally 8 (1*8*1 = 8) for 15 + 120 + 24 + 8 = 167.',
+      },
+      {
+        input: '[1,5]',
+        output: '10',
+        explanation: 'Detonate 1 first (1*1*5 = 5) and then 5 (1*5*1 = 5) for a total of 10 points.',
+      },
     ],
     constraints: ['1 <= nums.length <= 300'],
-    hints: ['Think in reverse: define dp[l][r] choosing which mine k inside (l, r) is detonated LAST against intact boundaries l and r!'],
+    hints: [
+      'Add a virtual 1 to both ends of the array to simplify edge checks, then think backward: instead of picking which mine explodes first, choose which mine inside an open range (l, r) explodes LAST.',
+      'If mine k is the last one standing inside (l, r), its neighbors when it blows up are guaranteed to be l and r, scoring nums[l] * nums[k] * nums[r] plus the independent best totals of (l, k) and (k, r).',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-bb-s1', input: '[3,1,5,8]', expectedOutput: '167' },
       { id: 'tc-wf-bb-s2', input: '[1,5]', expectedOutput: '10' },
@@ -169,15 +215,27 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Encrypted vaults form a binary command tree. Raiding two directly linked parent-child vaults trips Citadel lockdown.\n\nReturn the **maximum extractable vault value** across the entire tree.',
-    inputFormat: 'Binary tree level-order serialization.',
-    outputFormat: 'Return maximum extractable tree sum.',
+      'Inside Citadel Zero, Viktor Kane\'s supply vaults are wired together in a **binary tree**, where each node holds a non-negative value representing the intel stored in that vault.\n\nEvery parent vault is wired directly to its left and right child vaults. If you raid **two directly connected vaults** (a parent and its immediate child), the fortress alarm trips at once. You may raid vaults anywhere in the tree as long as no two raided vaults share a direct parent-child wire.\n\nReturn the **maximum total value** you can safely collect across the entire tree.',
+    inputFormat: 'The root of a binary tree (given as a level-order list where `null` marks missing children).',
+    outputFormat: 'Return a single integer: the maximum total value you can collect without tripping the alarm.',
     examples: [
-      { input: '[3,2,3,null,3,null,1]', output: '7' },
-      { input: '[3,4,5,1,3,null,1]', output: '9' },
+      {
+        input: '[3,2,3,null,3,null,1]',
+        output: '7',
+        explanation: 'Raid the root vault (3) and both bottom vaults (3 and 1) while skipping the middle row, totaling 3 + 3 + 1 = 7.',
+      },
+      {
+        input: '[3,4,5,1,3,null,1]',
+        output: '9',
+        explanation:
+          'Skip the root and raid both of its children (4 and 5) for 4 + 5 = 9, which beats taking the root plus the bottom row (3 + 1 + 3 + 1 = 8).',
+      },
     ],
     constraints: ['1 <= nodes <= 10^4'],
-    hints: ['Return pair [takeRoot, skipRoot] bottom-up cleanly in single O(n) postorder recursion.'],
+    hints: [
+      'Work from the bottom of the tree upward: for each node, return two numbers — the best total if you raid this node, and the best total if you skip it.',
+      'If you raid a node, you must skip both children. If you skip a node, each child can independently pick whichever option (raid or skip) scores higher.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-hrt-s1', input: '[3,2,3,null,3,null,1]', expectedOutput: '7' },
       { id: 'tc-wf-hrt-s2', input: '[3,4,5,1,3,null,1]', expectedOutput: '9' },
@@ -205,15 +263,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Start at ANY Citadel server `0..n-1` (`n <= 12`). You may revisit nodes and edges freely.\n\nReturn the **minimum number of edges** needed to visit every server at least once.',
-    inputFormat: 'Undirected graph adjacency list `graph`.',
-    outputFormat: 'Return minimum edges traversed.',
+      'Lt. Aria sent a stealth micro-drone into Citadel Zero\'s server wing to upload a shutdown patch to every server. There are `n` servers numbered `0` to `n - 1`, connected by two-way cables listed in `graph`, where `graph[i]` contains all servers directly linked to server `i` (the network is guaranteed to be connected).\n\nThe drone can **start at any server** and **finish at any server**, and it is free to revisit servers and cross the same cable multiple times. Moving from one server to a directly linked neighbor counts as `1` step.\n\nReturn the **fewest steps** needed to visit every server at least once. If there is only `1` server, return `0`.',
+    inputFormat: 'An adjacency list `graph` of length `n`, where `graph[i]` lists the `0`-indexed neighbors of server `i`.',
+    outputFormat: 'Return a single integer: the minimum number of steps needed to visit all servers.',
     examples: [
-      { input: '[[1,2,3],[0],[0],[0]]', output: '4' },
-      { input: '[[1],[0,2,4],[1,3,4],[2],[1,2]]', output: '4' },
+      {
+        input: '[[1,2,3],[0],[0],[0]]',
+        output: '4',
+        explanation: 'Start at server 1 and follow 1 -> 0 -> 2 -> 0 -> 3 to visit all four servers in 4 steps.',
+      },
+      {
+        input: '[[1],[0,2,4],[1,3,4],[2],[1,2]]',
+        output: '4',
+        explanation: 'Start at server 0 and follow 0 -> 1 -> 4 -> 2 -> 3 to reach all five servers in 4 steps.',
+      },
     ],
     constraints: ['1 <= graph.length <= 12'],
-    hints: ['Seed multi-source BFS queue with `(i, 1 << i)` for every `0 <= i < n` and return immediately when mask equals `(1 << n) - 1`.'],
+    hints: [
+      'Since n is at most 12, store the set of visited servers as an n-bit integer (bitmask) where bit i is 1 if server i has been visited.',
+      'Run a Breadth-First Search over states (currentServer, visitedMask), starting with every (i, 1 << i) in the queue at step 0, and return as soon as visitedMask equals (1 << n) - 1.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-sva-s1', input: '[[1,2,3],[0],[0],[0]]', expectedOutput: '4' },
       { id: 'tc-wf-sva-s2', input: '[[1],[0,2,4],[1,3,4],[2],[1,2]]', expectedOutput: '4' },
@@ -247,17 +316,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Design an `O(1)` Least-Recently-Used Cache holding up to `capacity` entries.\n\nProcess sequential operations `ops[i]` with arguments `args[i]` (`"put"` inserts `[key, val]` and updates recency; `"get"` looks up `[key]` returning cached value or `-1` while promoting recency). Return an array containing strictly the results returned by every `"get"` call.',
-    inputFormat: 'Capacity `capacity`, command list `ops`, and argument pairs `args`.',
-    outputFormat: 'Return integer results for all `"get"` commands.',
+      'Citadel Zero\'s radar hub has limited memory and needs a **Least Recently Used (LRU) Cache** that holds at most `capacity` key-value pairs at a time. You are given a sequence of commands `ops` and matching argument lists `args` to run in order.\n\nEach command `ops[i]` is either:\n- `"get"` with `args[i] = [key]`: If `key` is in the cache, mark it as **most recently used** and record its value. Otherwise, record `-1`.\n- `"put"` with `args[i] = [key, value]`: If `key` already exists, update its value and mark it **most recently used**. If `key` is new and the cache is already full, first remove the **least recently used** key, then insert the new pair as most recently used.\n\nReturn an array containing only the results of all `"get"` commands, in the order they ran. Aim for constant `O(1)` time per command.',
+    inputFormat: 'An integer `capacity`, a command list `ops`, and a matching 2D list of integer arguments `args`.',
+    outputFormat: 'Return an integer array containing the result of every `"get"` command in order.',
     examples: [
       {
         input: '2\n["put","put","get","put","get","put","get","get","get"]\n[[1,1],[2,2],[1],[3,3],[2],[4,4],[1],[3],[4]]',
         output: '[1,-1,-1,3,4]',
+        explanation:
+          'Put (1,1) and (2,2). get(1) returns 1 and refreshes key 1. put(3,3) evicts key 2, so get(2) gives -1. put(4,4) evicts key 1, so get(1) gives -1, get(3) gives 3, and get(4) gives 4.',
       },
     ],
     constraints: ['1 <= capacity <= 3000', '1 <= ops.length <= 10^4'],
-    hints: ['Unite Map<key, DLLNode> with dummy head/tail doubly-linked nodes for O(1) eviction & promotion.'],
+    hints: [
+      'Pair a hash map (key -> node) with a doubly linked list ordered from most recent to least recent so lookup, promotion, and eviction all take O(1) time.',
+      'Using dummy head and tail sentinel nodes in the doubly linked list avoids messy null-pointer edge cases.',
+    ],
     sampleTestCases: [
       {
         id: 'tc-wf-lru-s1',
@@ -304,17 +378,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Execute `O(1)` MinStack operations `ops[i]` with parameter `vals[i]` (`"push"`, `"pop"`, `"top"`, `"getMin"`). Return an array containing the integer outputs produced by every `"top"` and `"getMin"` call in sequence.',
-    inputFormat: 'Command array `ops` and integer array `vals`.',
-    outputFormat: 'Return outputs from `"top"` and `"getMin"` queries.',
+      'As Captain Vance\'s squad pushes deeper into Citadel Zero, Lt. Aria logs live power readings onto a stack and needs to check the lowest active reading instantly without scanning the whole stack.\n\nProcess each command `ops[i]` with its paired number `vals[i]` in order:\n- `"push"`: Push `vals[i]` onto the top of the stack.\n- `"pop"`: Remove the top element from the stack (`vals[i]` is unused).\n- `"top"`: Record the value currently at the top of the stack (`vals[i]` is unused).\n- `"getMin"`: Record the smallest value currently stored anywhere in the stack (`vals[i]` is unused).\n\nReturn an array containing the recorded outputs of every `"top"` and `"getMin"` command in order, in `O(1)` time per operation. You may assume `"pop"`, `"top"`, and `"getMin"` are never called on an empty stack.',
+    inputFormat: 'A string array of commands `ops` and an integer array `vals` of equal length.',
+    outputFormat: 'Return an integer array with the outputs of every `"top"` and `"getMin"` command in order.',
     examples: [
       {
         input: '["push","push","push","getMin","pop","top","getMin"]\n[-2,0,-3,0,0,0,0]',
         output: '[-3,0,-2]',
+        explanation:
+          'After pushing -2, 0, and -3, getMin returns -3. Popping removes -3 and leaves [-2, 0], so top returns 0 and getMin returns -2.',
       },
     ],
     constraints: ['1 <= ops.length <= 10^4'],
-    hints: ['Store paired `(value, runningMinSoFar)` or maintain a parallel min-history stack.'],
+    hints: [
+      'Beside every pushed value, remember what the smallest value in the entire stack was at that moment.',
+      'You can store pairs [value, minSoFar] on a single stack, or keep a second stack that tracks the running minimum at every depth.',
+    ],
     sampleTestCases: [
       {
         id: 'tc-wf-minst-s1',
@@ -362,17 +441,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Implement an `O(1)` Least-Frequently-Used Cache (breaking frequency ties by evicting the **least-recently-used** key at `minFreq`).\n\nHandle `capacity == 0` gracefully and return all `"get"` query responses in order.',
-    inputFormat: 'Integer `capacity`, operations `ops`, and argument arrays `args`.',
-    outputFormat: 'Return results of all `"get"` queries.',
+      'Citadel Zero\'s core vault stores decryption keys in a **Least Frequently Used (LFU) Cache** holding up to `capacity` entries. It counts how many times each key is used and drops the least-used key whenever space runs out.\n\nProcess each command `ops[i]` with `args[i]` in order:\n- `"get"` with `[key]`: If `key` is in the cache, raise its use count by `1`, mark it most recent at its new count, and record its value. Otherwise, record `-1`.\n- `"put"` with `[key, value]`: If `capacity` is `0`, do nothing. If `key` already exists, update its value, raise its use count by `1`, and mark it most recent at its new count. If `key` is new and the cache is full, first evict the key with the **lowest use count** (breaking ties by evicting the **least recently used** key at that lowest count), then insert the new key with count `1`.\n\nReturn an array of the results from all `"get"` commands in order, aiming for `O(1)` time per operation.',
+    inputFormat: 'An integer `capacity`, command list `ops`, and matching argument pairs `args`.',
+    outputFormat: 'Return an integer array with the result of every `"get"` command in order.',
     examples: [
       {
         input: '2\n["put","put","get","put","get","get","put","get","get","get"]\n[[1,1],[2,2],[1],[3,3],[2],[3],[4,4],[1],[3],[4]]',
         output: '[1,-1,3,-1,3,4]',
+        explanation:
+          'Put (1,1) and (2,2). get(1) gives 1 (key 1 now has count 2). put(3,3) evicts key 2 (count 1), so get(2) gives -1. get(3) gives 3 (key 3 now has count 2). put(4,4) breaks the count-2 tie by evicting older key 1, so get(1) gives -1, get(3) gives 3, and get(4) gives 4.',
       },
     ],
     constraints: ['0 <= capacity <= 10^4', '1 <= ops.length <= 10^4'],
-    hints: ['Track keyMap plus freq -> doubly-linked-list buckets and maintain scalar minFreq cleanly on access/eviction.'],
+    hints: [
+      'Maintain a map from key to its node (storing value and frequency) plus a second map from each frequency number to a doubly linked list of nodes with that frequency.',
+      'Track a variable minFreq for the smallest active frequency. Set minFreq = 1 on every brand-new insert, and increment minFreq by 1 whenever its bucket becomes empty after a promotion.',
+    ],
     sampleTestCases: [
       {
         id: 'tc-wf-lfu-s1',
@@ -421,17 +505,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Execute prefix-tree operations `ops[i]` on `words[i]`: `"insert"`, `"search"` (exact terminal word match), and `"startsWith"` (prefix match).\n\nReturn an integer array pushing `1` (`true`) or `0` (`false`) for every `"search"` and `"startsWith"` call.',
-    inputFormat: 'Command array `ops` and word array `words`.',
-    outputFormat: 'Return `1`/`0` results for query commands.',
+      'Citadel Zero\'s patrol squads rotate radio callsigns constantly. Lt. Aria needs a fast dictionary that stores callsigns and checks both exact matches and starting prefixes.\n\nRun each command `ops[i]` on the lowercase word `words[i]` in order:\n- `"insert"`: Add `words[i]` to the dictionary (produces no output).\n- `"search"`: Check whether the **exact full word** `words[i]` has been inserted. Record `1` for yes or `0` for no.\n- `"startsWith"`: Check whether **any** inserted word begins with `words[i]` (an exact word also counts as its own prefix). Record `1` for yes or `0` for no.\n\nReturn an array of `1`s and `0`s for every `"search"` and `"startsWith"` command in the order they ran.',
+    inputFormat: 'A command array `ops` and a lowercase word array `words` of the same length.',
+    outputFormat: 'Return an array of `1` (true) and `0` (false) results for all `"search"` and `"startsWith"` queries.',
     examples: [
       {
         input: '["insert","search","search","startsWith","insert","search"]\n["apple","apple","app","app","app","app"]',
         output: '[1,0,1,1]',
+        explanation:
+          'After inserting "apple", exact search for "apple" gives 1, exact search for "app" gives 0, and startsWith "app" gives 1. After inserting "app", exact search for "app" gives 1.',
       },
     ],
     constraints: ['1 <= ops.length <= 10^4'],
-    hints: ['Store child dictionary per TrieNode plus boolean `isEnd` distinct from child map emptiness.'],
+    hints: [
+      'Build a prefix tree (Trie) where each node stores child pointers for the next letters and a boolean flag isEnd marking where a full inserted word ends.',
+      'Both search and startsWith follow the exact same character-by-character walk, except search also requires the final node to have isEnd equal to true.',
+    ],
     sampleTestCases: [
       {
         id: 'tc-wf-tp-s1',
@@ -475,15 +564,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given non-negative integer frequencies `nums`, return the **maximum** bitwise XOR `nums[i] ^ nums[j]` over all `0 <= i <= j < n`.',
-    inputFormat: 'Non-negative integer array `nums`.',
-    outputFormat: 'Return maximum XOR value.',
+      'To jam Citadel Zero\'s twin radar dishes, Ghost-7 needs to pick two frequency codes from the array `nums` whose binary bits clash as strongly as possible when combined with the **bitwise XOR (`^`)** operator.\n\nBitwise XOR compares two numbers bit by bit in binary, giving `1` where the bits differ and `0` where they match. You may pick any two indices `i` and `j` with `0 <= i <= j < nums.length` (picking the same index twice gives `nums[i] ^ nums[i] = 0`).\n\nReturn the **largest possible XOR value** `nums[i] ^ nums[j]` across all pairs in `nums`.',
+    inputFormat: 'An array of non-negative integers `nums`.',
+    outputFormat: 'Return a single integer: the maximum bitwise XOR of any pair in `nums`.',
     examples: [
-      { input: '[3,10,5,25,2,8]', output: '28', explanation: '5 ^ 25 = 28.' },
-      { input: '[8,10,2]', output: '10' },
+      {
+        input: '[3,10,5,25,2,8]',
+        output: '28',
+        explanation: '5 (binary 00101) XOR 25 (binary 11001) equals 28 (binary 11100), the highest possible pair.',
+      },
+      {
+        input: '[8,10,2]',
+        output: '10',
+        explanation: '8 (binary 1000) XOR 2 (binary 0010) equals 10 (binary 1010).',
+      },
     ],
     constraints: ['1 <= nums.length <= 2 * 10^4', '0 <= nums[i] <= 2^31 - 1'],
-    hints: ['Insert 31-bit MSB->LSB paths into a binary Trie and greedily prefer the flipped bit `1 - b` when querying.'],
+    hints: [
+      'Insert every number into a binary prefix tree (Trie) from the highest bit (bit 30) down to the lowest bit (bit 0).',
+      'To find the best partner for a number x, walk from bit 30 downward and always try to follow the opposite bit (1 - b) first, because a 1 in a higher bit beats all lower bits combined.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-mxp-s1', input: '[3,10,5,25,2,8]', expectedOutput: '28' },
       { id: 'tc-wf-mxp-s2', input: '[14,70,53,83,49,91,36,80,92,51,66,70]', expectedOutput: '127' },
@@ -511,15 +611,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'string',
     },
     description:
-      'Return the longest lowercase word in `words` that can be constructed one character at a time where **every prefix** also appears in `words`.\n\nIf multiple candidates tie for longest length, return the lexicographically smallest one.',
-    inputFormat: 'String array `words`.',
-    outputFormat: 'Return longest valid chain-built word.',
+      'Lt. Aria recovered a codeword dictionary `words` from Citadel Zero\'s cipher room. A genuine master codeword must be built **one letter at a time** from left to right such that **every prefix** — from its first single letter all the way up to the full word — also appears in `words`.\n\nFor example, `"world"` is valid only if `"w"`, `"wo"`, `"wor"`, `"worl"`, and `"world"` are all in `words`.\n\nReturn the **longest** valid word in `words`. If multiple valid words tie for longest, return the one that comes **first in alphabetical order**. If no valid word exists, return `""`.',
+    inputFormat: 'An array of lowercase strings `words`.',
+    outputFormat: 'Return the longest valid chain-built word, breaking length ties alphabetically.',
     examples: [
-      { input: '["w","wo","wor","worl","world"]', output: 'world' },
-      { input: '["a","banana","app","appl","ap","apply","apple"]', output: 'apple' },
+      {
+        input: '["w","wo","wor","worl","world"]',
+        output: 'world',
+        explanation: '"world" can be built one letter at a time ("w" -> "wo" -> "wor" -> "worl" -> "world"), and every step is in the list.',
+      },
+      {
+        input: '["a","banana","app","appl","ap","apply","apple"]',
+        output: 'apple',
+        explanation: 'Both "apply" and "apple" have every prefix ("a", "ap", "app", "appl") present, and "apple" wins alphabetically.',
+      },
     ],
     constraints: ['1 <= words.length <= 1000'],
-    hints: ['Build a Trie and run DFS descending strictly through nodes marked `isEnd === true`.'],
+    hints: [
+      'Build a prefix tree (Trie) from all words, or sort the words and keep a set of valid words built so far.',
+      'During a DFS on the Trie, only step into child nodes marked as complete words (isEnd === true), visiting letters "a" through "z" in order so alphabetical ties resolve naturally.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-lwt-s1', input: '["w","wo","wor","worl","world"]', expectedOutput: 'world' },
       { id: 'tc-wf-lwt-s2', input: '["a","banana","app","appl","ap","apply","apple"]', expectedOutput: 'apple' },
@@ -549,12 +660,21 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given an `n x n` symmetric link matrix `isConnected` (`1` = direct fiber link between bunkers `i` and `j`), return how many isolated fortress provinces exist.',
-    inputFormat: 'Symmetric `n x n` matrix `isConnected`.',
-    outputFormat: 'Return count of connected provinces.',
-    examples: [{ input: '[[1,1,0],[1,1,0],[0,0,1]]', output: '2' }],
+      'Captain Vance is mapping Citadel Zero\'s `n` underground bunkers (numbered `0` to `n - 1`) to see how many separate bunker groups exist. You are given an `n x n` matrix `isConnected`, where `isConnected[i][j] = 1` means bunkers `i` and `j` share a direct two-way tunnel and `0` means they do not (every bunker is connected to itself).\n\nTwo bunkers belong to the same **province** (connected group) if you can travel from one to the other directly or through any chain of tunnels.\n\nReturn the **total number of separate provinces** across the fortress.',
+    inputFormat: 'An `n x n` symmetric matrix `isConnected` of `0`s and `1`s.',
+    outputFormat: 'Return a single integer: the total number of connected bunker groups.',
+    examples: [
+      {
+        input: '[[1,1,0],[1,1,0],[0,0,1]]',
+        output: '2',
+        explanation: 'Bunkers 0 and 1 are linked together as one group, while bunker 2 stands alone, giving 2 provinces total.',
+      },
+    ],
     constraints: ['1 <= n <= 200'],
-    hints: ['Start with `provinces = n` and decrement whenever `union(i, j)` merges two distinct roots.'],
+    hints: [
+      'You can count groups by launching a DFS or BFS from each unvisited bunker, or by using a Disjoint Set (Union-Find) structure.',
+      'With Union-Find, start with groups = n and subtract 1 every time union(i, j) merges two bunkers that were previously in separate groups.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-np-s1', input: '[[1,1,0],[1,1,0],[0,0,1]]', expectedOutput: '2' },
       { id: 'tc-wf-np-s2', input: '[[1,0,0],[0,1,0],[0,0,1]]', expectedOutput: '3' },
@@ -582,15 +702,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'A connected `1..n` bunker tree received one extra sabotage edge creating a cycle.\n\nReturn the edge in `edges` that closes the cycle (if multiple candidates exist, return the one appearing last in `edges`).',
-    inputFormat: 'Edge list `edges` (`1`-indexed endpoints `[u, v]`).',
-    outputFormat: 'Return redundant edge `[u, v]`.',
+      'Citadel Zero\'s inner tunnels originally formed a clean **tree** connecting `n` bunkers numbered `1` to `n` (every bunker could reach every other bunker with no closed loops). Obsidian Eclipse added **one extra bypass tunnel**, creating a single loop in the map.\n\nYou are given the list `edges` containing all `n` two-way tunnels `[u, v]` (using `1`-based bunker numbers). Cutting one tunnel on the loop restores a valid connected tree.\n\nReturn the tunnel `[u, v]` that should be cut. If multiple tunnels could be removed to break the loop, return the one that appears **last** in `edges`.',
+    inputFormat: 'A 2D array `edges` of `n` undirected pairs `[u, v]` with `1`-indexed bunker numbers (`1` to `n`).',
+    outputFormat: 'Return the redundant edge `[u, v]` as a two-element array.',
     examples: [
-      { input: '[[1,2],[1,3],[2,3]]', output: '[2,3]' },
-      { input: '[[1,2],[2,3],[3,4],[1,4],[1,5]]', output: '[1,4]' },
+      {
+        input: '[[1,2],[1,3],[2,3]]',
+        output: '[2,3]',
+        explanation: 'Edges [1,2] and [1,3] already connect bunkers 1, 2, and 3, so [2,3] is the last edge completing the loop 1-2-3-1.',
+      },
+      {
+        input: '[[1,2],[2,3],[3,4],[1,4],[1,5]]',
+        output: '[1,4]',
+        explanation: 'Bunkers 1, 2, 3, and 4 form a closed loop, and [1,4] is the last edge in the list that sits on that loop.',
+      },
     ],
     constraints: ['3 <= edges.length <= 1000'],
-    hints: ['The first edge where find(u) === find(v) is the exact redundant link.'],
+    hints: [
+      'Process the tunnels one by one in input order using a Disjoint Set (Union-Find) structure.',
+      'The very first edge [u, v] whose endpoints already share the same root (find(u) === find(v)) is the last edge that closes the loop.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-rc-s1', input: '[[1,2],[1,3],[2,3]]', expectedOutput: '[2,3]' },
       { id: 'tc-wf-rc-s2', input: '[[1,2],[2,3],[3,4],[1,4],[1,5]]', expectedOutput: '[1,4]' },
@@ -618,12 +749,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Relay towers stand at coordinates `points[i] = [x, y]` with Manhattan link cost `|xi - xj| + |yi - yj|`.\n\nReturn the **minimum total fiber cost** connecting all towers into a single Spanning Grid.',
-    inputFormat: '2D coordinate array `points`.',
-    outputFormat: 'Return Minimum Spanning Tree weight.',
-    examples: [{ input: '[[0,0],[2,2],[3,10],[5,2],[7,0]]', output: '20' }],
+      'Sgt. Knox deployed `n` relay towers around the mountain ridge at 2D coordinates `points[i] = [x, y]`. We need to string fiber cable between towers so that **every tower is connected to every other tower** (either directly or through a path of other towers).\n\nThe cable cost between two towers at `(x1, y1)` and `(x2, y2)` is their **Manhattan distance**: `|x1 - x2| + |y1 - y2|` (the horizontal gap plus the vertical gap).\n\nReturn the **minimum total cable cost** needed to link all towers into one connected network. If there is only `1` tower, return `0`.',
+    inputFormat: 'A 2D integer array `points`, where each pair `[x, y]` gives the location of a tower.',
+    outputFormat: 'Return a single integer: the minimum total cable cost to connect all towers.',
+    examples: [
+      {
+        input: '[[0,0],[2,2],[3,10],[5,2],[7,0]]',
+        output: '20',
+        explanation:
+          'Connect (0,0)-(2,2) [cost 4], (2,2)-(5,2) [cost 3], (5,2)-(7,0) [cost 4], and (2,2)-(3,10) [cost 9] for a minimum total cost of 4 + 3 + 4 + 9 = 20.',
+      },
+    ],
     constraints: ['1 <= points.length <= 1000'],
-    hints: ['Use Kruskal’s edge-sorted DSU union or dense O(n^2) Prim without a heap.'],
+    hints: [
+      'You want a Minimum Spanning Tree where every pair of points has an edge weighted by Manhattan distance.',
+      'Dense Prim’s algorithm without a heap runs cleanly in O(n^2): repeatedly add the unvisited tower closest to the connected set and update best distances to remaining towers. Kruskal’s algorithm with Union-Find also works.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-mcc-s1', input: '[[0,0],[2,2],[3,10],[5,2],[7,0]]', expectedOutput: '20' },
       { id: 'tc-wf-mcc-s2', input: '[[3,12],[-2,5],[-4,1]]', expectedOutput: '18' },
@@ -656,15 +797,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Return the first 0-based index of cipher pattern `needle` inside intercepted stream `haystack`, or `-1` if `needle` is not part of `haystack`.',
-    inputFormat: 'Transmission `haystack` followed by pattern `needle`.',
-    outputFormat: 'Return first starting index or `-1`.',
+      'Lt. Aria is scanning an intercepted enemy radio stream `haystack` coming from Citadel Zero and wants to locate the very first spot where a target command signature `needle` shows up.\n\nSearch for `needle` as an unbroken slice (substring) inside `haystack`, meaning every character of `needle` appears in exact order with no gaps. Character positions are **0-indexed**, so the first character of `haystack` is at index `0`.\n\nReturn the **starting index of the first match** of `needle` inside `haystack`, or `-1` if `needle` never appears.',
+    inputFormat: 'Two strings: the full stream `haystack` and the target signature `needle`.',
+    outputFormat: 'Return the `0`-based starting index of the first match, or `-1` if not found.',
     examples: [
-      { input: 'sadbutsad\nsad', output: '0' },
-      { input: 'ironhorizon\nzen', output: '-1' },
+      {
+        input: 'sadbutsad\nsad',
+        output: '0',
+        explanation: '"sad" appears at index 0 and again at index 6; the first match begins at index 0.',
+      },
+      {
+        input: 'ironhorizon\nzen',
+        output: '-1',
+        explanation: '"zen" does not appear anywhere as a continuous slice of "ironhorizon", so return -1.',
+      },
     ],
     constraints: ['1 <= haystack.length, needle.length <= 10^4'],
-    hints: ['Precompute LPS border lengths of needle so haystack pointer i never steps backward.'],
+    hints: [
+      'To stay fast in O(n + m) time even on repetitive text, precompute a KMP prefix-fallback table (LPS array) for needle.',
+      'Whenever characters mismatch, move only the pattern pointer back using the table so your index in haystack never steps backward.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-kfm-s1', input: 'sadbutsad\nsad', expectedOutput: '0' },
       { id: 'tc-wf-kfm-s2', input: 'ironhorizon\nzen', expectedOutput: '-1' },
@@ -692,15 +844,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'string',
     },
     description:
-      'Find the longest **non-empty** strict prefix of cipher string `s` (shorter than `s` itself) that is also a valid suffix of `s`. Return `""` if none exists.',
-    inputFormat: 'Lowercase string `s`.',
-    outputFormat: 'Return longest happy border string or empty string.',
+      'Every armored radio packet `s` leaving Citadel Zero carries a matching verification stamp at both its start and its end. Ghost-7 wants to pull out the longest such matching piece.\n\nFind the longest **non-empty** string that is both a **prefix** (starts at index `0`) and a **suffix** (ends at the last character) of `s`, **excluding the full string `s` itself**. The prefix and suffix are allowed to overlap in the middle.\n\nReturn that longest matching string, or return `""` (empty string) if no non-empty prefix matches a suffix.',
+    inputFormat: 'A lowercase string `s`.',
+    outputFormat: 'Return the longest matching proper prefix-suffix string, or `""` if none exists.',
     examples: [
-      { input: 'level', output: 'l' },
-      { input: 'ababab', output: 'abab' },
+      {
+        input: 'level',
+        output: 'l',
+        explanation: 'The first letter "l" matches the last letter "l", while longer prefixes like "le" or "lev" do not match the ending.',
+      },
+      {
+        input: 'ababab',
+        output: 'abab',
+        explanation: 'The first four characters "abab" also appear as the last four characters of "ababab" (overlapping is allowed).',
+      },
     ],
     constraints: ['1 <= s.length <= 10^5'],
-    hints: ['Build the exact KMP lps[] array: `s.slice(0, lps[s.length - 1])` IS the answer in O(n)!'],
+    hints: [
+      'Compute the KMP prefix table lps[] of length n, where lps[i] stores the length of the longest proper prefix of s[0..i] that is also a suffix of s[0..i].',
+      'Once lps[] is built in O(n) time, the answer is simply the first lps[n - 1] characters of s.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-lhp-s1', input: 'level', expectedOutput: 'l' },
       { id: 'tc-wf-lhp-s2', input: 'ababab', expectedOutput: 'abab' },
@@ -728,15 +891,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'string',
     },
     description:
-      'Repair damaged frame `s` by prepending the **fewest characters possible in front of `s`** to produce a valid palindrome, and return the resulting string.',
-    inputFormat: 'Lowercase string `s`.',
-    outputFormat: 'Return shortest repaired palindrome string.',
+      'A symmetric beacon message `s` lost part of its front end during a Citadel Zero jamming blast. Lt. Aria needs to repair it into a **palindrome** — a string that reads the exact same forward and backward.\n\nYou may only **add characters to the very front** (left side) of `s`. You cannot delete, rearrange, or add characters at the end.\n\nReturn the **shortest palindrome** you can build by prepending as few characters as possible to `s`. If `s` is already empty or already a palindrome, return `s` as-is.',
+    inputFormat: 'A lowercase string `s`.',
+    outputFormat: 'Return the shortest palindrome formed by adding characters only in front of `s`.',
     examples: [
-      { input: 'aacecaaa', output: 'aaacecaaa' },
-      { input: 'abcd', output: 'dcbabcd' },
+      {
+        input: 'aacecaaa',
+        output: 'aaacecaaa',
+        explanation: 'The opening 7 characters "aacecaa" already form a palindrome, leaving only the final "a" unmatched. Prepending one "a" produces "aaacecaaa".',
+      },
+      {
+        input: 'abcd',
+        output: 'dcbabcd',
+        explanation: 'Only the first letter "a" is a palindrome on its own, so reverse the leftover "bcd" and add "dcb" to the front to get "dcbabcd".',
+      },
     ],
     constraints: ['0 <= s.length <= 5 * 10^4'],
-    hints: ['Compute lps on `s + "#" + reverse(s)`: the final lps value equals the longest palindromic prefix of s!'],
+    hints: [
+      'Adding the fewest characters in front is the same as finding the longest prefix of s that is already a palindrome, then reversing the leftover suffix and placing it in front.',
+      'Build the KMP prefix table (LPS) on the string s + "#" + reverse(s): its final value directly gives the length of the longest palindromic prefix of s in O(n) time.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-sp-s1', input: 'aacecaaa', expectedOutput: 'aaacecaaa' },
       { id: 'tc-wf-sp-s2', input: 'abcd', expectedOutput: 'dcbabcd' },
@@ -766,15 +940,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Airspace sorties occupy intervals `[start, end)` (closing `end` releases a channel immediately at timestamp `end`).\n\nReturn the **minimum command channels** needed so all sorties run without conflict.',
-    inputFormat: '2D array `intervals`.',
-    outputFormat: 'Return peak concurrent interval count.',
+      'The final assault on Citadel Zero is underway, and Captain Vance is coordinating friendly air-support runs over the peak. Each scheduled flight `intervals[i] = [start, end]` needs one dedicated radio channel from time `start` up to (but not including) time `end`.\n\nIf one flight ends at time `t` and another flight begins at that exact same time `t`, they do **not** overlap — the channel opens up immediately and can be reused by the next flight.\n\nReturn the **minimum number of radio channels** required so all flights can run without conflict.',
+    inputFormat: 'A 2D integer array `intervals` of half-open time windows `[start, end]` (`start < end`).',
+    outputFormat: 'Return a single integer: the fewest radio channels needed at peak overlap.',
     examples: [
-      { input: '[[0,30],[5,10],[15,20]]', output: '2' },
-      { input: '[[1,5],[5,10],[10,15]]', output: '1' },
+      {
+        input: '[[0,30],[5,10],[15,20]]',
+        output: '2',
+        explanation: 'Flight [0,30] overlaps with [5,10] (2 channels). After [5,10] finishes, its channel is free for [15,20], so 2 channels suffice.',
+      },
+      {
+        input: '[[1,5],[5,10],[10,15]]',
+        output: '1',
+        explanation: 'Each flight starts right when the previous one ends, so 1 channel can handle all three back-to-back.',
+      },
     ],
     constraints: ['1 <= intervals.length <= 10^4'],
-    hints: ['Sweep +1/-1 sorted events (tie-breaking -1 before +1) OR track active end times in a Min-Heap.'],
+    hints: [
+      'Split every interval into two events (+1 channel at start, -1 channel at end), sort by time (handling -1 before +1 on ties), and track the highest active count.',
+      'Or sort flights by start time and store active end times in a min-heap, popping any flight that has already ended before assigning the next one.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-mrm-s1', input: '[[0,30],[5,10],[15,20]]', expectedOutput: '2' },
       { id: 'tc-wf-mrm-s2', input: '[[7,10],[2,4]]', expectedOutput: '1' },
@@ -805,15 +990,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Choose any subsequence of `nums` (including empty subsequence summing to `0`) so `|sum - goal|` is minimized.\n\nReturn that minimum possible absolute delta.',
-    inputFormat: 'Integer array `nums` (`<= 40` elements) and integer `goal`.',
-    outputFormat: 'Return minimum `|subseqSum - goal|`.',
+      'Citadel Zero\'s shield generator has up to `40` power switches, each shifting the grid voltage by a positive or negative integer listed in `nums`. To blow the shield fuse cleanly, Ghost-7 must flip a selection of switches whose combined sum lands as close as possible to a target voltage `goal`.\n\nYou may pick **any subsequence** (any subset of elements from `nums`, using each element at most once). Picking **no elements at all** is also allowed and produces a sum of `0`.\n\nReturn the **smallest possible absolute difference** `|sum - goal|` across all possible selections.',
+    inputFormat: 'An integer array `nums` (up to `40` values, which may be negative, zero, or positive) and an integer `goal`.',
+    outputFormat: 'Return a single non-negative integer: the minimum possible value of `|sum - goal|`.',
     examples: [
-      { input: '[5,-7,3,5]\n6', output: '0' },
-      { input: '[7,-9,15,-2]\n-5', output: '1' },
+      {
+        input: '[5,-7,3,5]\n6',
+        output: '0',
+        explanation: 'Selecting all four elements sums to 5 + (-7) + 3 + 5 = 6, matching goal = 6 with a difference of 0.',
+      },
+      {
+        input: '[7,-9,15,-2]\n-5',
+        output: '1',
+        explanation: 'Selecting 7, -9, and -2 sums to -4, which is only 1 away from goal = -5 (the closest possible sum).',
+      },
     ],
     constraints: ['1 <= nums.length <= 40'],
-    hints: ['Generate all 2^(n/2) subset sums for left and right halves separately, sort right, and binary-search goal - leftSum.'],
+    hints: [
+      'Trying all 2^40 subsets directly is far too slow, so split nums into two halves of roughly n/2 elements each.',
+      'Generate all subset sums for the left half and right half (at most 2^20 each), sort the right sums, and for every left sum binary-search for the right sum closest to (goal - leftSum).',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-css-s1', input: '[5,-7,3,5]\n6', expectedOutput: '0' },
       { id: 'tc-wf-css-s2', input: '[7,-9,15,-2]\n-5', expectedOutput: '1' },
@@ -841,15 +1037,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Obsidian Eclipse opens overlapping relay breach windows `events[i] = [startDay, endDay]`. Each day you can neutralize **at most one** active relay window (`startDay <= day <= endDay`).\n\nReturn the **maximum** number of relays you can neutralize.',
-    inputFormat: '2D integer array `events` of inclusive `[startDay, endDay]` windows.',
-    outputFormat: 'Return maximum neutralized relay windows.',
+      'This is the final breach of Citadel Zero! Viktor Kane\'s core is shielded by `n` security relays, and each relay `i` has an open vulnerability window `events[i] = [startDay, endDay]` (inclusive on both ends).\n\nYou can shut down a relay on **any single day `d`** inside its window (`startDay <= d <= endDay`). However, our team can disable **at most one relay per day**, and once a relay\'s `endDay` passes, its window slams shut for good.\n\nReturn the **maximum number of relays** you can shut down.',
+    inputFormat: 'A 2D integer array `events` of inclusive `[startDay, endDay]` windows.',
+    outputFormat: 'Return a single integer: the maximum number of relays you can shut down.',
     examples: [
-      { input: '[[1,2],[2,3],[3,4]]', output: '3' },
-      { input: '[[1,2],[2,3],[3,4],[1,2]]', output: '4' },
+      {
+        input: '[[1,2],[2,3],[3,4]]',
+        output: '3',
+        explanation: 'Shut down [1,2] on day 1, [2,3] on day 2, and [3,4] on day 3 to disable all 3 relays.',
+      },
+      {
+        input: '[[1,2],[2,3],[3,4],[1,2]]',
+        output: '4',
+        explanation: 'Disable the first [1,2] on day 1, the second [1,2] on day 2, [2,3] on day 3, and [3,4] on day 4 to shut down all 4 relays.',
+      },
     ],
     constraints: ['1 <= events.length <= 10^5'],
-    hints: ['Sweep day by day: push newly opened deadlines into a Min-Heap, purge expired `< day` entries, and greedily neutralize the earliest deadline!'],
+    hints: [
+      'Sort all relays by startDay and move forward day by day (jumping directly to the next startDay whenever no relays are currently open).',
+      'Keep the endDay of every currently open relay in a min-heap, discard any expired relay with endDay < today, and always disable the open relay that expires soonest.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-mea-s1', input: '[[1,2],[2,3],[3,4]]', expectedOutput: '3' },
       { id: 'tc-wf-mea-s2', input: '[[1,2],[2,3],[3,4],[1,2]]', expectedOutput: '4' },
@@ -883,22 +1090,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Given a static telemetry array `nums` (`0`-indexed) and a batch of queries `queries[i] = [l, r]` (`0 <= l <= r < nums.length`), return an integer array where the `i`-th entry is the **minimum value** in `nums[l..r]` inclusive.',
-    inputFormat: 'Integer array `nums` and 2D array `queries` of `[l, r]` pairs.',
-    outputFormat: 'Return array of inclusive range minimums for each query.',
+      'Inside the classified Black-Vault archive, Lt. Aria found a fixed log of historical signal readings `nums` (`0`-indexed) that never changes, paired with thousands of range inspection requests.\n\nEach query `queries[i] = [l, r]` asks for the **smallest number** in the slice from index `l` through index `r` **inclusive** (`0 <= l <= r < nums.length`). When `l == r`, the slice contains only the single element `nums[l]`.\n\nReturn an integer array where entry `i` is the answer to `queries[i]`. Because both `nums` and `queries` can be large, scanning each range from scratch will be too slow.',
+    inputFormat: 'An integer array `nums` and a 2D array `queries` of `0`-based inclusive index pairs `[l, r]`.',
+    outputFormat: 'Return an integer array holding the minimum value in `nums[l..r]` for each query.',
     examples: [
       {
         input: '[3,1,4,1,5,9,2,6]\n[[0,2],[1,4],[4,7],[0,7]]',
         output: '[1,1,2,1]',
+        explanation:
+          'Slice [0..2] is [3,1,4] (min 1); [1..4] is [1,4,1,5] (min 1); [4..7] is [5,9,2,6] (min 2); and [0..7] is the full array (min 1).',
       },
       {
         input: '[8,-2,5,0,-7,3]\n[[0,0],[0,3],[2,5],[4,4]]',
         output: '[8,-2,-7,-7]',
+        explanation: 'Single slot [0..0] gives 8; [0..3] has min -2; [2..5] has min -7; and single slot [4..4] gives -7.',
       },
     ],
     constraints: ['1 <= nums.length, queries.length <= 5 * 10^4', '0 <= l <= r < nums.length'],
     hints: [
-      'Precompute st[k][i] = min over length 2^k starting at i; answer [l, r] in O(1) using two overlapping power-of-two blocks.',
+      'Because nums never changes, precompute a Sparse Table where st[k][i] holds the minimum of the 2^k elements starting at index i.',
+      'Answer any query [l, r] in O(1) time by choosing the largest power of two 2^k <= (r - l + 1) and taking min(st[k][l], st[k][r - 2^k + 1]).',
     ],
     sampleTestCases: [
       {
@@ -946,23 +1157,25 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'A rooted command hierarchy has `n` nodes labeled `0..n-1` described by `parent`, where `parent[0] = -1` (root) and `parent[i]` is the direct parent of node `i`. For each query `[node, k]`, return the **`k`-th ancestor** of `node`, or `-1` if fewer than `k` ancestors exist above it.',
-    inputFormat: 'Parent array `parent` of length `n`, and query list `queries` of `[node, k]` pairs.',
-    outputFormat: 'Return integer array containing the `k`-th ancestor (or `-1`) for every query.',
+      'Black-Vault intelligence files hold an archived Obsidian Eclipse chain-of-command tree with `n` officers numbered `0` to `n - 1`. Officer `0` is the top commander (`parent[0] = -1`), and for every other officer `i`, `parent[i]` is their direct superior one level above.\n\nYou are given a batch of queries `queries[i] = [node, k]`. For each query, climb **`k` steps up** the hierarchy starting from `node` to find their `k`-th ancestor (so `k = 1` is `parent[node]`, `k = 2` is the parent of `parent[node]`, and so on).\n\nReturn an integer array with the answer for every query. If `node` has fewer than `k` superiors above it (meaning `k` steps climbs past root `0`), return `-1` for that query.',
+    inputFormat: 'An integer array `parent` of length `n` (with `parent[0] = -1`) and a 2D array `queries` of `[node, k]` pairs.',
+    outputFormat: 'Return an integer array holding the `k`-th ancestor (or `-1` if none exists) for each query.',
     examples: [
       {
         input: '[-1,0,0,1,1,2,2]\n[[3,1],[5,2],[6,3]]',
         output: '[1,0,-1]',
-        explanation: '1st ancestor of 3 is 1; 2nd ancestor of 5 is 0; 6 has only 2 ancestors so 3rd is -1.',
+        explanation: '1 step up from 3 is 1; 2 steps up from 5 goes 5 -> 2 -> 0; node 6 only has 2 ancestors above it, so 3 steps up returns -1.',
       },
       {
         input: '[-1,0,1,2,3,4]\n[[5,1],[5,3],[5,5],[5,6]]',
         output: '[4,2,0,-1]',
+        explanation: 'Along the chain 0 -> 1 -> 2 -> 3 -> 4 -> 5, jumping 1, 3, and 5 steps up from 5 lands on 4, 2, and 0, while 6 steps goes past the root and gives -1.',
       },
     ],
     constraints: ['1 <= parent.length, queries.length <= 5 * 10^4', '0 <= node < n', '1 <= k <= n'],
     hints: [
-      'Build up[j][v] = 2^j-th ancestor of v using up[j][v] = up[j-1][up[j-1][v]], then jump along set bits of k in O(log n).',
+      'Climbing one parent at a time is too slow on deep trees. Precompute a Binary Lifting table where up[j][v] stores the 2^j-th ancestor of node v.',
+      'Fill each row with up[j][v] = up[j - 1][up[j - 1][v]] (staying at -1 if the first jump hits -1). For query [node, k], jump by 2^j for every 1-bit in the binary form of k.',
     ],
     sampleTestCases: [
       {
@@ -1010,23 +1223,25 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'An undirected relay network contains `n` bunkers (`0..n-1`) joined by bidirectional links `edges[i] = [u, v]` (no duplicate edges or self-loops). A link is a **critical bridge** if severing it increases the number of disconnected components.\n\nReturn the **total count of critical bridges** across the network.',
-    inputFormat: 'Integer `n` and undirected edge list `edges`.',
-    outputFormat: 'Return total count of critical bridge edges.',
+      'A Black-Vault blueprint maps an old Obsidian Eclipse fortress with `n` bunkers numbered `0` to `n - 1`, linked by two-way underground cables listed in `edges`, where `[u, v]` connects bunker `u` and bunker `v`. There are no duplicate links or self-loops, though the network may already start in multiple separate pieces.\n\nA link is a **critical bridge** if cutting that single cable increases the number of disconnected pieces in the network — meaning there is no backup path connecting its two endpoints.\n\nReturn the **total number of critical bridges** across the network.',
+    inputFormat: 'An integer `n` (`0`-indexed bunker count) and a 2D array `edges` of two-way links `[u, v]`.',
+    outputFormat: 'Return a single integer: the total count of critical bridge links.',
     examples: [
       {
         input: '4\n[[0,1],[1,2],[2,0],[1,3]]',
         output: '1',
-        explanation: 'Edge [1,3] is the sole critical bridge; 0-1-2 forms a resilient cycle.',
+        explanation: 'Bunkers 0, 1, and 2 form a triangle with backup paths, so none of those 3 edges is a bridge. Cutting [1,3] isolates bunker 3, making it the only critical bridge.',
       },
       {
         input: '5\n[[0,1],[1,2],[2,3],[3,4]]',
         output: '4',
+        explanation: 'The bunkers form a straight chain with no loops, so cutting any of the 4 edges splits the network.',
       },
     ],
     constraints: ['1 <= n <= 5 * 10^4', '0 <= edges.length <= 10^5'],
     hints: [
-      'Track discovery time disc[u] and lowest reachable ancestor low[u] in DFS; tree edge (u, v) is a bridge iff low[v] > disc[u].',
+      'Run a Depth-First Search (Tarjan’s bridge algorithm) tracking when each node u is first visited (disc[u]) and the earliest visit time reachable from u’s subtree (low[u]).',
+      'A tree edge (u, v) is a critical bridge if and only if low[v] > disc[u] (meaning v’s subtree has no back-edge reaching u or higher). Start DFS from every unvisited node in case the graph is disconnected.',
     ],
     sampleTestCases: [
       {
@@ -1076,15 +1291,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Compute Fibonacci cadence `F(n) mod 1000000007` (`F(0) = 0, F(1) = 1`, `F(k) = F(k-1) + F(k-2)`) for large horizons up to `n = 10^9`.',
-    inputFormat: 'Non-negative integer `n`.',
-    outputFormat: 'Return `F(n) % 1000000007`.',
+      'An archived Black-Vault emergency beacon generates code numbers using the **Fibonacci sequence**, defined by `F(0) = 0`, `F(1) = 1`, and `F(k) = F(k - 1) + F(k - 2)` for every `k >= 2`.\n\nBecause `n` can be as large as `1,000,000,000`, `F(n)` grows astronomically huge, and a plain loop from `0` to `n` would time out.\n\nReturn the `n`-th Fibonacci number modulo `1,000,000,007` (the remainder when `F(n)` is divided by `10^9 + 7`).',
+    inputFormat: 'A single non-negative integer `n` (`0 <= n <= 10^9`).',
+    outputFormat: 'Return a single integer: `F(n) % 1000000007`.',
     examples: [
-      { input: '10', output: '55' },
-      { input: '50', output: '586268941' },
+      {
+        input: '10',
+        output: '55',
+        explanation: 'The sequence begins 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, so F(10) = 55.',
+      },
+      {
+        input: '50',
+        output: '586268941',
+        explanation: 'F(50) is 12,586,269,025, and its remainder divided by 1,000,000,007 is 586268941.',
+      },
     ],
     constraints: ['0 <= n <= 10^9'],
-    hints: ['Multiply 2x2 transition matrices [[1,1],[1,0]] via binary exponentiation using 64-bit safe arithmetic modulo 1e9+7.'],
+    hints: [
+      'Express one Fibonacci step as a 2x2 matrix multiplication: raising [[1, 1], [1, 0]] to the power n puts F(n) in its top-right and bottom-left slots.',
+      'Use binary exponentiation (repeatedly squaring the matrix) to reach power n in O(log n) steps, using 64-bit integer math (or BigInt) before taking % 1000000007 so products never overflow.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-mfm-s1', input: '10', expectedOutput: '55' },
       { id: 'tc-wf-mfm-s2', input: '50', expectedOutput: '586268941' },
@@ -1115,17 +1341,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'Maintain dynamic prefix sums over `nums` under operations `[0, idx, delta]` (add `delta` to `nums[idx]`) and `[1, l, r]` (output sum `nums[l..r]` inclusive). Return results for all `[1, l, r]` queries.',
-    inputFormat: 'Integer array `nums` and query array `queries`.',
-    outputFormat: 'Return array of inclusive range sums.',
+      'In a Black-Vault supply ledger simulation, you start with an integer array `nums` (`0`-indexed) whose values change over time while analysts ask for range totals.\n\nProcess every instruction in `queries` in order. Each instruction has one of two formats:\n- `[0, idx, delta]`: **Update** — add `delta` to `nums[idx]` (so `nums[idx]` becomes `nums[idx] + delta`). Produces no output.\n- `[1, l, r]`: **Range Sum** — add up all values from index `l` through index `r` **inclusive** (`nums[l] + ... + nums[r]`) and record the total.\n\nReturn an integer array containing the results of all `[1, l, r]` queries in the order they appeared.',
+    inputFormat: 'An integer array `nums` and a 2D array `queries` of `[0, idx, delta]` updates and `[1, l, r]` sum queries (`0`-indexed).',
+    outputFormat: 'Return an integer array with the inclusive range sum for every `[1, l, r]` query in order.',
     examples: [
       {
         input: '[1,3,5,7,9]\n[[1,0,4],[0,2,5],[1,1,3]]',
         output: '[25,20]',
+        explanation:
+          'First, sum [0..4] is 1 + 3 + 5 + 7 + 9 = 25. Adding 5 to index 2 updates the array to [1, 3, 10, 7, 9]. Finally, sum [1..3] is 3 + 10 + 7 = 20.',
       },
     ],
     constraints: ['1 <= nums.length, queries.length <= 3 * 10^4'],
-    hints: ['Build 1-indexed Fenwick Tree adding `i += i & -i` on updates and subtracting `i -= i & -i` on prefix sums.'],
+    hints: [
+      'Use a Fenwick Tree (Binary Indexed Tree) or Segment Tree so both single-index updates and range-sum queries run in O(log n) time.',
+      'With a 1-indexed Fenwick Tree, compute sum(l..r) as prefix(r + 1) - prefix(l), advancing i += i & -i during updates and stepping back i -= i & -i during prefix queries.',
+    ],
     sampleTestCases: [
       {
         id: 'tc-wf-frs-s1',
@@ -1169,12 +1400,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int[]',
     },
     description:
-      'For each element `nums[i]`, compute how many elements strictly to its right (`j > i`) hold strictly smaller values (`nums[j] < nums[i]`).',
-    inputFormat: 'Integer array `nums`.',
-    outputFormat: 'Return per-index smaller-after-self count array.',
-    examples: [{ input: '[5,2,6,1]', output: '[2,1,1,0]' }],
+      'While auditing an archived Black-Vault signal log `nums`, Lt. Aria wants to measure how many later readings drop below each entry.\n\nFor every position `i` (`0 <= i < nums.length`), count how many elements sitting **strictly to the right of `i`** (indices `j > i`) have a value **strictly smaller** than `nums[i]` (`nums[j] < nums[i]`). Equal values do not count.\n\nReturn an integer array `counts` of the same length as `nums`, where `counts[i]` holds that count for position `i`.',
+    inputFormat: 'An integer array `nums`.',
+    outputFormat: 'Return an integer array where entry `i` is the number of smaller values appearing to the right of `nums[i]`.',
+    examples: [
+      {
+        input: '[5,2,6,1]',
+        output: '[2,1,1,0]',
+        explanation:
+          'To the right of 5, both 2 and 1 are smaller (2). To the right of 2, only 1 is smaller (1). To the right of 6, only 1 is smaller (1). Nothing sits to the right of 1 (0).',
+      },
+    ],
     constraints: ['1 <= nums.length <= 10^5'],
-    hints: ['Sweep right-to-left over coordinate-compressed Fenwick BIT (or count right shifts during Merge Sort).'],
+    hints: [
+      'Compress the distinct numbers in nums into sorted ranks 1..m, then scan from right to left using a Fenwick Tree of seen frequencies: query how many smaller ranks are already present, then add the current rank.',
+      'Alternatively, track original indices during Merge Sort and add to a left-half element’s count whenever smaller values from the right half move ahead of it.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-csa-s1', input: '[5,2,6,1]', expectedOutput: '[2,1,1,0]' },
       { id: 'tc-wf-csa-s2', input: '[-1]', expectedOutput: '[0]' },
@@ -1205,12 +1446,22 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given `n` nodes (`0..n-1`) and directed links `edges[i] = [u, v]`, return the number of **Strongly Connected Components** (maximal sets of mutually reachable nodes).',
-    inputFormat: 'Node count `n` and directed edge list `edges`.',
-    outputFormat: 'Return total Strongly Connected Components count.',
-    examples: [{ input: '5\n[[0,2],[2,1],[1,0],[0,3],[3,4]]', output: '3' }],
+      'A Black-Vault diagram maps `n` relay servers numbered `0` to `n - 1` connected by **one-way** links listed in `edges`, where `[u, v]` means a signal can travel directly from server `u` to server `v` (not necessarily in reverse).\n\nA **Strongly Connected Component (SCC)** is a maximal group of servers where **every server in the group can reach every other server in the group** by following one-way links. Any server that cannot loop back to itself through other servers forms its own component of size `1`.\n\nReturn the **total number of Strongly Connected Components** in the network.',
+    inputFormat: 'An integer `n` (`0`-indexed server count) and a 2D array `edges` of one-way links `[u, v]`.',
+    outputFormat: 'Return a single integer: the total count of Strongly Connected Components.',
+    examples: [
+      {
+        input: '5\n[[0,2],[2,1],[1,0],[0,3],[3,4]]',
+        output: '3',
+        explanation:
+          'Servers {0, 1, 2} form a closed one-way loop (0 -> 2 -> 1 -> 0) where every server can reach the others, while {3} and {4} cannot loop back to any other server, giving 3 components total.',
+      },
+    ],
     constraints: ['1 <= n <= 10^4'],
-    hints: ['Track active recursion stack membership `onStack` cleanly before pulling `low[u] = min(low[u], disc[v])`.'],
+    hints: [
+      'Use Tarjan’s single-pass DFS (tracking discovery times, low-link values, and an active stack) or Kosaraju’s two-pass DFS (first pass for finish order, second pass on the reversed graph).',
+      'In Tarjan’s algorithm, only update low[u] with disc[v] when neighbor v is currently on the active DFS stack; whenever low[u] === disc[u], pop nodes down to u as one complete component.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-scc-s1', input: '5\n[[0,2],[2,1],[1,0],[0,3],[3,4]]', expectedOutput: '3' },
       { id: 'tc-wf-scc-s2', input: '4\n[[0,1],[1,2],[2,3]]', expectedOutput: '4' },
@@ -1242,12 +1493,21 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Pair `leftN` pilots (`0..leftN-1`) with `rightN` interceptors (`0..rightN-1`) along compatible edges `[u, v]` so each pilot and interceptor pairs at most once.\n\nReturn the **maximum bipartite matching** size.',
-    inputFormat: 'Integers `leftN`, `rightN`, and compatibility edges `edges`.',
-    outputFormat: 'Return maximum matching cardinality.',
-    examples: [{ input: '3\n3\n[[0,0],[0,1],[1,1],[2,2]]', output: '3' }],
+      'In a Black-Vault readiness drill, you have `leftN` pilots numbered `0` to `leftN - 1` and `rightN` strike jets numbered `0` to `rightN - 1`.\n\nThe list `edges` tells you which pairings are allowed: each pair `[u, v]` means pilot `u` is cleared to fly jet `v`. Each pilot can fly **at most one** jet, and each jet can be flown by **at most one** pilot.\n\nReturn the **maximum number of pilot-jet pairs** you can launch at the same time.',
+    inputFormat: 'Integers `leftN` (pilots) and `rightN` (jets), followed by a 2D array `edges` of compatible pairs `[pilot, jet]` (`0`-indexed).',
+    outputFormat: 'Return a single integer: the maximum number of non-overlapping pairs possible.',
+    examples: [
+      {
+        input: '3\n3\n[[0,0],[0,1],[1,1],[2,2]]',
+        output: '3',
+        explanation: 'Pair pilot 0 with jet 0, pilot 1 with jet 1, and pilot 2 with jet 2 so all 3 pilots launch together.',
+      },
+    ],
     constraints: ['1 <= leftN, rightN <= 500'],
-    hints: ['Run Kuhn’s augmenting-path DFS or Dinic level-graph Max-Flow between super-source and super-sink.'],
+    hints: [
+      'Try matching each pilot one at a time using an augmenting-path DFS (Kuhn’s algorithm): if a pilot’s target jet is already claimed, check whether its current pilot can switch to another open jet.',
+      'You can also solve this as a Max-Flow network by linking a super-source to every pilot (capacity 1), pilots to cleared jets (capacity 1), and every jet to a super-sink (capacity 1).',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-mbm-s1', input: '3\n3\n[[0,0],[0,1],[1,1],[2,2]]', expectedOutput: '3' },
       { id: 'tc-wf-mbm-s2', input: '2\n2\n[[0,0],[1,0]]', expectedOutput: '1' },
@@ -1275,15 +1535,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Given string `s`, return the exact count of **non-empty distinct substrings** of `s`.',
-    inputFormat: 'Lowercase string `s`.',
-    outputFormat: 'Return distinct non-empty substring count.',
+      'Ghost-7 pulled a compact cipher key `s` from the deepest Black-Vault server and wants to measure its complexity by counting all of its unique signal pieces.\n\nA **substring** is any unbroken slice of characters from `s` (for example, `"ab"` and `"ba"` are substrings of `"abab"`, whereas `"aa"` is not). Two slices that spell the exact same text count only **once**, even if they occur at different places in `s`. Do not include the empty string.\n\nReturn the **total count of distinct non-empty substrings** of `s`.',
+    inputFormat: 'A lowercase string `s`.',
+    outputFormat: 'Return a single integer: the number of unique non-empty substrings of `s`.',
     examples: [
-      { input: 'abab', output: '7' },
-      { input: 'aaa', output: '3' },
+      {
+        input: 'abab',
+        output: '7',
+        explanation: 'The 7 distinct non-empty substrings of "abab" are "a", "b", "ab", "ba", "aba", "bab", and "abab".',
+      },
+      {
+        input: 'aaa',
+        output: '3',
+        explanation: 'Even though "a" appears three times and "aa" appears twice, the only unique non-empty substrings are "a", "aa", and "aaa" (3 total).',
+      },
     ],
     constraints: ['1 <= s.length <= 10^4'],
-    hints: ['Every state inside a Suffix Automaton contributes cleanly `len[u] - len[link[u]]` distinct non-empty substrings!'],
+    hints: [
+      'A Suffix Automaton builds in O(n) time and represents every substring compactly: each non-root state u contributes exactly len[u] - len[link[u]] distinct substrings.',
+      'Alternatively, build a Suffix Array with its Longest Common Prefix (LCP) array: total slices n * (n + 1) / 2 minus the sum of all LCP entries also yields the exact count.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-ds-s1', input: 'abab', expectedOutput: '7' },
       { id: 'tc-wf-ds-s2', input: 'aaa', expectedOutput: '3' },
@@ -1314,15 +1585,26 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      'Partition array `nums` into **strictly `k` non-empty contiguous subarrays**, where the penalty of subarray `[l..r]` equals `(sum(nums[l..r]))^2`.\n\nReturn the **minimum possible total penalty** across all `k` partitions.',
-    inputFormat: 'Positive integer array `nums` and partition count `k`.',
-    outputFormat: 'Return minimum sum of squared segment totals.',
+      'In the final Black-Vault power-grid drill, a row of positive energy loads `nums` must be split into **exactly `k` non-empty, consecutive groups** (subarrays) without reordering any elements. Every element must belong to one and only one group.\n\nEach group incurs a heat penalty equal to the **square of its total sum**: a group covering `nums[l..r]` has penalty `(nums[l] + nums[l + 1] + ... + nums[r])^2`. Your total penalty is the sum of penalties across all `k` groups.\n\nReturn the **smallest possible total penalty** across all valid ways to split `nums` into `k` consecutive groups.',
+    inputFormat: 'An array of positive integers `nums` and an integer `k` (`1 <= k <= nums.length`).',
+    outputFormat: 'Return a single integer: the minimum possible sum of squared group totals.',
     examples: [
-      { input: '[2,3,1,2,2]\n2', output: '50', explanation: '[2,3] -> 25 and [1,2,2] -> 25.' },
-      { input: '[1,2,3,4]\n2', output: '52', explanation: '[1,2,3] -> 36 and [4] -> 16.' },
+      {
+        input: '[2,3,1,2,2]\n2',
+        output: '50',
+        explanation: 'Split into [2, 3] (sum 5, penalty 25) and [1, 2, 2] (sum 5, penalty 25) for a minimum total of 25 + 25 = 50.',
+      },
+      {
+        input: '[1,2,3,4]\n2',
+        output: '52',
+        explanation: 'Split into [1, 2, 3] (sum 6, penalty 36) and [4] (sum 4, penalty 16) for 36 + 16 = 52, beating [1, 2] + [3, 4] (9 + 49 = 58).',
+      },
     ],
     constraints: ['1 <= k <= nums.length <= 400'],
-    hints: ['Apply Quadrangle Inequality D&C DP optimization per layer or Convex Hull Trick over prefix sums!'],
+    hints: [
+      'Precompute prefix sums so any group cost [l..r] is (prefix[r] - prefix[l - 1])^2 in O(1), and let dp[g][i] be the lowest penalty for splitting the first i elements into g groups.',
+      'With n <= 400, an O(k * n^2) transition already passes comfortably, and because the squared cost grows smoothly as groups expand, you can optimize each layer further with Divide-and-Conquer DP or the Convex Hull Trick.',
+    ],
     sampleTestCases: [
       { id: 'tc-wf-msp-s1', input: '[2,3,1,2,2]\n2', expectedOutput: '50' },
       { id: 'tc-wf-msp-s2', input: '[1,2,3,4]\n2', expectedOutput: '52' },

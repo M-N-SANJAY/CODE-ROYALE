@@ -65,496 +65,496 @@ function m(
 }
 
 export const WARFARE_MISSIONS: WarfareMissionDef[] = [
-  // ==================== ARSENAL: LIVE-FIRE KILLHOUSE ====================
-  m('ARSENAL', 1, 'MAIN', 'LIVE-FIRE: COMPLEMENT PING', 'Cold-Start Boundary Pair', 'SGT. KNOX: "Killhouse Run One, blind intel—pull the two indices hitting our target sum before power cuts out."', {
+  // ==================== ARSENAL: LIVE-FIRE RANGE ====================
+  m('ARSENAL', 1, 'MAIN', 'LIVE-FIRE: TARGET PAIR', 'First Pairing Drill', 'SGT. KNOX: "Range Run One, Ghost-7—no hints this time. Find the two positions in the list that add up to our target number before the timer cuts out."', {
     problemId: 'ars-1', xpReward: 55, estimatedDifficulty: 'Easy', recommendedTags: ['Live-Fire'],
   }),
-  m('ARSENAL', 2, 'MAIN', 'LIVE-FIRE: THERMAL REBOUND', 'Tactical Strike Rebound', 'SGT. KNOX: "One entry, one exfil—lock onto the widest upward surge across this erratic thermal readout."', {
+  m('ARSENAL', 2, 'MAIN', 'LIVE-FIRE: HEAT SURGE', 'Peak Surge Window', 'SGT. KNOX: "One move in, one move out—pick an earlier low reading and a later high reading to grab the biggest upward jump on the heat chart."', {
     problemId: 'ars-2', xpReward: 55, estimatedDifficulty: 'Easy', recommendedTags: ['Live-Fire'],
   }),
-  m('ARSENAL', 3, 'MAIN', 'LIVE-FIRE: BEACON CHAIN', 'Unbroken Beacon Streak', 'LT. ARIA: "Hostile beacon timestamps arrived out of order—measure the longest consecutive streak before Kane rotates keys."', {
+  m('ARSENAL', 3, 'MAIN', 'LIVE-FIRE: BEACON CHAIN', 'Unbroken Beacon Streak', 'LT. ARIA: "Enemy beacon numbers showed up completely out of order—find the longest streak of numbers that go up by one in a row before Kane swaps the codes."', {
     problemId: 'ars-3', xpReward: 65, estimatedDifficulty: 'Medium', recommendedTags: ['Live-Fire'],
   }),
-  m('ARSENAL', 4, 'MAIN', 'LIVE-FIRE: JAMMED CAUSEWAY', 'Cratered Causeway Crossing', 'CPT. VANCE: "Mortars tore holes down the causeway—clear the crossing to the far ramp in the fewest leaps."', {
+  m('ARSENAL', 4, 'MAIN', 'LIVE-FIRE: BROKEN ROAD', 'Cratered Road Crossing', 'CPT. VANCE: "Shells blew craters down the supply road—reach the far ramp in the fewest jumps possible."', {
     problemId: 'ars-4', xpReward: 70, estimatedDifficulty: 'Hard', recommendedTags: ['Live-Fire'],
   }),
-  m('ARSENAL', 5, 'MAIN', 'LIVE-FIRE: TWIN PODS', 'Extraction Pod Balance', 'SGT. KNOX: "Two extraction birds on the pad, zero imbalance tolerance—check if these crates split into two equal loads."', {
+  m('ARSENAL', 5, 'MAIN', 'LIVE-FIRE: TWIN CHOPPERS', 'Equal Cargo Split', 'SGT. KNOX: "Two rescue choppers are waiting on the pad, and both need the exact same weight—check if these supply crates can split into two equal halves."', {
     problemId: 'ars-5', xpReward: 75, estimatedDifficulty: 'Hard', recommendedTags: ['Live-Fire'],
   }),
-  m('ARSENAL', 6, 'MAIN', 'LIVE-FIRE: RING SURGE', 'Perimeter Ring Surge', 'LT. ARIA: "This perimeter radar loops full circle—catch the peak energy spike even when it wraps end to end."', {
+  m('ARSENAL', 6, 'MAIN', 'LIVE-FIRE: RING SURGE', 'Looping Radar Spike', 'LT. ARIA: "This outer radar loops in a full circle—find the strongest nonstop energy surge, even if it wraps from the end back to the start."', {
     problemId: 'ars-6', xpReward: 65, estimatedDifficulty: 'Medium', recommendedTags: ['Live-Fire'],
   }),
 
   // ==================== N00: RECRUIT BOOTCAMP ====================
-  m('N00', 1, 'MAIN', 'DRILL: ALPHA HANDSHAKE', 'Field Radio Handshake', 'LT. ARIA: "Outpost Zero is blacked out, Ghost-7. Fire up Radio Alpha and transmit the exact clearance phrase to Command."', {
+  m('N00', 1, 'MAIN', 'DRILL: RADIO CHECK', 'Field Radio Handshake', 'LT. ARIA: "Outpost Zero just went dark, Ghost-7. Power up Field Radio Alpha and send the exact greeting message back to Command."', {
     problemId: 'camp-boot-1', xpReward: 85, estimatedDifficulty: 'Easy', recommendedTags: ['Standard I/O'],
   }),
-  m('N00', 2, 'MAIN', 'DRILL: DROP MANIFEST', 'Relay Supply Tally', 'SGT. KNOX: "Two emergency ammo crates just hit the LZ—total both manifests and confirm receipt before move-out."', {
+  m('N00', 2, 'MAIN', 'DRILL: CRATE TALLY', 'Supply Drop Total', 'SGT. KNOX: "Two emergency supply crates just hit the landing zone—add both counts together so we know what we have before moving out."', {
     problemId: 'camp-boot-2', xpReward: 85, estimatedDifficulty: 'Easy', recommendedTags: ['Arithmetic'],
   }),
-  m('N00', 3, 'MAIN', 'DRILL: THREAT TRIAGE', 'Priority Radar Contact', 'CPT. VANCE: "Three inbound tracks closing from the north—call out the single highest velocity reading immediately."', {
+  m('N00', 3, 'MAIN', 'DRILL: TOP THREAT', 'Fastest Radar Contact', 'CPT. VANCE: "Three enemy tracks are rushing in from the north—call out the single highest speed reading right away."', {
     problemId: 'camp-boot-3', xpReward: 95, estimatedDifficulty: 'Easy', recommendedTags: ['Conditionals'],
   }),
-  m('N00', 4, 'MAIN', 'DRILL: SENTRY CADENCE', 'Perimeter Roll Call', 'SGT. KNOX: "Sweep every guard post from 1 through N and confirm the cumulative sentry roll call."', {
+  m('N00', 4, 'MAIN', 'DRILL: GUARD COUNT', 'Outpost Roll Call', 'SGT. KNOX: "Check every guard post from 1 up to N and add them all together to confirm our full perimeter headcount."', {
     problemId: 'camp-boot-4', xpReward: 95, estimatedDifficulty: 'Easy', recommendedTags: ['Loops'],
   }),
-  m('N00', 5, 'SIDE', 'RECON: STATIC SPIKE', 'Telemetry Peak Scanner', 'LT. ARIA: "Kane\'s EMP left negative static across the feed—isolate the true highest signal spike across the full log."', {
+  m('N00', 5, 'SIDE', 'RECON: SIGNAL PEAK', 'Highest Signal Spike', 'LT. ARIA: "Kane\'s blackout blast filled the feed with negative noise—find the single highest signal reading in the entire log."', {
     problemId: 'wf-boot-max-signal', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Array', 'Loops'],
   }),
-  m('N00', 6, 'SIDE', 'RECON: DISTRESS PING', 'Distress Marker Tally', 'LT. ARIA: "Survivors from Bravo Squad are tapping SOS bursts through static—count every target distress marker in the stream."', {
+  m('N00', 6, 'SIDE', 'RECON: SOS SIGNAL', 'Distress Letter Count', 'LT. ARIA: "Survivors from Bravo Squad are tapping distress letters through the static—count how many times our target letter shows up in the message."', {
     problemId: 'wf-boot-char-freq', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['String', 'Loops'],
   }),
-  m('N00', 7, 'BOSS', 'BOSS: RADIO MIRROR', 'Mirrored Radio Cipher', 'CPT. VANCE: "Kane sent a taunting cipher straight to our frequency—flip the mirrored burst clean and move to the border wire."', {
+  m('N00', 7, 'BOSS', 'BOSS: BACKWARD CODE', 'Flipped Radio Code', 'CPT. VANCE: "Kane sent a mocking coded message straight to our channel—reverse the text to read it clean, then we march for the northern border."', {
     problemId: 'camp-boot-5', isBossHidden: true, xpReward: 165, estimatedDifficulty: 'Easy', recommendedTags: ['Strings'],
   }),
 
   // ==================== N01: VANGUARD MATH & PRIMES ====================
-  m('N01', 1, 'MAIN', 'OP: PARITY GATE', 'Channel Parity Gate', 'LT. ARIA: "Outer wire splits radar pings down twin conduits—flag each incoming frequency as EVEN or ODD before the relay trips."', {
+  m('N01', 1, 'MAIN', 'OP: EVEN OR ODD', 'Border Signal Split', 'LT. ARIA: "The outer border fence splits incoming radar signals down two wires—mark each number as EVEN or ODD before the gate alarm trips."', {
     problemId: 'camp-nt-1', xpReward: 95, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
   }),
-  m('N01', 2, 'MAIN', 'OP: TAIL BEACON', 'Terminal Digit Extractor', 'LT. ARIA: "We only need the trailing digit stamped onto Kane\'s perimeter transponder IDs—strip everything else away."', {
+  m('N01', 2, 'MAIN', 'OP: TAIL DIGIT', 'Last Digit Lock', 'LT. ARIA: "We only need the very last digit stamped on Kane\'s border ID numbers—pull that single digit and ignore the rest."', {
     problemId: 'camp-nt-2', xpReward: 95, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
   }),
-  m('N01', 3, 'MAIN', 'OP: WARHEAD CHECKSUM', 'Warhead Integrity Checksum', 'SGT. KNOX: "Booby-trapped packets fail checksum—total every decimal digit inside the code before we wire the detonator."', {
+  m('N01', 3, 'MAIN', 'OP: CODE TOTAL', 'Bomb Code Digit Check', 'SGT. KNOX: "Fake arming codes fail a simple digit check—add up every single digit in the number before we touch the wiring."', {
     problemId: 'camp-nt-3', xpReward: 100, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
   }),
-  m('N01', 4, 'MAIN', 'OP: MIRROR DIAL', 'Symmetric Vault Passcode', 'LT. ARIA: "Kane\'s outer blast dial only releases for symmetric numeric passcodes—verify front-to-back symmetry cleanly."', {
+  m('N01', 4, 'MAIN', 'OP: MIRROR DIAL', 'Mirror Vault Passcode', 'LT. ARIA: "Kane\'s outer blast door only opens for mirror passcodes—check if the number reads the exact same forward and backward."', {
     problemId: 'wf-palindrome-num', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
   }),
-  m('N01', 5, 'MAIN', 'OP: HARMONIC SYNC', 'Perimeter Frequency Sync', 'CPT. VANCE: "Pin the lowest and highest frequencies on the perimeter wire and synchronize their shared divisor."', {
+  m('N01', 5, 'MAIN', 'OP: SIGNAL SYNC', 'Border Frequency Sync', 'CPT. VANCE: "Find the smallest and largest signal numbers on the border wire, then give us the biggest number that divides both of them evenly."', {
     problemId: 'wf-array-gcd', xpReward: 115, estimatedDifficulty: 'Easy', recommendedTags: ['Number Theory'],
   }),
-  m('N01', 6, 'SIDE', 'RECON: CARRIER CLOCKS', 'Twin-Clock Carrier Sync', 'SGT. KNOX: "Two encrypted satellite clocks are drifting apart—lock them onto their greatest shared divisor before the link snaps."', {
+  m('N01', 6, 'SIDE', 'RECON: TWIN CLOCKS', 'Satellite Clock Sync', 'SGT. KNOX: "Two satellite clocks are drifting apart—find the largest number that divides both of their cycle counts evenly before we lose the link."', {
     problemId: 'camp-nt-5', xpReward: 120, estimatedDifficulty: 'Easy', recommendedTags: ['Number Theory'],
   }),
-  m('N01', 7, 'SIDE', 'RECON: HIDDEN DIVISOR', 'Vault Key Divisor Hunt', 'LT. ARIA: "Clever trap from Kane: the override key hides at the Kth ascending divisor of N, and slow linear scans wake the turrets."', {
+  m('N01', 7, 'SIDE', 'RECON: HIDDEN FACTOR', 'Vault Key Factor Hunt', 'LT. ARIA: "Clever trap from Kane: the override key is the Kth smallest factor that divides N evenly—and checking slowly one by one will wake the turrets."', {
     problemId: 'wf-kth-factor', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Number Theory'],
   }),
-  m('N01', 8, 'SIDE', 'RECON: ZERO TRAIL', 'Factorial Zero Shadow', 'VIKTOR KANE [INTERCEPT]: "Try computing N! directly and your field terminal melts. Tell me how many trailing zeros sit at the end."', {
+  m('N01', 8, 'SIDE', 'RECON: ZERO TRAIL', 'Giant Product Zeros', 'VIKTOR KANE [INTERCEPT]: "Try multiplying out N factorial directly and your field laptop will fry, Ghost-7. Just tell me how many zeros sit at the very end."', {
     problemId: 'wf-trailing-zeros', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Math'],
   }),
-  m('N01', 9, 'SIDE', 'RECON: CLEAN KEY', 'Sanctioned Hardware Signature', 'LT. ARIA: "Allied hardware keys only break down into primes 2, 3, and 5—expose any counterfeit key Kane slipped into the deck."', {
+  m('N01', 9, 'SIDE', 'RECON: CLEAN KEY', 'Fake Key Check', 'LT. ARIA: "Real allied keys only break down into factors of 2, 3, and 5—check whether this key is genuine or a fake Kane slipped into our deck."', {
     problemId: 'wf-ugly-number', xpReward: 130, estimatedDifficulty: 'Easy', recommendedTags: ['Math'],
   }),
-  m('N01', 10, 'SIDE', 'RECON: PHANTOM PING', 'Phantom Prime Decoy', 'CPT. VANCE: "Blind their listening posts—transmit any verified prime inside the safe band so our breach team crosses dark."', {
+  m('N01', 10, 'SIDE', 'RECON: GHOST SIGNAL', 'Hidden Prime Decoy', 'CPT. VANCE: "Keep their listening posts busy—send back any prime number inside our safe range so the breach team can slip past unseen."', {
     problemId: 'camp-nt-6', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Number Theory'],
   }),
-  m('N01', 11, 'BOSS', 'BOSS: OBSIDIAN SEAL', 'Obsidian Perimeter Seal', 'VIKTOR KANE [INTERCEPT]: "One prime lock bars my northern wall, Ghost-7. Prove this integer is prime before the sentry guns spin up."', {
+  m('N01', 11, 'BOSS', 'BOSS: OBSIDIAN SEAL', 'Obsidian Border Seal', 'VIKTOR KANE [INTERCEPT]: "One prime lock guards my northern wall, Ghost-7. Tell me if this number is truly prime before the guard turrets spin up."', {
     problemId: 'camp-nt-4', isBossHidden: true, xpReward: 260, estimatedDifficulty: 'Medium', recommendedTags: ['Number Theory'],
   }),
 
   // ==================== N02: VANGUARD ARRAYS & CADENCE ====================
-  m('N02', 1, 'MAIN', 'OP: PEAK SURGE', 'Peak Radiation Surge', 'SGT. KNOX: "We\'re inside Bunker One—radiation spikes are swinging wildly negative and positive. Lock onto the strongest continuous burst."', {
+  m('N02', 1, 'MAIN', 'OP: PEAK SURGE', 'Peak Radiation Surge', 'SGT. KNOX: "We\'re inside Bunker One, and radiation readings are swinging wildly from negative to positive. Find the nonstop stretch with the highest total."', {
     problemId: 'wf-max-subarray', xpReward: 120, estimatedDifficulty: 'Medium', recommendedTags: ['Arrays'],
   }),
-  m('N02', 2, 'MAIN', 'OP: SILENT RELAY', 'Silent Relay Resonance', 'LT. ARIA: "Each turret relay needs the product of every OTHER node on the bus—and firing a division instruction trips lockdown."', {
+  m('N02', 2, 'MAIN', 'OP: SILENT RELAY', 'Silent Turret Line', 'LT. ARIA: "Each turret station needs the product of every OTHER station\'s reading on the line—and using division anywhere triggers a bunker lockdown."', {
     problemId: 'wf-prod-except-self', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Arrays', 'Prefix'],
   }),
-  m('N02', 3, 'MAIN', 'OP: COMMAND VOTE', 'Dominant Override Channel', 'CPT. VANCE: "One override channel owns more than half of Bunker One\'s receivers—identify it cleanly with minimal memory."', {
+  m('N02', 3, 'MAIN', 'OP: MAJORITY VOTE', 'Main Control Channel', 'CPT. VANCE: "One control channel holds more than half of Bunker One\'s receivers—find which channel it is using almost no extra memory."', {
     problemId: 'wf-majority-elem', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Arrays'],
   }),
-  m('N02', 4, 'SIDE', 'RECON: SPLINTER BANDS', 'Splinter Faction Audit', 'LT. ARIA: "Splinter drones are jamming multiple bands—flag every rogue channel holding strictly more than a third of the grid."', {
+  m('N02', 4, 'SIDE', 'RECON: ROGUE BANDS', 'Rogue Channel Sweep', 'LT. ARIA: "Enemy drones are hijacking multiple radio bands—find every channel that appears more than a third of the time across the grid."', {
     problemId: 'wf-majority-n3', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Arrays'],
   }),
-  m('N02', 5, 'BOSS', 'BOSS: VAULT SPIRAL', 'Bunker Vault Spiral', 'CPT. VANCE: "Bunker One\'s vault memory drains from the outer edge inward—peel every sector coordinate in a tight clockwise spiral."', {
+  m('N02', 5, 'BOSS', 'BOSS: VAULT SPIRAL', 'Bunker Vault Spiral', 'CPT. VANCE: "Bunker One\'s vault memory reads from the outer border inward—collect every room code in the grid by circling clockwise toward the center."', {
     problemId: 'wf-spiral-matrix', isBossHidden: true, xpReward: 320, estimatedDifficulty: 'Medium', recommendedTags: ['Matrices', 'Simulation'],
   }),
 
   // ==================== N03: SCOUT HASHING & PREFIX ====================
-  m('N03', 1, 'MAIN', 'OP: CALLSIGN CHECK', 'Scrambled Callsign Audit', 'LT. ARIA: "Eclipse shuffled our squad callsigns across intercepted packets—verify if both bursts carry the exact same roster."', {
+  m('N03', 1, 'MAIN', 'OP: CALLSIGN CHECK', 'Scrambled Callsign Check', 'LT. ARIA: "Kane\'s team scrambled the letters in our squad callsigns—check if these two messages contain the exact same letters in any order."', {
     problemId: 'wf-valid-anagram', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Hash Table', 'String'],
   }),
-  m('N03', 2, 'MAIN', 'OP: DROP-ZONE PAIR', 'Drop-Zone Coordinate Pair', 'CPT. VANCE: "Two coordinate beacons unlock Bravo\'s extraction LZ—return the exact pair of indices matching our target checksum."', {
+  m('N03', 2, 'MAIN', 'OP: DROP-ZONE PAIR', 'Landing Zone Pair', 'CPT. VANCE: "Two beacon positions unlock Bravo Squad\'s rescue landing zone—return the two positions whose values add up to our target number."', {
     problemId: 'prob-1', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Hash Table'],
   }),
-  m('N03', 3, 'MAIN', 'OP: ENERGY LEDGER', 'Target Energy Window', 'LT. ARIA: "Power drains dip below zero too—tally every contiguous signal slice whose net energy lands right on target K."', {
+  m('N03', 3, 'MAIN', 'OP: ENERGY COUNT', 'Target Energy Count', 'LT. ARIA: "Power readings can drop below zero too—count how many continuous stretches in this log add up to our exact target K."', {
     problemId: 'wf-subarray-sum-k', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Prefix Sum', 'Hash Table'],
   }),
-  m('N03', 4, 'SIDE', 'RECON: CLEAN MARKER', 'First Clean Transmission', 'SGT. KNOX: "Kane\'s repeater bots echo every fake ping—give me the index of the first genuine, unrepeated character in the log."', {
+  m('N03', 4, 'SIDE', 'RECON: FIRST CLEAN', 'First Real Letter', 'SGT. KNOX: "Kane\'s decoy bots repeat every fake symbol—find the position of the very first character in the message that never appears again."', {
     problemId: 'wf-first-unique-char', xpReward: 120, estimatedDifficulty: 'Easy', recommendedTags: ['Hash Table'],
   }),
-  m('N03', 5, 'BOSS', 'BOSS: SIGNAL BALANCE', 'Zero-One Equilibrium Vault', 'ECLIPSE [INTERCEPT]: "Zeroes and ones saturate your console, Ghost-7. Find the longest continuous slice where both stand dead even."', {
+  m('N03', 5, 'BOSS', 'BOSS: EVEN SIGNAL', 'Balanced Binary Lock', 'VIKTOR KANE [INTERCEPT]: "Zeros and ones are flooding your screen, Ghost-7. Find the longest unbroken stretch that has the exact same number of zeros and ones."', {
     problemId: 'wf-contiguous-binary-subarray', isBossHidden: true, xpReward: 330, estimatedDifficulty: 'Medium', recommendedTags: ['Prefix Sum', 'Hash Table'],
   }),
 
   // ==================== N04: STRIKER TWO POINTERS ====================
-  m('N04', 1, 'MAIN', 'OP: FLANK MIRROR', 'Sanitized Signal Mirror', 'LT. ARIA: "Ignore the punctuation static Kane dumped into the header—check whether the live alphanumeric core mirrors itself."', {
+  m('N04', 1, 'MAIN', 'OP: CLEAN MIRROR', 'Static-Free Mirror Check', 'LT. ARIA: "Ignore all spaces, punctuation, and letter case that Kane dumped into the header—check if the remaining letters and digits read the same forward and backward."', {
     problemId: 'wf-valid-palindrome', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Two Pointers'],
   }),
-  m('N04', 2, 'MAIN', 'OP: FLOODGATE WALLS', 'Hydraulic Bulkhead Surge', 'SGT. KNOX: "Dam breach in the lower tunnel! Lock two hydraulic bulkheads that trap the maximum flood surge before our gear drowns."', {
+  m('N04', 2, 'MAIN', 'OP: FLOOD WALLS', 'Floodgate Wall Hold', 'SGT. KNOX: "Dam breach in the lower tunnel! Pick the two flood walls that can trap the most water between them before our gear gets washed away."', {
     problemId: 'wf-container-water', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Two Pointers', 'Greedy'],
   }),
-  m('N04', 3, 'MAIN', 'OP: ALERT TRIAGE', 'Tri-Tier Alert Triage', 'CPT. VANCE: "Low, medium, and red-alert threat flags are scrambled across the console—partition all three tiers in place on one sweep."', {
+  m('N04', 3, 'MAIN', 'OP: ALERT SORT', 'Three-Level Alert Sort', 'CPT. VANCE: "Green, yellow, and red alert codes (0, 1, and 2) are all mixed up on the board—group them in order from low to high right inside the same list in one pass."', {
     problemId: 'wf-sort-colors', xpReward: 125, estimatedDifficulty: 'Medium', recommendedTags: ['Two Pointers'],
   }),
-  m('N04', 4, 'SIDE', 'RECON: JAMMER TRIAD', 'Counter-Jammer Triad', 'LT. ARIA: "Three counter-jammer frequencies together cancel Kane\'s drone block—find the trio whose sum lands closest to target."', {
+  m('N04', 4, 'SIDE', 'RECON: JAMMER TRIO', 'Anti-Jammer Trio', 'LT. ARIA: "Three anti-jammer signals combined can shut down Kane\'s drone block—pick the three numbers whose sum gets as close to our target as possible."', {
     problemId: 'wf-three-sum-closest', xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Two Pointers', 'Sorting'],
   }),
-  m('N04', 5, 'BOSS', 'BOSS: TRENCH BASIN', 'Flooded Trench Basin', 'SGT. KNOX: "Storm runoff is pooling between every blast ridge—compute the exact volume of water trapped across the whole trench line."', {
+  m('N04', 5, 'BOSS', 'BOSS: TRENCH FLOOD', 'Flooded Trench Basin', 'SGT. KNOX: "Storm water is pooling in every dip between the concrete ridges—figure out the exact total amount of water trapped across the whole trench."', {
     problemId: 'prob-6', isBossHidden: true, xpReward: 380, estimatedDifficulty: 'Hard', recommendedTags: ['Two Pointers'],
   }),
 
   // ==================== N05: TRACKER SLIDING WINDOW ====================
-  m('N05', 1, 'MAIN', 'OP: CLEAN BURST', 'Unbroken Cipher Burst', 'LT. ARIA: "Eclipse\'s command stream never pauses—measure the longest uninterrupted segment with zero repeating characters."', {
+  m('N05', 1, 'MAIN', 'OP: CLEAN STRETCH', 'Repeat-Free Signal Burst', 'LT. ARIA: "Kane\'s command stream never stops—find the length of the longest unbroken stretch of letters with no repeated characters."', {
     problemId: 'prob-3', xpReward: 125, estimatedDifficulty: 'Medium', recommendedTags: ['Sliding Window'],
   }),
-  m('N05', 2, 'MAIN', 'OP: CARRIER OVERRIDE', 'Carrier Override Stretch', 'CPT. VANCE: "We have jammer fuel for at most K character overrides—stretch one uniform carrier channel as wide as possible."', {
+  m('N05', 2, 'MAIN', 'OP: SIGNAL SWAP', 'Channel Override Stretch', 'CPT. VANCE: "Our jammer only has enough juice to overwrite at most K letters—make the longest possible unbroken run of one matching letter."', {
     problemId: 'wf-char-replacement', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Sliding Window'],
   }),
-  m('N05', 3, 'GATED', 'JOINT: RIDGE APERTURE', 'Live Ridge Peak Aperture', 'CPT. VANCE: "Joint Op with Sentinel—log the peak threat reading inside every width-K radar window as it sweeps across the ridge."', {
+  m('N05', 3, 'GATED', 'JOINT: RIDGE SWEEP', 'Moving Ridge Peak', 'CPT. VANCE: "Joint mission with Sentinel—as a radar frame of width K slides across the ridge one step at a time, record the highest threat number inside every view."', {
     problemId: 'wf-sliding-window-max', requiredSectors: ['N06'], xpReward: 255, estimatedDifficulty: 'Hard', recommendedTags: ['Sliding Window', 'Monotonic Deque'],
   }),
-  m('N05', 4, 'BOSS', 'BOSS: TIGHT INTERCEPT', 'Tightest Auth Intercept', 'VIKTOR KANE [INTERCEPT]: "Every override token you need is buried inside that broadcast—slice out the shortest window holding them all."', {
+  m('N05', 4, 'BOSS', 'BOSS: SHORTEST CATCH', 'Tightest Code Catch', 'VIKTOR KANE [INTERCEPT]: "Every letter of your override key is hiding inside that broadcast, Ghost-7—cut out the shortest unbroken slice that contains all of them."', {
     problemId: 'wf-min-window-sub', isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Sliding Window', 'Hash Map'],
   }),
 
   // ==================== N06: SENTINEL STACKS & MONOTONIC ====================
-  m('N06', 1, 'MAIN', 'OP: AIRLOCK SEALS', 'Blast-Door Pressure Seals', 'SGT. KNOX: "Verify every nested airlock latch—one seal out of sequence and the reactor deck depressurizes."', {
+  m('N06', 1, 'MAIN', 'OP: AIRLOCK SEALS', 'Blast-Door Lock Check', 'SGT. KNOX: "Check every nested airlock latch in this sequence—if even one door closes out of order, the whole reactor deck loses pressure."', {
     problemId: 'prob-2', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Stack'],
   }),
-  m('N06', 2, 'MAIN', 'OP: FIRE CONTROL', 'Postfix Fire-Control Calc', 'LT. ARIA: "Fire-support telemetry arrived in postfix notation—compute the exact integer strike solution before the barrel locks."', {
+  m('N06', 2, 'MAIN', 'OP: REVERSE CALC', 'Reverse Math Fire Control', 'LT. ARIA: "Our cannon controls arrived with each math operator written right after its two numbers—work out the final whole-number result before the barrel locks."', {
     problemId: 'wf-eval-rpn', xpReward: 125, estimatedDifficulty: 'Medium', recommendedTags: ['Stack'],
   }),
-  m('N06', 3, 'MAIN', 'OP: THERMAL SURGE', 'Reactor Thermal Forecast', 'SGT. KNOX: "Reactor cooling is failing—for each daily temperature reading, report how many days until a strictly hotter spike hits."', {
+  m('N06', 3, 'MAIN', 'OP: HEAT SPIKE', 'Reactor Heat Forecast', 'SGT. KNOX: "Reactor cooling is failing—for each day\'s heat reading, tell us how many days we have to wait until a hotter reading hits."', {
     problemId: 'wf-daily-temps', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Monotonic Stack'],
   }),
-  m('N06', 4, 'SIDE', 'RECON: ORBITAL SWARM', 'Orbital Debris Intercept', 'LT. ARIA: "Opposing interceptor drones are colliding along the launch corridor—predict which payloads survive the impact chain."', {
+  m('N06', 4, 'SIDE', 'RECON: DRONE CRASH', 'Midair Drone Collision', 'LT. ARIA: "Two waves of armored drones are flying straight toward each other down the launch tunnel—predict which drones survive the crashes."', {
     problemId: 'wf-asteroid-collision', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Stack'],
   }),
-  m('N06', 5, 'BOSS', 'BOSS: SHIELD MONOLITH', 'Citadel Barrier Breach', 'ECLIPSE [INTERCEPT]: "My armored barrier towers vary in height across the bay—locate the largest solid rectangular breach area."', {
+  m('N06', 5, 'BOSS', 'BOSS: ARMOR WALL', 'Citadel Wall Breach', 'VIKTOR KANE [INTERCEPT]: "My armored barrier panels stand side by side at different heights across the bay—find the biggest solid rectangular hole you can cut through them."', {
     problemId: 'wf-largest-histogram', isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Monotonic Stack'],
   }),
 
   // ==================== N07: COURIER LINKED LISTS ====================
-  m('N07', 1, 'MAIN', 'OP: RELAY INVERSION', 'Severed Optical Chain', 'LT. ARIA: "Kane\'s blast cut the main uplink—reverse this single-hop optical courier chain in place without losing a node."', {
+  m('N07', 1, 'MAIN', 'OP: FLIP THE LINE', 'Broken Relay Reversal', 'LT. ARIA: "Kane\'s blast snapped our main line—flip this one-way chain of relay nodes backward without dropping a single link."', {
     problemId: 'prob-7', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Linked List'],
   }),
-  m('N07', 2, 'MAIN', 'OP: CONVOY SPLICE', 'Dual Convoy Splice', 'SGT. KNOX: "Two sorted courier convoys hit the dark junction at once—splice them cleanly into one ordered chain."', {
+  m('N07', 2, 'MAIN', 'OP: CONVOY MERGE', 'Twin Convoy Merge', 'SGT. KNOX: "Two already-sorted supply lines just met at the dark tunnel fork—weave them together into one cleanly ordered chain."', {
     problemId: 'wf-merge-two-lists', xpReward: 115, estimatedDifficulty: 'Easy', recommendedTags: ['Linked List'],
   }),
-  m('N07', 3, 'MAIN', 'OP: TRAILING EXCISE', 'Compromised Trailing Relay', 'CPT. VANCE: "A wiretapped relay sits exactly N hops from the tail—excise it cleanly and keep the courier chain intact."', {
+  m('N07', 3, 'MAIN', 'OP: CUT THE TAP', 'Wiretapped Relay Cut', 'CPT. VANCE: "Kane planted a wiretap exactly N steps back from the end of our line—cut that single relay out and keep the rest of the chain connected."', {
     problemId: 'wf-remove-nth-end', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Linked List', 'Two Pointers'],
   }),
-  m('N07', 4, 'GATED', 'JOINT: CONVERGING LINES', 'Multi-Stream Relay Fusion', 'CPT. VANCE: "Joint Op with Gunner—K separate recon lines just reached the hub simultaneously. Fuse every node in strict order."', {
+  m('N07', 4, 'GATED', 'JOINT: MULTI-LINE MERGE', 'Multi-Line Relay Merge', 'CPT. VANCE: "Joint mission with Gunner—K separate sorted scout lines just hit our hub at the same time. Combine every node into one sorted chain."', {
     problemId: 'wf-merge-k-lists', requiredSectors: ['N17'], xpReward: 265, estimatedDifficulty: 'Hard', recommendedTags: ['Linked List', 'Heap'],
   }),
-  m('N07', 5, 'BOSS', 'BOSS: FIRETEAM FLIP', 'Fireteam Chain Inversion', 'VIKTOR KANE [INTERCEPT]: "Flip every complete fireteam of K courier nodes atomically—leave any undersized trailing unit untouched."', {
+  m('N07', 5, 'BOSS', 'BOSS: SQUAD FLIP', 'Squad Group Reversal', 'VIKTOR KANE [INTERCEPT]: "Reverse every full group of K relay nodes in the chain, Ghost-7—and leave any smaller leftover group at the tail untouched."', {
     problemId: 'wf-reverse-k-group', isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Linked List'],
   }),
 
   // ==================== N08: MARSHAL SORTING & INTERVALS ====================
-  m('N08', 1, 'MAIN', 'OP: AIRSPACE LANES', 'Airspace Lane Consolidation', 'SGT. KNOX: "Recon flight windows are stacked across radar—collapse every overlapping sortie into clean non-overlapping corridors."', {
+  m('N08', 1, 'MAIN', 'OP: FLIGHT LANES', 'Airspace Lane Cleanup', 'SGT. KNOX: "Scout flight times are overlapping all over radar—combine any overlapping time windows into clean, separate air corridors."', {
     problemId: 'wf-merge-intervals', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Sorting', 'Intervals'],
   }),
-  m('N08', 2, 'MAIN', 'OP: MEDEVAC SLOT', 'Emergency Medevac Insertion', 'CPT. VANCE: "Medevac chopper inbound under fire—splice its emergency flight window into the ordered lane and merge any overlap."', {
+  m('N08', 2, 'MAIN', 'OP: RESCUE SLOT', 'Rescue Chopper Slot', 'CPT. VANCE: "A rescue chopper is coming in under heavy fire—slot its flight window into our sorted schedule and merge any overlapping times."', {
     problemId: 'wf-insert-interval', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Sorting', 'Intervals'],
   }),
-  m('N08', 3, 'GATED', 'JOINT: THREAT RANK', 'Priority Warhead Rank', 'SGT. KNOX: "Joint Op with Gunner—pull the Kth heaviest inbound warhead out of radar clutter before impact."', {
+  m('N08', 3, 'GATED', 'JOINT: HEAVY THREAT', 'Top Missile Weight', 'SGT. KNOX: "Joint mission with Gunner—pick out the Kth heaviest incoming missile from all this radar clutter before it hits."', {
     problemId: 'wf-kth-largest', requiredSectors: ['N17'], xpReward: 230, estimatedDifficulty: 'Medium', recommendedTags: ['Heap', 'Order Stats'],
   }),
-  m('N08', 4, 'BOSS', 'BOSS: CLEAR SKIES', 'Overcrowded Sky Prune', 'CPT. VANCE: "Airspace is choked—cancel the bare minimum number of sorties so every remaining flight clears safely."', {
+  m('N08', 4, 'BOSS', 'BOSS: CLEAR SKIES', 'Crowded Sky Cutoff', 'CPT. VANCE: "The sky is way too crowded—cancel the fewest flights possible so none of the remaining ones overlap."', {
     problemId: 'wf-non-overlap-intervals', isBossHidden: true, xpReward: 340, estimatedDifficulty: 'Medium', recommendedTags: ['Intervals', 'Greedy'],
   }),
 
   // ==================== N09: TACTICIAN RECURSION & D&C ====================
-  m('N09', 1, 'MAIN', 'OP: BOOSTER CASCADE', 'Outer-Gate Cascade Pulse', 'LT. ARIA: "Each outer-gate booster fires the sum of its two prior cycles—calculate pulse N cleanly to sync our breach timer."', {
+  m('N09', 1, 'MAIN', 'OP: GATE PULSE', 'Outer-Gate Pulse Sync', 'LT. ARIA: "Each outer-gate power pulse equals the sum of the two pulses before it—find pulse number N so we can time our breach charge."', {
     problemId: 'wf-fibonacci', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Recursion'],
   }),
-  m('N09', 2, 'MAIN', 'OP: POWER SCALER', 'Firewall Power Amplifier', 'SGT. KNOX: "IronCore\'s outer firewall pushes exponents into the billions—compute x to the Nth power before the breaker resets."', {
+  m('N09', 2, 'MAIN', 'OP: POWER BOOST', 'Firewall Power Boost', 'SGT. KNOX: "IronCore\'s outer firewall throws huge powers into the billions—calculate x raised to the Nth power fast before the breaker resets."', {
     problemId: 'wf-pow-xn', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Divide & Conquer', 'Math'],
   }),
-  m('N09', 3, 'MAIN', 'OP: CIPHER AMPLIFIER', 'Modular Relay Amplifier', 'LT. ARIA: "Compute Kane\'s amplified cipher power strictly modulo his relay prime—zero overflow errors allowed."', {
+  m('N09', 3, 'MAIN', 'OP: SAFE REMAINDER', 'Relay Lock Remainder', 'LT. ARIA: "Raise Kane\'s signal base to a massive power and give us only the remainder after dividing by his lock number—don\'t let the numbers overflow."', {
     problemId: 'wf-modular-power', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Exponentiation'],
   }),
-  m('N09', 4, 'BOSS', 'BOSS: RADAR SCRAMBLE', 'Radar Scramble Audit', 'GHOST-7: "Act I ends at this blast door—tally every out-of-order inversion scrambling the radar feed and breach Fortress IronCore."', {
+  m('N09', 4, 'BOSS', 'BOSS: RADAR SCRAMBLE', 'Scrambled Radar Check', 'GHOST-7: "Act I ends at this blast door—count every pair of radar readings that are out of order so we can clear the static and storm Fortress IronCore."', {
     problemId: 'wf-count-inversions', isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Divide & Conquer'],
   }),
 
   // ==================== N10: SNIPER BINARY SEARCH I ====================
-  m('N10', 1, 'MAIN', 'OP: TARGET LOCK', 'Missile Bank Target Lock', 'CPT. VANCE: "We\'re inside IronCore. Put a precision lock on the exact target index inside this sorted missile bank."', {
+  m('N10', 1, 'MAIN', 'OP: TARGET LOCK', 'Missile Rack Target Lock', 'CPT. VANCE: "We\'re inside Fortress IronCore. Find the exact position of our target code in this sorted missile rack before the alarm sounds."', {
     problemId: 'camp-bs-1', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Binary Search'],
   }),
-  m('N10', 2, 'MAIN', 'OP: BEACON SPAN', 'Duplicate Signal Bracket', 'LT. ARIA: "Duplicate target lock signals are stacked in the registry—bracket both the opening and closing indices cleanly."', {
+  m('N10', 2, 'MAIN', 'OP: SIGNAL SPAN', 'Repeated Signal Span', 'LT. ARIA: "The same target code appears several times in a row in this sorted list—find both the very first and very last position where it shows up."', {
     problemId: 'wf-search-range', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search'],
   }),
-  m('N10', 3, 'MAIN', 'OP: SHIFTED DIAL', 'Sabotaged Missile Ring', 'SGT. KNOX: "Kane\'s crew rotated the sorted targeting dial off zero—find the target coordinates before the silo hatch seals."', {
+  m('N10', 3, 'MAIN', 'OP: SPINNING DIAL', 'Shifted Missile Dial', 'SGT. KNOX: "Kane\'s crew took our sorted targeting dial and spun it off zero—track down our target number before the silo hatch slams shut."', {
     problemId: 'wf-rotated-bs', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search'],
   }),
-  m('N10', 4, 'BOSS', 'BOSS: RIDGE SNIPER', 'Iron Ridge Peak Lock', 'CPT. VANCE: "Smoke hides the iron ridge—snap onto any local elevation peak faster than a linear patrol."', {
+  m('N10', 4, 'BOSS', 'BOSS: RIDGE PEAK', 'Iron Ridge High Point', 'CPT. VANCE: "Thick smoke covers the iron ridge—spot any high point taller than the ground on both sides of it, without walking the entire ridge one step at a time."', {
     problemId: 'wf-find-peak-elem', isBossHidden: true, xpReward: 320, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search'],
   }),
 
   // ==================== N11: BALLISTIC BINARY SEARCH II ====================
-  m('N11', 1, 'MAIN', 'OP: CELL DRAIN', 'Battery Discharge Throttle', 'LT. ARIA: "Drain every backup battery cell inside H hours—find the slowest hourly discharge pace that still beats Kane\'s timer."', {
+  m('N11', 1, 'MAIN', 'OP: BATTERY DRAIN', 'Backup Battery Drain', 'LT. ARIA: "We have H hours to drain every backup battery pack—find the slowest steady hourly drain speed that still finishes before Kane\'s timer hits zero."', {
     problemId: 'wf-koko-bananas', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search on Answer'],
   }),
-  m('N11', 2, 'MAIN', 'OP: CONVOY HULL', 'Armored Convoy Hull Load', 'SGT. KNOX: "Munitions ship strictly in convoy order over D days—size the leanest armored hull capable of hauling every crate."', {
+  m('N11', 2, 'MAIN', 'OP: TRUCK LOAD', 'Armored Truck Capacity', 'SGT. KNOX: "Supply crates have to ship in exact order over D days—find the smallest truck weight limit that can still haul every crate on time."', {
     problemId: 'wf-ship-capacity', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search on Answer'],
   }),
-  m('N11', 3, 'SIDE', 'RECON: FIRING MATRIX', 'Implicit Firing Grid Rank', 'LT. ARIA: "This m-by-n firing matrix is too massive to store in memory—pinpoint its Kth smallest value cold."', {
+  m('N11', 3, 'SIDE', 'RECON: FIRING TABLE', 'Giant Firing Table', 'LT. ARIA: "This giant m-by-n multiplication grid is way too huge to build in memory—find its Kth smallest number fast."', {
     problemId: 'wf-kth-mult-table', xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Parametric Search'],
   }),
-  m('N11', 4, 'BOSS', 'BOSS: BRIGADE CAP', 'Peak Brigade Load Cap', 'VIKTOR KANE [INTERCEPT]: "Divide your assault convoy across K contiguous brigades—how low can you cap the heaviest brigade\'s load?"', {
+  m('N11', 4, 'BOSS', 'BOSS: CONVOY SPLIT', 'Heaviest Squad Cap', 'VIKTOR KANE [INTERCEPT]: "Split your supply line into K side-by-side groups, Ghost-7—how low can you keep the heaviest group\'s total weight?"', {
     problemId: 'wf-split-array-largest', isBossHidden: true, xpReward: 400, estimatedDifficulty: 'Hard', recommendedTags: ['Parametric Search'],
   }),
 
   // ==================== N12: CIPHER BITWISE OPS I ====================
-  m('N12', 1, 'MAIN', 'OP: REGISTER AUDIT', 'Active Hardware Flag Tally', 'LT. ARIA: "Audit this 32-bit transponder status register and tally every active hardware flag down at silicon speed."', {
+  m('N12', 1, 'MAIN', 'OP: SWITCH COUNT', 'Active Switch Counter', 'LT. ARIA: "Check this 32-bit hardware switch code and count how many of its binary bits are turned on (equal to 1)."', {
     problemId: 'wf-hamming-weight', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['Bit Manipulation'],
   }),
-  m('N12', 2, 'MAIN', 'OP: SLEEPER SIGNAL', 'Isolated Sleeper Beacon', 'CPT. VANCE: "Every allied soldier carries paired IFF beacons—strip the pairs out and name the lone sleeper."', {
+  m('N12', 2, 'MAIN', 'OP: LONE SPY', 'Hidden Lone Beacon', 'CPT. VANCE: "Every friendly soldier\'s ID shows up in a matching pair—find the one lone spy ID that only appears once."', {
     problemId: 'wf-single-number', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Bit Manipulation'],
   }),
-  m('N12', 3, 'SIDE', 'RECON: FLAG LEDGER', 'Silicon Register Ledger', 'LT. ARIA: "Generate the full active-bit count table from 0 through N in one clean sweep—no slow recounting."', {
+  m('N12', 3, 'SIDE', 'RECON: BIT TABLE', 'Switch Count Table', 'LT. ARIA: "Build a list showing how many 1-bits appear in every number from 0 up to N—and do it fast without recounting from scratch each time."', {
     problemId: 'wf-counting-bits', xpReward: 125, estimatedDifficulty: 'Easy', recommendedTags: ['Bit Manipulation', 'DP'],
   }),
-  m('N12', 4, 'BOSS', 'BOSS: TRIPLET DECOY', 'Triplet Shield Intruder', 'ECLIPSE [INTERCEPT]: "Every friendly decoy now pings in exact triplets—expose the one rogue transponder that fired alone."', {
+  m('N12', 4, 'BOSS', 'BOSS: TRIPLE DECOY', 'Triple Signal Intruder', 'VIKTOR KANE [INTERCEPT]: "Every friendly decoy now sends its ID three times, Ghost-7—expose the one rogue signal that only showed up once."', {
     problemId: 'wf-single-number-two', isBossHidden: true, xpReward: 340, estimatedDifficulty: 'Medium', recommendedTags: ['Bit Manipulation'],
   }),
 
   // ==================== N13: ENIGMA BITMASKS & RANGES II ====================
-  m('N13', 1, 'MAIN', 'OP: MASK COLLAPSE', 'Span Mask Convergence', 'LT. ARIA: "Two billion consecutive beacon IDs sit between left and right—collapse the bitwise AND of the entire span instantly."', {
+  m('N13', 1, 'MAIN', 'OP: WIDE BIT LOCK', 'Wide Range Bit Lock', 'LT. ARIA: "Up to two billion beacon IDs sit in a row from left to right—find the combined bitwise AND of every single number in that range without looping through them all."', {
     problemId: 'wf-range-bit-and', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Bitmasks', 'Prefix Bits'],
   }),
-  m('N13', 2, 'MAIN', 'OP: PURGE RING', 'Cyclic Purge Survivor', 'SGT. KNOX: "Kane\'s purge ring cuts every Kth node until one survives—predict the lone remaining relay fast."', {
+  m('N13', 2, 'MAIN', 'OP: SHUTDOWN RING', 'Last Relay Standing', 'SGT. KNOX: "Kane\'s defense ring shuts down every Kth relay in a circle until only one is left—predict which relay survives to the end."', {
     problemId: 'wf-josephus-ring', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Bitmasks', 'Recurrence'],
   }),
-  m('N13', 3, 'BOSS', 'BOSS: TWIN ROGUES', 'Twin Rogue Transponders', 'LT. ARIA: "Two hostile transponders slipped inside paired traffic—separate and recover both IDs cleanly."', {
+  m('N13', 3, 'BOSS', 'BOSS: TWIN SPIES', 'Twin Rogue Beacons', 'LT. ARIA: "Two enemy beacons slipped into our paired radio traffic—every friendly ID appears twice, so find both lone enemy IDs."', {
     problemId: 'wf-single-number-three', isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['Bitmasks', 'XOR'],
   }),
 
   // ==================== N14: RAIDER BACKTRACKING ====================
-  m('N14', 1, 'MAIN', 'OP: CHARGE SUBSET', 'Breach Charge Calibration', 'SGT. KNOX: "How many distinct C4 charge subsets hit our exact breach yield? Sweep every valid combination cleanly."', {
+  m('N14', 1, 'MAIN', 'OP: CHARGE MIX', 'Breach Charge Mix', 'SGT. KNOX: "Each explosive pack can only be used once—count how many different groups of packs add up to our exact breach target."', {
     problemId: 'wf-count-subsets-target', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking'],
   }),
-  m('N14', 2, 'MAIN', 'OP: MUNITIONS MIX', 'Reusable Payload Combinations', 'CPT. VANCE: "Ammo crates are reusable on this deck—count every unique combination hitting our exact target payload."', {
+  m('N14', 2, 'MAIN', 'OP: OPEN ARMORY', 'Reusable Pack Combos', 'CPT. VANCE: "We can reuse the same ammo pack sizes as many times as we want on this deck—count every unique combination that adds up to our target load."', {
     problemId: 'wf-combination-sum-ways', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking'],
   }),
-  m('N14', 3, 'SIDE', 'RECON: PRESSURE FLOOR', 'Bunker Tile Bypass Path', 'LT. ARIA: "Step through adjacent bunker floor tiles spelling our bypass key—trigger no pressure plate twice."', {
+  m('N14', 3, 'SIDE', 'RECON: FLOOR CODE', 'Bunker Floor Password', 'LT. ARIA: "Trace a path of neighboring bunker floor tiles that spells out our bypass password—and never step on the same tile twice."', {
     problemId: 'wf-word-search-grid', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking', 'Grid DFS'],
   }),
-  m('N14', 4, 'BOSS', 'BOSS: KILL-GRID DECK', 'Fortress Turret Placement', 'VIKTOR KANE [INTERCEPT]: "Deploy N sentry turrets on my N-by-N kill deck so zero lines of fire cross—how many valid layouts exist?"', {
+  m('N14', 4, 'BOSS', 'BOSS: TURRET GRID', 'Crossfire Turret Board', 'VIKTOR KANE [INTERCEPT]: "Place N sentry turrets on my N-by-N board so no two share a row, column, or diagonal line of fire—how many safe layouts exist?"', {
     problemId: 'wf-n-queens-count', isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Backtracking', 'Pruning'],
   }),
 
   // ==================== N15: RECON BINARY TREES ====================
-  m('N15', 1, 'MAIN', 'OP: DRONE SWEEP', 'Command Shaft Drone Sweep', 'LT. ARIA: "Fly our micro-drone through IronCore\'s binary command shaft and report every relay left, root, right."', {
+  m('N15', 1, 'MAIN', 'OP: DRONE SWEEP', 'Command Tree Drone Sweep', 'LT. ARIA: "Fly our mini-drone through IronCore\'s branching relay tree and report every station in left, center, then right order."', {
     problemId: 'prob-8', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Binary Tree', 'DFS'],
   }),
-  m('N15', 2, 'MAIN', 'OP: SHAFT DEPTH', 'Command Shaft Depth', 'CPT. VANCE: "Before we rappel down the command shaft, measure the deepest active branch from root to bunker floor."', {
+  m('N15', 2, 'MAIN', 'OP: SHAFT DEPTH', 'Deepest Command Branch', 'CPT. VANCE: "Before we drop down the command shaft, measure the longest path from the top hub down to the deepest bottom station."', {
     problemId: 'wf-max-depth-tree', xpReward: 110, estimatedDifficulty: 'Easy', recommendedTags: ['Binary Tree', 'DFS'],
   }),
-  m('N15', 3, 'MAIN', 'OP: RELAY SPAN', 'Farthest Relay Span', 'LT. ARIA: "Comms latency peaks between the two farthest relay hubs—measure the longest edge span anywhere in the network."', {
+  m('N15', 3, 'MAIN', 'OP: FARTHEST LINK', 'Widest Relay Span', 'LT. ARIA: "Signal lag is worst between the two farthest hubs in the tree—find the longest number of links connecting any two stations."', {
     problemId: 'wf-tree-diameter', xpReward: 125, estimatedDifficulty: 'Easy', recommendedTags: ['Binary Tree'],
   }),
-  m('N15', 4, 'BOSS', 'BOSS: CORE SURGE', 'Hottest Relay Power Arc', 'ECLIPSE [INTERCEPT]: "Power surges can arc across any junction—locate the single hottest continuous node path in my command tree."', {
+  m('N15', 4, 'BOSS', 'BOSS: POWER SURGE', 'Hottest Relay Power Path', 'VIKTOR KANE [INTERCEPT]: "Power surges can jump from any station to any other through connected links—find the single continuous path in my command tree with the highest total power."', {
     problemId: 'wf-tree-max-path-sum', isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Binary Tree', 'DFS'],
   }),
 
   // ==================== N16: ARBITER SEARCH TREES ====================
-  m('N16', 1, 'MAIN', 'OP: VAULT INTEGRITY', 'Ordered Vault Audit', 'LT. ARIA: "Kane poisoned deep vault branches to fool shallow checks—audit the full registry against strict global ordering."', {
+  m('N16', 1, 'MAIN', 'OP: VAULT CHECK', 'Ordered Vault Check', 'LT. ARIA: "Kane hid tampered keys deep inside the vault tree to fool quick checks—verify that every single branch obeys the full left-smaller, right-bigger rule."', {
     problemId: 'wf-validate-bst', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['BST'],
   }),
-  m('N16', 2, 'MAIN', 'OP: CLEARANCE KEY', 'Ranked Vault Clearance Key', 'CPT. VANCE: "Reach cleanly into IronCore\'s ordered registry and extract the exact Kth smallest launch clearance key."', {
+  m('N16', 2, 'MAIN', 'OP: VAULT KEY', 'Ranked Launch Key', 'CPT. VANCE: "Reach into IronCore\'s sorted security tree and pull out the exact Kth smallest launch key."', {
     problemId: 'wf-kth-smallest-bst', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['BST', 'Inorder'],
   }),
-  m('N16', 3, 'BOSS', 'BOSS: COMMAND JUNCTION', 'Vault Supervisor Lock', 'LT. ARIA: "Two launch keys trace back to one commanding junction—pinpoint their lowest shared supervisor inside the vault."', {
+  m('N16', 3, 'BOSS', 'BOSS: SHARED HUB', 'Shared Vault Commander', 'LT. ARIA: "Two launch keys sit in different branches of this sorted vault tree—find the lowest shared hub sitting above both of them."', {
     problemId: 'wf-bst-lca', isBossHidden: true, xpReward: 340, estimatedDifficulty: 'Medium', recommendedTags: ['BST', 'LCA'],
   }),
 
   // ==================== N17: GUNNER HEAPS & TOP-K ====================
-  m('N17', 1, 'MAIN', 'OP: WARHEAD IMPACT', 'Warhead Neutralization Duel', 'SGT. KNOX: "Smash the two heaviest inbound warheads together until at most one fragment remains—what payload survives?"', {
+  m('N17', 1, 'MAIN', 'OP: SHELL CLASH', 'Heavy Shell Clash', 'SGT. KNOX: "Keep smashing the two heaviest enemy shells together—equal weights destroy each other, otherwise the leftover difference stays in play. What weight is left at the end?"', {
     problemId: 'wf-last-stone-weight', xpReward: 115, estimatedDifficulty: 'Easy', recommendedTags: ['Heap'],
   }),
-  m('N17', 2, 'MAIN', 'OP: RADAR TRIAGE', 'Dominant Threat Signatures', 'LT. ARIA: "Radar is flooded with hostile signatures—surface the K most frequent threat IDs immediately."', {
+  m('N17', 2, 'MAIN', 'OP: TOP THREATS', 'Most Common Threat IDs', 'LT. ARIA: "Our radar screen is packed with repeating threat codes—pull out the K threat IDs showing up most often right now."', {
     problemId: 'wf-top-k-frequent', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Heap', 'Top-K'],
   }),
-  m('N17', 3, 'SIDE', 'RECON: CLOSE BOGEYS', 'Closest Contact Perimeter', 'SGT. KNOX: "Bogeys closing from every compass angle—call out the squared range of the Kth nearest hostile contact."', {
+  m('N17', 3, 'SIDE', 'RECON: NEAR TARGETS', 'Closest Enemy Radar', 'SGT. KNOX: "Enemy drones are closing in from every direction—find the squared distance from our base to the Kth closest target."', {
     problemId: 'wf-k-closest-dist', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Heap'],
   }),
-  m('N17', 4, 'BOSS', 'BOSS: FLAK BARRAGE', 'Battery Cooldown Schedule', 'CPT. VANCE: "Identical flak batteries need N ticks to cool between salvos—schedule every fire mission in minimum total ticks."', {
+  m('N17', 4, 'BOSS', 'BOSS: TURRET COOL', 'Turret Cooldown Schedule', 'CPT. VANCE: "Firing the same turret type needs N turns of cooldown before it can fire again—plan the firing order that finishes every shot in the fewest total turns."', {
     problemId: 'wf-task-scheduler', isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['Heap', 'Greedy'],
   }),
 
   // ==================== N18: QUARTERMASTER GREEDY ====================
-  m('N18', 1, 'MAIN', 'OP: BROKEN BRIDGE', 'Desert Causeway Reach', 'SGT. KNOX: "Kane mined every span on the desert causeway—confirm whether our armored convoy can make the far bank."', {
+  m('N18', 1, 'MAIN', 'OP: BROKEN BRIDGE', 'Desert Bridge Crossing', 'SGT. KNOX: "Kane rigged mines all along the desert bridge—each spot tells us the farthest forward jump we can make. Check if our convoy can reach the far end."', {
     problemId: 'wf-jump-game', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Greedy'],
   }),
-  m('N18', 2, 'MAIN', 'OP: RING CONVOY', 'Ring Highway Fuel Circuit', 'CPT. VANCE: "Find the single fuel cache around IronCore\'s ring highway that lets our trucks finish a complete lap dry-tank."', {
+  m('N18', 2, 'MAIN', 'OP: RING HIGHWAY', 'Ring Highway Fuel Loop', 'CPT. VANCE: "Pick the one fuel station on IronCore\'s circular highway where our convoy can start and drive all the way around without running out of gas."', {
     problemId: 'wf-gas-station', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Greedy'],
   }),
-  m('N18', 3, 'SIDE', 'RECON: FIELD RATIONS', 'Platoon Ration Allocation', 'SGT. KNOX: "Higher-ranked platoons require strictly more rations than adjacent squads—compute the leanest fair supply total."', {
+  m('N18', 3, 'SIDE', 'RECON: FIELD RATIONS', 'Fair Squad Rations', 'SGT. KNOX: "Every squad gets at least one ration pack, and any squad with a higher score than the squad right next to it must get more packs—what\'s the smallest total number of packs we need?"', {
     problemId: 'wf-candy-rations', xpReward: 165, estimatedDifficulty: 'Hard', recommendedTags: ['Greedy'],
   }),
-  m('N18', 4, 'BOSS', 'BOSS: DESERT RUN', 'Deep Desert Refuel Run', 'VIKTOR KANE [INTERCEPT]: "Miles of desert stand between your convoy and my bunkers—reach the gate in the fewest fuel stops possible."', {
+  m('N18', 4, 'BOSS', 'BOSS: DESERT RUN', 'Desert Fuel Run', 'VIKTOR KANE [INTERCEPT]: "Miles of empty desert lie between your trucks and my bunker gates, Ghost-7—make it all the way across in the fewest fuel stops possible."', {
     problemId: 'wf-min-refuel-stops', isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Greedy', 'Heap'],
   }),
 
   // ==================== N19: CARTOGRAPHER GRAPHS I ====================
-  m('N19', 1, 'MAIN', 'OP: SONAR POCKETS', 'Subterranean Bastion Count', 'LT. ARIA: "Floodwaters carved the lower tunnels into isolated enemy pockets—count every distinct bastion on our sonar grid."', {
+  m('N19', 1, 'MAIN', 'OP: HIDDEN POCKETS', 'Flooded Bunker Pockets', 'LT. ARIA: "Floodwater split the lower tunnels into separate enemy hideouts—count how many connected bunker pockets show up on our map grid."', {
     problemId: 'wf-num-islands', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Graphs', 'DFS/BFS'],
   }),
-  m('N19', 2, 'MAIN', 'OP: VIRUS WAVE', 'Signal Contamination Wave', 'LT. ARIA: "Kane\'s cyber-virus is bleeding out of multiple relays at once—clock how many minutes until every station goes dark."', {
+  m('N19', 2, 'MAIN', 'OP: VIRUS SPREAD', 'Relay Virus Spread', 'LT. ARIA: "Kane\'s computer virus is spreading outward from multiple infected relays every minute—figure out how many minutes until every clean relay goes down, or if some stay safe."', {
     problemId: 'wf-rotting-oranges', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Multi-Source BFS'],
   }),
-  m('N19', 3, 'SIDE', 'RECON: TWIN BANDS', 'Dual-Band Radar Split', 'CPT. VANCE: "Verify whether every linked radar dish splits cleanly across two non-interfering frequencies with zero adjacent clashes."', {
+  m('N19', 3, 'SIDE', 'RECON: TWO CHANNELS', 'Two-Channel Radio Split', 'CPT. VANCE: "Check if we can assign every radio dish to one of two channels so no two directly connected dishes share the same channel."', {
     problemId: 'wf-is-bipartite', xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Graphs', 'Bipartite'],
   }),
-  m('N19', 4, 'BOSS', 'BOSS: MINEFIELD LANE', 'Drainage Minefield Breach', 'SGT. KNOX: "Mines block half the drainage grid—cut straight or diagonally through open tiles to chart our shortest escape lane."', {
+  m('N19', 4, 'BOSS', 'BOSS: MINEFIELD RUN', 'Flooded Minefield Escape', 'SGT. KNOX: "Mines block half the tunnel grid—moving straight or diagonally across safe tiles, find the shortest path from the top-left corner to the bottom-right exit."', {
     problemId: 'wf-shortest-binary-matrix', isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['BFS', 'Matrix'],
   }),
 
   // ==================== N20: PATHFINDER GRAPHS II ====================
-  m('N20', 1, 'MAIN', 'OP: HANGAR CHECKLIST', 'Ordnance Deadlock Audit', 'SGT. KNOX: "Audit these extraction-bird ordnance prerequisites—if Kane planted a circular dependency, the whole hangar stalls."', {
+  m('N20', 1, 'MAIN', 'OP: LAUNCH CHECKLIST', 'Hangar Checklist Lock', 'SGT. KNOX: "Our rescue choppers can\'t lift off until every prep task finishes in order—check if Kane hid an impossible loop in the checklist that freezes the whole hangar."', {
     problemId: 'wf-course-schedule', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Topological Sort'],
   }),
-  m('N20', 2, 'MAIN', 'OP: ALERT PROPAGATION', 'Outpost Signal Latency', 'LT. ARIA: "Every extraction cable carries a distinct signal delay—clock the exact time until our alert hits every outpost."', {
+  m('N20', 2, 'MAIN', 'OP: ALERT WAVE', 'Outpost Alert Travel', 'LT. ARIA: "Every radio cable between outposts takes a different amount of time—find how long it takes for our alert from the starting base to reach every outpost."', {
     problemId: 'wf-network-delay', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Dijkstra'],
   }),
-  m('N20', 3, 'GATED', 'JOINT: ALPINE PASS', 'Alpine Elevation Crossing', 'CPT. VANCE: "Joint Op with Ballistic—cross the jagged alpine pass while keeping our single steepest climb as flat as possible."', {
+  m('N20', 3, 'GATED', 'JOINT: MOUNTAIN PASS', 'Steep Mountain Crossing', 'CPT. VANCE: "Joint mission with Ballistic—cross the jagged mountain grid from start to finish while keeping your single biggest height jump between steps as small as possible."', {
     problemId: 'wf-min-effort-path', requiredSectors: ['N11'], xpReward: 250, estimatedDifficulty: 'Medium', recommendedTags: ['Dijkstra', 'Parametric Search'],
   }),
-  m('N20', 4, 'BOSS', 'BOSS: SAM BLOCKADE', 'Blockade Smuggler Corridor', 'VIKTOR KANE [INTERCEPT]: "My SAM batteries cap your chopper at K refueling stops—find the cheapest air corridor through the blockade."', {
+  m('N20', 4, 'BOSS', 'BOSS: MISSILE BLOCKADE', 'Blockade Flight Path', 'VIKTOR KANE [INTERCEPT]: "My air-defense ring allows your chopper at most K stops along the way—find the lowest-cost flight route through my blockade."', {
     problemId: 'wf-cheapest-k-stops', isBossHidden: true, xpReward: 380, estimatedDifficulty: 'Medium', recommendedTags: ['Shortest Paths'],
   }),
 
   // ==================== N21: STRATEGIST 1D DP & LIS ====================
-  m('N21', 1, 'MAIN', 'OP: SERVICE SHAFT', 'Watchtower Shaft Ascent', 'CPT. VANCE: "One rung or two at a time—tally every distinct stealth climb up IronCore\'s N-rung service shaft."', {
+  m('N21', 1, 'MAIN', 'OP: LADDER CLIMB', 'Watchtower Shaft Climb', 'CPT. VANCE: "You can climb either one rung or two rungs per step—count how many different ways you can climb all the way up IronCore\'s N-rung service ladder."', {
     problemId: 'wf-climb-stairs', xpReward: 105, estimatedDifficulty: 'Easy', recommendedTags: ['1D DP'],
   }),
-  m('N21', 2, 'MAIN', 'OP: TRIPWIRE DEPOTS', 'Silent Outpost Raid', 'SGT. KNOX: "Adjacent depots share pressure alarms—maximize our captured power cores without hitting two neighboring bunkers."', {
+  m('N21', 2, 'MAIN', 'OP: SILENT RAID', 'Alarmed Depot Raid', 'SGT. KNOX: "Side-by-side supply depots share the same tripwire alarm—grab the largest total stash of power cores without hitting two neighboring bunkers."', {
     problemId: 'wf-house-robber', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP'],
   }),
-  m('N21', 3, 'GATED', 'JOINT: RISING SIGNAL', 'Climbing Signal Streak', 'LT. ARIA: "Joint Op with Ballistic—measure the longest strictly climbing frequency trail hidden inside Kane\'s war-game log."', {
+  m('N21', 3, 'GATED', 'JOINT: RISING SIGNAL', 'Rising Frequency Trail', 'LT. ARIA: "Joint mission with Ballistic—find the longest trail of readings going forward in Kane\'s log where every picked number is bigger than the one before it."', {
     problemId: 'wf-lis-length', requiredSectors: ['N11'], xpReward: 250, estimatedDifficulty: 'Medium', recommendedTags: ['DP', 'Binary Search'],
   }),
-  m('N21', 4, 'BOSS', 'BOSS: LAUNCH ORDER', 'Cipher Digit Decoding', 'LT. ARIA: "Captured launch digits map to letters 1–26 with poisoned zeroes mixed in—count every valid way to decode the order."', {
+  m('N21', 4, 'BOSS', 'BOSS: LAUNCH ORDER', 'Secret Launch Digits', 'LT. ARIA: "Captured launch digits translate into letters 1 through 26, with tricky zeros mixed in—count how many valid ways we can read this coded string."', {
     problemId: 'wf-decode-ways', isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP'],
   }),
 
   // ==================== N22: LOGISTICIAN KNAPSACK DP II ====================
-  m('N22', 1, 'MAIN', 'OP: BREACH WEIGHT', 'Minimum Charge Packs', 'SGT. KNOX: "Match the Citadel breach weight using the fewest explosive packs possible—or call it impossible."', {
+  m('N22', 1, 'MAIN', 'OP: BREACH WEIGHT', 'Fewest Breach Packs', 'SGT. KNOX: "Hit the exact explosive weight needed for the vault door using the fewest charge packs possible—or report if it can\'t be done."', {
     problemId: 'wf-coin-change', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Knapsack DP'],
   }),
-  m('N22', 2, 'MAIN', 'OP: UNIQUE LOADOUTS', 'Ordnance Loadout Count', 'LT. ARIA: "Reordering identical charges doesn\'t count as a new kit—count every unique munitions loadout hitting exact target."', {
+  m('N22', 2, 'MAIN', 'OP: CHARGE KITS', 'Unique Charge Loadouts', 'LT. ARIA: "Putting the same charge packs in a different order doesn\'t make a new kit—count how many unique combinations of packs add up to our exact target weight."', {
     problemId: 'wf-coin-change-ways', xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Unbounded Knapsack'],
   }),
-  m('N22', 3, 'BOSS', 'BOSS: DETONATOR LOCK', 'Signed Polarity Balance', 'GHOST-7: "Wire positive or negative polarity to every detonator cell—count how many combos unlock IronCore\'s final vault."', {
+  m('N22', 3, 'BOSS', 'BOSS: VAULT DETONATOR', 'Vault Plus-Minus Lock', 'GHOST-7: "Put either a plus or a minus sign in front of every battery cell—count how many ways hit the target total so we can crack IronCore\'s final vault and end Act II."', {
     problemId: 'wf-target-sum-ways', isBossHidden: true, xpReward: 370, estimatedDifficulty: 'Medium', recommendedTags: ['0/1 Knapsack'],
   }),
 
   // ==================== N23: SIEGE 2D GRID & STRING DP ====================
-  m('N23', 1, 'MAIN', 'OP: CRATER APPROACH', 'Citadel Crater Approaches', 'CPT. VANCE: "Act III is live—count every down-and-right infiltration path across the Citadel\'s m-by-n crater ring."', {
+  m('N23', 1, 'MAIN', 'OP: CRATER MARCH', 'Citadel Crater Routes', 'CPT. VANCE: "Act III starts now—moving only right or down across the Citadel\'s m-by-n crater map, count how many different routes lead to the main gate."', {
     problemId: 'wf-unique-paths', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['2D Grid DP'],
   }),
-  m('N23', 2, 'MAIN', 'OP: ARMOR BURN', 'Lowest-Radiation Crossing', 'SGT. KNOX: "Every crater sector scorches mech armor—chart the single lowest-radiation crossing to the blast door."', {
+  m('N23', 2, 'MAIN', 'OP: SAFE CROSSING', 'Lowest-Burn Path', 'SGT. KNOX: "Every crater tile burns our armor a different amount—moving only right or down, find the route to the blast door with the lowest total heat damage."', {
     problemId: 'wf-min-path-sum', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['2D Grid DP'],
   }),
-  m('N23', 3, 'SIDE', 'RECON: BURNED LOGS', 'Transcript Alignment Match', 'LT. ARIA: "Two half-burned missile transcripts survived the blast—measure their longest shared in-order subsequence."', {
+  m('N23', 3, 'SIDE', 'RECON: BURNED LOGS', 'Burned Transcript Match', 'LT. ARIA: "Two half-burned missile logs survived the blast—find the longest chain of matching letters that appear in the same order in both logs (even with gaps in between)."', {
     problemId: 'wf-lcs-length', xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['2D String DP'],
   }),
-  m('N23', 4, 'BOSS', 'BOSS: FIRMWARE PATCH', 'Hijacked Firmware Patch', 'VIKTOR KANE [INTERCEPT]: "Patch my hijacked missile firmware back to allied spec using the fewest character edits—clock is ticking."', {
+  m('N23', 4, 'BOSS', 'BOSS: CODE PATCH', 'Hijacked Missile Patch', 'VIKTOR KANE [INTERCEPT]: "Turn my hijacked missile code back into your clean version using the fewest letter inserts, deletes, or swaps—the countdown is running, Ghost-7."', {
     problemId: 'wf-edit-distance', isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Edit Distance'],
   }),
 
   // ==================== N24: OVERLORD TREE & MASK DP ====================
-  m('N24', 1, 'MAIN', 'OP: MINE CHAIN', 'Naval Mine Shockwave', 'SGT. KNOX: "Each mine detonation multiplies by its live flanking neighbors—choose the blast order yielding peak shockwave."', {
+  m('N24', 1, 'MAIN', 'OP: MINE CHAIN', 'Sea Mine Chain Blast', 'SGT. KNOX: "Detonating a sea mine gives a blast score equal to its value times the two live mines next to it—pick the blast order that produces the biggest total shockwave."', {
     problemId: 'wf-burst-balloons', xpReward: 185, estimatedDifficulty: 'Hard', recommendedTags: ['Interval DP'],
   }),
-  m('N24', 2, 'GATED', 'JOINT: VAULT BRANCHES', 'Linked Relay Siphon', 'CPT. VANCE: "Joint Op with Recon—drain maximum cores from the Citadel relay tree without tripping any linked parent-child pair."', {
+  m('N24', 2, 'GATED', 'JOINT: VAULT TREE', 'Linked Relay Raid', 'CPT. VANCE: "Joint mission with Recon—collect the most power cores from the Citadel\'s relay tree without grabbing both a hub and a station directly wired beneath it."', {
     problemId: 'wf-house-robber-tree', requiredSectors: ['N15'], xpReward: 260, estimatedDifficulty: 'Medium', recommendedTags: ['Tree DP'],
   }),
-  m('N24', 3, 'BOSS', 'BOSS: NEXUS SWEEP', 'Full-Nexus Server Sweep', 'ECLIPSE [INTERCEPT]: "Every server node inside my Command Nexus must be tapped—find the shortest possible tour touching them all."', {
+  m('N24', 3, 'BOSS', 'BOSS: NEXUS TOUR', 'Full-Nexus Server Sweep', 'VIKTOR KANE [INTERCEPT]: "You have to tap every single server room inside my Command Nexus, Ghost-7—find the shortest path that visits them all, even if you backtrack."', {
     problemId: 'wf-shortest-visit-all', isBossHidden: true, xpReward: 440, estimatedDifficulty: 'Hard', recommendedTags: ['Bitmask DP', 'BFS'],
   }),
 
   // ==================== N25: ARCHITECT CACHE & DESIGN ====================
-  m('N25', 1, 'MAIN', 'OP: LIVE FLOOR', 'Constant-Time Floor Stack', 'LT. ARIA: "Telemetry streams in at full rack speed—support push, pop, and live minimum queries in strict constant time."', {
+  m('N25', 1, 'MAIN', 'OP: LOWEST TRACKER', 'Instant Low-Point Tracker', 'LT. ARIA: "Sensor alerts are pouring into the core servers—build a fast tracker that lets us push, pop, peek at the top, and check the current lowest value right away."', {
     problemId: 'wf-min-stack-sim', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['System Design', 'Stack'],
   }),
-  m('N25', 2, 'MAIN', 'OP: RECENCY CACHE', 'Citadel Recency Vault', 'CPT. VANCE: "Rack memory is hard-capped—evict the stalest entry instantly on overflow while serving every lookup at line rate."', {
+  m('N25', 2, 'MAIN', 'OP: FRESH MEMORY', 'Freshness Memory Vault', 'CPT. VANCE: "Server memory is full—keep lookups instant, and whenever space runs out, kick out the item that has gone untouched the longest."', {
     problemId: 'wf-lru-cache-sim', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['System Design', 'Hash+DLL'],
   }),
-  m('N25', 3, 'BOSS', 'BOSS: FREQUENCY VAULT', 'Citadel Frequency Vault', 'VIKTOR KANE [INTERCEPT]: "Now evict the least frequently accessed key—breaking ties by recency—without losing strict line-rate speed."', {
+  m('N25', 3, 'BOSS', 'BOSS: BUSY MEMORY', 'Busy-Key Memory Vault', 'VIKTOR KANE [INTERCEPT]: "Now kick out whichever key has been used the fewest times—breaking ties by dropping the oldest unused one—and keep every step instant."', {
     problemId: 'wf-lfu-cache-sim', isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['System Design'],
   }),
 
   // ==================== N26: CRYPTOGRAPHER TRIES ====================
-  m('N26', 1, 'MAIN', 'OP: CALLSIGN INDEX', 'Stealth Callsign Index', 'LT. ARIA: "Index hostile callsigns live for instant exact verification and shared-prefix intercepts as comms spike."', {
+  m('N26', 1, 'MAIN', 'OP: CALLSIGN BOOK', 'Live Callsign Lookup', 'LT. ARIA: "Enemy callsigns are flooding the spire—store them on the fly so we can instantly check if a full callsign exists or if any stored callsign starts with a given pattern."', {
     problemId: 'wf-trie-prefix-sim', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Trie'],
   }),
-  m('N26', 2, 'GATED', 'JOINT: KEY CLASH', 'Peak Key-Pair Divergence', 'LT. ARIA: "Joint Op with Enigma—extract the pair of 32-bit launch keys producing the single highest bitwise XOR."', {
+  m('N26', 2, 'GATED', 'JOINT: KEY CLASH', 'Strongest Key Clash', 'LT. ARIA: "Joint mission with Enigma—pick the two 32-bit launch keys whose bitwise XOR gives the single biggest result."', {
     problemId: 'wf-max-xor-pair', requiredSectors: ['N13'], xpReward: 270, estimatedDifficulty: 'Medium', recommendedTags: ['Bitwise Trie'],
   }),
-  m('N26', 3, 'BOSS', 'BOSS: CHAIN CODEWORD', 'Chain-Verified Codeword', 'CPT. VANCE: "Locate the longest valid codeword built one verified prefix character at a time—smallest alphabetically on ties."', {
+  m('N26', 3, 'BOSS', 'BOSS: STEP CODEWORD', 'Step-by-Step Codeword', 'CPT. VANCE: "Find the longest codeword in our list that can be built one letter at a time with every shorter starting piece also in the list—pick the earliest alphabetical one on a tie."', {
     problemId: 'wf-longest-word-trie', isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Medium', recommendedTags: ['Trie', 'DFS'],
   }),
 
   // ==================== N27: WARDEN UNION-FIND & MST ====================
-  m('N27', 1, 'MAIN', 'OP: RELAY CLUSTERS', 'Citadel Alliance Census', 'CPT. VANCE: "Count how many disconnected Citadel relay clusters are still broadcasting inside this adjacency grid."', {
+  m('N27', 1, 'MAIN', 'OP: TOWER GROUPS', 'Citadel Relay Groups', 'CPT. VANCE: "Check this connection table and count how many separate, unconnected groups of Citadel relay towers are still on the air."', {
     problemId: 'wf-num-provinces', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Union-Find'],
   }),
-  m('N27', 2, 'MAIN', 'OP: SABOTAGE LOOP', 'Redundant Sabotage Wire', 'SGT. KNOX: "Kane spliced one extra cable to close a backup power loop—call out the exact redundant link to cut."', {
+  m('N27', 2, 'MAIN', 'OP: LOOP WIRE', 'Extra Sabotage Wire', 'SGT. KNOX: "Kane spliced one extra cable into our tower network to form a hidden backup loop—tell us the exact extra wire to snip so the loop breaks."', {
     problemId: 'wf-redundant-connection', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Union-Find'],
   }),
-  m('N27', 3, 'BOSS', 'BOSS: FIBER BACKBONE', 'Citadel Fiber Backbone', 'LT. ARIA: "Link every friendly Citadel tower into one unified comms grid using the minimum total Manhattan fiber length."', {
+  m('N27', 3, 'BOSS', 'BOSS: FIBER WEB', 'Citadel Cable Network', 'LT. ARIA: "Link every friendly Citadel tower into one connected network using the shortest possible total straight grid cable length."', {
     problemId: 'wf-min-cost-connect', isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Medium', recommendedTags: ['MST', 'Union-Find'],
   }),
 
   // ==================== N28: INTERCEPTOR STRING MATCH ====================
-  m('N28', 1, 'MAIN', 'OP: WORM SIGNATURE', 'Polymorphic Worm Locator', 'LT. ARIA: "Spot the opening index of Kane\'s worm signature inside this transmission stream without stalling."', {
+  m('N28', 1, 'MAIN', 'OP: WORM HUNT', 'Hidden Worm Finder', 'LT. ARIA: "Find the very first position where Kane\'s virus code appears inside this long broadcast—without getting slowed down by repeating decoy patterns."', {
     problemId: 'wf-kmp-first-match', xpReward: 125, estimatedDifficulty: 'Easy', recommendedTags: ['KMP', 'Strings'],
   }),
-  m('N28', 2, 'MAIN', 'OP: HEADER BORDER', 'Encrypted Header Border', 'LT. ARIA: "Extract the longest strict border acting as both prefix and suffix of Eclipse\'s polymorphic auth header."', {
+  m('N28', 2, 'MAIN', 'OP: MATCHING EDGES', 'Matching Header Edges', 'LT. ARIA: "Find the longest piece (shorter than the full text) that appears at both the very start and the very end of Kane\'s lock header."', {
     problemId: 'wf-longest-happy-prefix', xpReward: 165, estimatedDifficulty: 'Hard', recommendedTags: ['KMP', 'Rolling Hash'],
   }),
-  m('N28', 3, 'BOSS', 'BOSS: FRAME REPAIR', 'Mirrored Auth Frame Repair', 'ECLIPSE [INTERCEPT]: "I sheared the leading bytes off your override frame—prepend the fewest characters to restore complete symmetry."', {
+  m('N28', 3, 'BOSS', 'BOSS: FRAME REPAIR', 'Broken Mirror Code', 'VIKTOR KANE [INTERCEPT]: "I chopped the front off your override code, Ghost-7—add the fewest letters possible to the front to make the whole code read the same forward and backward again."', {
     problemId: 'wf-shortest-palindrome', isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['KMP'],
   }),
 
   // ==================== N29: RADAR SWEEP & SPEC OPS (CITADEL ZERO FINALE) ====================
-  m('N29', 1, 'MAIN', 'OP: PRIME SHIELD', 'Citadel Prime Shield Array', 'LT. ARIA: "Full circle from the border wall—Kane scaled his prime lock to five million frequencies! Count every prime strictly below N fast."', {
+  m('N29', 1, 'MAIN', 'OP: PRIME SHIELD', 'Citadel Prime Shield', 'LT. ARIA: "Full circle from the border wall—Kane scaled his prime lock up to five million! Count every prime number smaller than N before his shield seals."', {
     problemId: 'wf-count-primes', xpReward: 165, estimatedDifficulty: 'Medium', recommendedTags: ['Sieve', 'Number Theory'],
   }),
-  m('N29', 2, 'MAIN', 'OP: SORTIE PEAK', 'Concurrent Sortie Channels', 'SGT. KNOX: "Every strike bird is airborne over Citadel Zero—calculate the peak number of radar channels overlapping at once."', {
+  m('N29', 2, 'MAIN', 'OP: BUSY SKIES', 'Peak Radar Channels', 'SGT. KNOX: "Every allied jet is in the air over Citadel Zero—find the highest number of flights overlapping in the sky at the exact same time."', {
     problemId: 'wf-meeting-rooms-min', xpReward: 165, estimatedDifficulty: 'Medium', recommendedTags: ['Sweep Line', 'Heap'],
   }),
-  m('N29', 3, 'MAIN', 'OP: EMP BALANCE', 'EMP Counter-Weight Balance', 'LT. ARIA: "Forty EMP stabilizer cells—far too many for brute subsets. Land as close as possible to the core counter-weight."', {
+  m('N29', 3, 'MAIN', 'OP: EMP BALANCE', 'EMP Core Balance', 'LT. ARIA: "Forty EMP power cells are way too many to check every group one by one—pick any subset of cells whose sum lands as close as possible to our target balance."', {
     problemId: 'wf-closest-subseq-sum', xpReward: 195, estimatedDifficulty: 'Hard', recommendedTags: ['Meet in the Middle'],
   }),
-  m('N29', 4, 'BOSS', 'BOSS: CITADEL ZERO', 'Operation IronHorizon: Core Shutdown', 'GHOST-7: "Final trigger—lock maximum strike windows before Kane\'s deadlines expire and pull Obsidian Eclipse\'s plug."', {
+  m('N29', 4, 'BOSS', 'BOSS: CITADEL ZERO', 'Operation IronHorizon: Core Shutdown', 'GHOST-7: "This is the final push—each strike window lasts only a few days and we can hit at most one per day. Hit as many targets as possible and pull the plug on Obsidian Eclipse."', {
     problemId: 'wf-max-events-attend', isBossHidden: true, xpReward: 500, estimatedDifficulty: 'Hard', recommendedTags: ['Sweep Line', 'Heap', 'Greedy'],
   }),
 
   // ==================== V01 - V04: OPTIONAL BLACK-VAULT ARCHIVE ====================
-  m('V01', 1, 'MAIN', 'VAULT: STATIC TELEMETRY', 'Static Range Minimum Radar', 'LT. ARIA: "Black-Vault Drive One—answer tens of thousands of static range minimum radar queries at instant speed."', {
+  m('V01', 1, 'MAIN', 'VAULT: FIXED RADAR', 'Fast Sector Low-Point', 'LT. ARIA: "Black-Vault Drive One—this radar log never changes, but we need to answer tens of thousands of questions asking for the lowest reading in any slice right away."', {
     problemId: 'wf-sparse-table-rmq', xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Sparse Table', 'Range Query'],
   }),
-  m('V01', 2, 'MAIN', 'VAULT: ANCESTOR JUMP', 'Deep Hierarchy Ancestor Jump', 'CPT. VANCE: "Kane\'s command hierarchy runs fifty thousand ranks deep—jump straight to any node\'s Kth superior without climbing step by step."', {
+  m('V01', 2, 'MAIN', 'VAULT: RANK JUMP', 'Deep Chain-of-Command Jump', 'CPT. VANCE: "Kane\'s command tree runs fifty thousand ranks deep—jump straight to any soldier\'s Kth commander up the chain without climbing one step at a time."', {
     problemId: 'wf-kth-tree-ancestor', xpReward: 185, estimatedDifficulty: 'Hard', recommendedTags: ['Binary Lifting', 'Tree'],
   }),
-  m('V01', 3, 'BOSS', 'BOSS: CRITICAL CONDUITS', 'Critical Conduit Bridges', 'SGT. KNOX: "One shot per target—pinpoint every single-point-of-failure bridge link whose destruction splits Kane\'s bunker network."', {
+  m('V01', 3, 'BOSS', 'BOSS: WEAK LINKS', 'Weak-Link Tunnel Check', 'SGT. KNOX: "We only get one shot per link—find every single tunnel cable whose loss breaks Kane\'s bunker network into disconnected pieces."', {
     problemId: 'wf-tarjan-bridges', isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Tarjan Bridges', 'Graph'],
   }),
-  m('V02', 1, 'MAIN', 'VAULT: LIVE TELEMETRY', 'Dynamic Telemetry Range Sum', 'SGT. KNOX: "Black-Vault Drive Two—handle live telemetry point updates and inclusive range sums without rebuilding prefixes."', {
+  m('V02', 1, 'MAIN', 'VAULT: LIVE TOTALS', 'Live Sector Power Totals', 'SGT. KNOX: "Black-Vault Drive Two—sensor values keep changing on the fly, so update single entries fast and total up any slice from left to right without starting over."', {
     problemId: 'wf-fenwick-range-sum', xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Fenwick BIT'],
   }),
-  m('V02', 2, 'BOSS', 'BOSS: TRAILING SPIKES', 'Trailing Lower-Spike Audit', 'LT. ARIA: "For every live sensor spike, report exactly how many smaller readings trail strictly to its right."', {
+  m('V02', 2, 'BOSS', 'BOSS: RIGHT-SIDE DROPS', 'Right-Side Drop Counter', 'LT. ARIA: "For every sensor reading in the log, count how many smaller readings show up to its right."', {
     problemId: 'wf-count-smaller-after', isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['Fenwick BIT', 'Divide & Conquer'],
   }),
-  m('V03', 1, 'MAIN', 'VAULT: STRONGHOLD CORES', 'Directed Stronghold Cores', 'LT. ARIA: "Black-Vault Drive Three—tally every mutually reachable directed stronghold hidden inside Kane\'s war plans."', {
+  m('V03', 1, 'MAIN', 'VAULT: BUNKER RINGS', 'Connected Bunker Groups', 'LT. ARIA: "Black-Vault Drive Three—following Kane\'s one-way tunnel map, count how many tight groups of bunkers can all reach each other and get back again."', {
     problemId: 'wf-tarjan-scc-count', xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Tarjan SCC'],
   }),
-  m('V03', 2, 'BOSS', 'BOSS: FLEET PAIRING', 'Conduit Strike Fleet Pairing', 'CPT. VANCE: "Pair the maximum number of compatible strike pilots and interceptors across opposing fleet conduits."', {
+  m('V03', 2, 'BOSS', 'BOSS: FLEET PAIRING', 'Pilot-to-Jet Matchup', 'CPT. VANCE: "Match as many trained pilots to compatible fighter jets as possible so no pilot flies two jets and no jet gets assigned twice."', {
     problemId: 'wf-max-bipartite-match', isBossHidden: true, xpReward: 440, estimatedDifficulty: 'Hard', recommendedTags: ['Max-Flow', 'Bipartite Matching'],
   }),
-  m('V04', 1, 'MAIN', 'VAULT: BILLION HORIZON', 'Billion-Step Cadence Beacon', 'LT. ARIA: "Black-Vault Drive Four—N leaps into the billions here; compute the Nth cadence term modulo 10^9+7 without linear stepping."', {
+  m('V04', 1, 'MAIN', 'VAULT: BILLION STEP', 'Billion-Step Signal Pulse', 'LT. ARIA: "Black-Vault Drive Four—here N jumps into the billions, so find the Nth pulse number (remainder after dividing by 10^9 + 7) without stepping forward one count at a time."', {
     problemId: 'wf-matrix-fib-mod', xpReward: 185, estimatedDifficulty: 'Hard', recommendedTags: ['Matrix Exp'],
   }),
-  m('V04', 2, 'MAIN', 'VAULT: UNIQUE FRAGMENTS', 'Linear Substring Inventory', 'VIKTOR KANE [ARCHIVED ECHO]: "Count every distinct non-empty substring in strictly linear time—quadratic tables die here."', {
+  m('V04', 2, 'MAIN', 'VAULT: UNIQUE PIECES', 'Unique Code Fragments', 'VIKTOR KANE [INTERCEPT]: "An archived message from my vault, Ghost-7: count every unique non-empty slice of this message in one fast pass—slow nested loops crash right here."', {
     problemId: 'wf-distinct-substrings', xpReward: 210, estimatedDifficulty: 'Hard', recommendedTags: ['Suffix Automaton'],
   }),
-  m('V04', 3, 'BOSS', 'BOSS: CONVEX PARTITION', 'Squared Telemetry Partition', 'CPT. VANCE: "Final Black-Vault Seal—split this telemetry stream into K contiguous blocks minimizing total squared segment load."', {
+  m('V04', 3, 'BOSS', 'BOSS: FINAL SPLIT', 'Final Power Split', 'CPT. VANCE: "Final Black-Vault seal—divide this signal list into K side-by-side blocks so the sum of each block\'s squared total is as small as possible."', {
     problemId: 'wf-min-subarray-partition-cost', isBossHidden: true, xpReward: 500, estimatedDifficulty: 'Hard', recommendedTags: ['Divide & Conquer DP', 'CHT'],
   }),
 ];

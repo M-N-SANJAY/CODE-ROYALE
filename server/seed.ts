@@ -11,6 +11,7 @@ import {
   syncWarfareIronHorizonV14,
   syncWarfareIronHorizonV15,
   syncWarfareIronHorizonV16,
+  syncWarfareIronHorizonV17,
   syncWarfareIronHorizonV9,
   syncWarfareMapLayout,
 } from './campaignSeed.ts';
@@ -83,28 +84,29 @@ export const SEED_PROBLEMS: SeedProblem[] = [
       ],
       returnType: 'int[]',
     },
-    description: `Given an array of integers \`nums\` and an integer \`target\`, return **indices of the two numbers** such that they add up to \`target\`.
+    description: `You are given a list of integers \`nums\` and a single target number \`target\`.
 
-You may assume that each input would have **exactly one solution**, and you may not use the same element twice.
+Find the **two different positions (0-based indexes)** in \`nums\` whose numbers add up to \`target\`.
 
-Return the answer with the smaller index first.`,
-    inputFormat: `Line 1: \`nums\` as space-separated integers (or JSON array \`[2,7,11,15]\`).
-Line 2: integer \`target\`.`,
-    outputFormat: `Return an integer array \`[i, j]\` of the two 0-based indices.`,
+Every test case has **exactly one valid pair**, and you cannot pick the same position twice. Return the two indexes with the smaller index first.`,
+    inputFormat: `Line 1: \`nums\` as space-separated integers (or an array like \`[2,7,11,15]\`).
+Line 2: the integer \`target\`.`,
+    outputFormat: `Return a 2-element array \`[i, j]\` holding the two 0-based indexes with \`i < j\`.`,
     examples: [
       {
         input: '2 7 11 15\n9',
         output: '[0,1]',
-        explanation: 'Because nums[0] + nums[1] == 2 + 7 == 9, return [0, 1].',
+        explanation: 'Index 0 has 2 and index 1 has 7. Together 2 + 7 = 9, so return [0, 1].',
       },
       {
         input: '3 2 4\n6',
         output: '[1,2]',
-        explanation: 'Because nums[1] + nums[2] == 2 + 4 == 6, return [1, 2].',
+        explanation: 'Index 1 has 2 and index 2 has 4. Together 2 + 4 = 6, so return [1, 2].',
       },
       {
         input: '3 3\n6',
         output: '[0,1]',
+        explanation: 'Indexes 0 and 1 both hold 3, and 3 + 3 = 6.',
       },
     ],
     constraints: [
@@ -114,8 +116,8 @@ Line 2: integer \`target\`.`,
       'Only one valid answer exists.',
     ],
     hints: [
-      'A brute force nested loop takes O(N^2). Can you reduce it to O(N)?',
-      'Store each value and its index in a hash map and check if (target - nums[i]) has already been seen.',
+      'Checking every pair with two loops works for tiny lists, but gets slow on large ones.',
+      'As you walk through the list, remember each number and its index in a map so you can instantly check if (target - current) appeared earlier.',
     ],
     boilerplate: {
       javascript: `/**
@@ -175,26 +177,26 @@ public:
       params: [{ name: 's', type: 'string' }],
       returnType: 'boolean',
     },
-    description: `Given a string \`s\` containing just the characters \`'('\`, \`')'\`, \`'{'\`, \`'}'\`, \`'['\` and \`']'\`, determine if the input string is valid.
+    description: `You are given a string \`s\` made only of bracket characters: \`(\`, \`)\`, \`{\`, \`}\`, \`[\`, and \`]\`.
 
-An input string is valid if:
-1. Open brackets must be closed by the same type of brackets.
-2. Open brackets must be closed in the correct order.
-3. Every close bracket has a corresponding open bracket of the same type.`,
-    inputFormat: `A single string \`s\`.`,
-    outputFormat: `Return \`true\` if the string is valid, or \`false\` otherwise.`,
+Check whether all the brackets are properly matched and nested. A string is valid when:
+1. Every opening bracket is closed by the **same type** of bracket.
+2. Brackets close in the **right order** (the most recently opened bracket must close first).
+3. No closing bracket appears without a matching opening bracket before it, and no opening bracket is left unclosed at the end.`,
+    inputFormat: `A single string \`s\` containing only bracket characters.`,
+    outputFormat: `Return \`true\` if all brackets match cleanly, or \`false\` otherwise.`,
     examples: [
-      { input: '()', output: 'true' },
-      { input: '()[]{}', output: 'true' },
-      { input: '(]', output: 'false' },
+      { input: '()', output: 'true', explanation: 'One opening "(" is immediately closed by ")".' },
+      { input: '()[]{}', output: 'true', explanation: 'Each pair opens and closes cleanly in order.' },
+      { input: '(]', output: 'false', explanation: '"(" does not match with "]".' },
     ],
     constraints: [
       '1 <= s.length <= 10^4',
       "s consists of parentheses only '()[]{}'.",
     ],
     hints: [
-      'Use a stack to push opening brackets and pop when matching closing brackets appear.',
-      'If the stack is empty at the end and no mismatch occurred, return true.',
+      'Keep a stack of opening brackets you have seen so far. Whenever a closing bracket arrives, check if it matches the top of the stack.',
+      'At the end, the string is valid only if the stack is completely empty.',
     ],
     boilerplate: {
       javascript: `/**
@@ -254,21 +256,23 @@ public:
       params: [{ name: 's', type: 'string' }],
       returnType: 'int',
     },
-    description: `Given a string \`s\`, find the length of the **longest substring** without repeating characters.`,
-    inputFormat: `A single string \`s\` (may be empty or contain spaces).`,
-    outputFormat: `Return an integer representing the length of the longest substring without duplicate characters.`,
+    description: `You are given a string \`s\`. Find the length of the **longest continuous stretch of characters** (a substring) inside \`s\` where **no character appears more than once**.
+
+Note: A substring must be unbroken—you cannot skip characters in the middle. If \`s\` is empty, return \`0\`.`,
+    inputFormat: `A single string \`s\` (may be empty or include spaces and symbols).`,
+    outputFormat: `Return an integer: the length of the longest unbroken substring with all unique characters.`,
     examples: [
-      { input: 'abcabcbb', output: '3', explanation: 'The answer is "abc", with length 3.' },
-      { input: 'bbbbb', output: '1', explanation: 'The answer is "b", with length 1.' },
-      { input: 'pwwkew', output: '3', explanation: 'The answer is "wke", with length 3.' },
+      { input: 'abcabcbb', output: '3', explanation: 'The longest stretch with all different letters is "abc", which has length 3.' },
+      { input: 'bbbbb', output: '1', explanation: 'Every character is "b", so the longest unique stretch is just "b" (length 1).' },
+      { input: 'pwwkew', output: '3', explanation: '"wke" has 3 unique characters. ("pwke" is not unbroken because it skips a "w".)' },
     ],
     constraints: [
       '0 <= s.length <= 5 * 10^4',
       's consists of English letters, digits, symbols and spaces.',
     ],
     hints: [
-      'Use a sliding window with two pointers (left and right).',
-      'Track each character’s most recent index so you can jump left past duplicates in O(1).',
+      'Slide a window across the string using a left edge and a right edge.',
+      'Remember the last position where each character appeared so you can jump the left edge forward past any repeat.',
     ],
     boilerplate: {
       javascript: `/**
@@ -328,21 +332,23 @@ public:
       params: [{ name: 'height', type: 'int[]' }],
       returnType: 'int',
     },
-    description: `You are given an integer array \`height\` of length \`n\`. There are \`n\` vertical lines drawn such that the two endpoints of the \`i\`-th line are \`(i, 0)\` and \`(i, height[i])\`.
+    description: `You are given an array \`height\` of \`n\` vertical walls standing side by side at positions \`0, 1, ..., n - 1\`. The wall at position \`i\` has height \`height[i]\`.
 
-Find two lines that together with the x-axis form a container, such that the container contains the most water. Return the **maximum amount of water** a container can store.
+Pick **two walls** to act as the left and right sides of a water tank. The amount of water they can hold is:
+- **Width:** the distance between the two walls (\`right - left\`)
+- **Water height:** the height of the **shorter** wall (since water spills over the lower side)
 
-**Notice** that you may not slant the container.`,
-    inputFormat: `A list of space-separated integers representing \`height\`.`,
-    outputFormat: `Return a single integer representing the maximum water area.`,
+So the area held is \`min(height[left], height[right]) * (right - left)\`. Return the **largest amount of water** any two walls can hold.`,
+    inputFormat: `A list of non-negative integers representing wall heights \`height\`.`,
+    outputFormat: `Return a single integer: the maximum water area any pair of walls can hold.`,
     examples: [
-      { input: '1 8 6 2 5 4 8 3 7', output: '49', explanation: 'Lines at index 1 (height 8) and index 8 (height 7) hold min(8, 7) * (8 - 1) = 49.' },
-      { input: '1 1', output: '1' },
+      { input: '1 8 6 2 5 4 8 3 7', output: '49', explanation: 'Picking wall 1 (height 8) and wall 8 (height 7) gives width 8 - 1 = 7 and water height min(8, 7) = 7, holding 7 * 7 = 49.' },
+      { input: '1 1', output: '1', explanation: 'Only two walls exist at distance 1 with height 1, so they hold 1 * 1 = 1.' },
     ],
     constraints: ['2 <= height.length <= 10^5', '0 <= height[i] <= 10^4'],
     hints: [
-      'The area between l and r is min(height[l], height[r]) * (r - l).',
-      'Start with l = 0, r = n - 1 and move the pointer with the smaller height inward.',
+      'Start with one pointer at the far left wall and one at the far right wall.',
+      'To possibly hold more water as the width shrinks, move the pointer pointing to the shorter wall inward.',
     ],
     boilerplate: {
       javascript: `/**
@@ -403,23 +409,23 @@ public:
       ],
       returnType: 'int',
     },
-    description: `You are given an integer array \`coins\` representing coins of different denominations and an integer \`amount\` representing a total amount of money.
+    description: `You are given an array \`coins\` listing the available coin values, and a target total \`amount\`.
 
-Return the **fewest number of coins** that you need to make up that amount. If that amount of money cannot be made up by any combination of the coins, return \`-1\`.
+You have an **unlimited supply** of every coin in \`coins\`. Find the **smallest number of coins** needed to add up to \`amount\` exactly.
 
-You may assume that you have an infinite number of each kind of coin.`,
-    inputFormat: `Line 1: \`coins\` as space-separated integers.
-Line 2: integer \`amount\`.`,
-    outputFormat: `Return the minimum number of coins, or \`-1\` if impossible.`,
+If it is impossible to reach \`amount\` with the given coins, return \`-1\`. If \`amount\` is \`0\`, return \`0\`.`,
+    inputFormat: `Line 1: \`coins\` as space-separated positive integers.
+Line 2: the target integer \`amount\`.`,
+    outputFormat: `Return the fewest coins needed to make \`amount\`, or \`-1\` if impossible.`,
     examples: [
-      { input: '1 2 5\n11', output: '3', explanation: '11 = 5 + 5 + 1' },
-      { input: '2\n3', output: '-1' },
-      { input: '1\n0', output: '0' },
+      { input: '1 2 5\n11', output: '3', explanation: 'You can make 11 with 5 + 5 + 1, which takes 3 coins.' },
+      { input: '2\n3', output: '-1', explanation: 'Only 2-value coins are available, so you can never make an odd sum of 3.' },
+      { input: '1\n0', output: '0', explanation: 'Target is 0, so 0 coins are needed.' },
     ],
     constraints: ['1 <= coins.length <= 12', '1 <= coins[i] <= 2^31 - 1', '0 <= amount <= 10^4'],
     hints: [
-      'Use bottom-up dynamic programming.',
-      'Let dp[x] be the minimum coins needed for amount x: dp[x] = min(dp[x], dp[x - coin] + 1).',
+      'Build up the answer from amount 0 up to target amount one step at a time.',
+      'For each value x, try using each coin: the fewest coins for x is 1 + best(x - coin).',
     ],
     boilerplate: {
       javascript: `/**
@@ -478,21 +484,25 @@ public:
       params: [{ name: 'height', type: 'int[]' }],
       returnType: 'int',
     },
-    description: `Given \`n\` non-negative integers representing an elevation map where the width of each bar is \`1\`, compute how much water it can trap after raining.`,
-    inputFormat: `Space-separated non-negative integers representing \`height\`.`,
-    outputFormat: `Return total units of trapped rain water.`,
+    description: `You are given a list of non-negative integers \`height\`, where each number represents the height of a bar of width \`1\` standing side by side.
+
+After heavy rain, water gets caught in the low gaps between taller bars. For any position \`i\`, water can sit above bar \`i\` up to the level of the **shorter** of the tallest wall to its left and the tallest wall to its right.
+
+Return the **total units of trapped water** across the entire map.`,
+    inputFormat: `Space-separated non-negative integers representing bar heights \`height\`.`,
+    outputFormat: `Return a single integer: the total units of water trapped.`,
     examples: [
       {
         input: '0 1 0 2 1 0 1 3 2 1 2 1',
         output: '6',
-        explanation: 'The elevation map traps 6 units of rain water.',
+        explanation: 'Water pools in the dips between bars of heights 1-2 (1 unit), 2-3 (4 units), and 3-2 (1 unit), totaling 6 units.',
       },
-      { input: '4 2 0 3 2 5', output: '9' },
+      { input: '4 2 0 3 2 5', output: '9', explanation: 'All four middle bars sit below the outer walls of height 4 and 5, trapping 2 + 4 + 1 + 2 = 9 units.' },
     ],
     constraints: ['1 <= height.length <= 2 * 10^4', '0 <= height[i] <= 10^5'],
     hints: [
-      'Water trapped at index i is max(0, min(maxLeft[i], maxRight[i]) - height[i]).',
-      'Use two pointers from both ends to achieve O(N) time and O(1) extra space.',
+      'Water above position i equals max(0, min(tallestLeft, tallestRight) - height[i]).',
+      'Walk inward from both ends with two pointers while tracking the highest wall seen on each side.',
     ],
     boilerplate: {
       javascript: `/**
@@ -550,21 +560,23 @@ public:
       params: [{ name: 'head', type: 'ListNode' }],
       returnType: 'ListNode',
     },
-    description: `Given the \`head\` of a singly linked list, reverse the list, and return *the reversed list*.
+    description: `You are given the \`head\` node of a singly linked list where each node points forward to the next node.
 
-The platform automatically constructs the \`ListNode\` linked list from the test input and serializes your returned \`ListNode\` back for verification.`,
+Flip all the links so the list runs **completely backward**, and return the **new head** (which used to be the last node). If the list is empty, return \`null\`.
+
+The platform builds the \`ListNode\` chain for you from the test input and checks your returned \`ListNode\` automatically.`,
     inputFormat: `Line 1: integer \`n\` (number of nodes, \`0\` for an empty list).
 Line 2 (when \`n > 0\`): \`n\` space-separated node values.`,
-    outputFormat: `Return the head of the reversed \`ListNode\` list.`,
+    outputFormat: `Return the new \`head\` node of the reversed linked list.`,
     examples: [
-      { input: '5\n1 2 3 4 5', output: '[5,4,3,2,1]', explanation: '1 -> 2 -> 3 -> 4 -> 5 becomes 5 -> 4 -> 3 -> 2 -> 1.' },
-      { input: '2\n1 2', output: '[2,1]' },
-      { input: '0', output: '[]', explanation: 'Empty linked list returns null / empty list.' },
+      { input: '5\n1 2 3 4 5', output: '[5,4,3,2,1]', explanation: '1 -> 2 -> 3 -> 4 -> 5 flips around to 5 -> 4 -> 3 -> 2 -> 1.' },
+      { input: '2\n1 2', output: '[2,1]', explanation: '2 now points to 1, and 1 points to null.' },
+      { input: '0', output: '[]', explanation: 'An empty list stays empty (null).' },
     ],
     constraints: ['The number of nodes in the list is in the range [0, 5000].', '-5000 <= Node.val <= 5000'],
     hints: [
-      'Maintain three pointers: prev = null, curr = head, and next.',
-      'Re-link curr.next = prev as you advance through the list.',
+      'Keep track of three nodes as you step forward: prev (starts at null), curr (starts at head), and next.',
+      'Save curr.next first, point curr.next back to prev, then move both prev and curr one step forward.',
     ],
     boilerplate: {
       javascript: `/**
@@ -654,21 +666,26 @@ class Solution {
       params: [{ name: 'root', type: 'TreeNode' }],
       returnType: 'int[]',
     },
-    description: `Given the \`root\` of a binary tree, return the *inorder traversal* of its nodes' values (Left → Root → Right).
+    description: `You are given the \`root\` node of a binary tree. Visit every node in **inorder** sequence and return their values in an array.
 
-The platform automatically builds the \`TreeNode\` tree from the level-order test input (supporting \`0\` levels for an empty tree and \`null\` for missing nodes).`,
+**Inorder** always follows the same 3-step rule at every node:
+1. Visit the entire **left** branch first.
+2. Record the **current node's** value.
+3. Visit the entire **right** branch last.
+
+The platform builds the \`TreeNode\` tree for you from the level-order test input (\`0\` means an empty tree, and \`null\` marks missing children).`,
     inputFormat: `Line 1: integer \`levels\` (tree depth; \`0\` for an empty tree).
-Line 2 (when \`levels > 0\`): level-order traversal values separated by spaces, using \`null\` for absent nodes.`,
-    outputFormat: `Return an integer array of node values in inorder sequence.`,
+Line 2 (when \`levels > 0\`): level-order values separated by spaces, using \`null\` for missing nodes.`,
+    outputFormat: `Return an integer array of node values in Left → Root → Right order.`,
     examples: [
-      { input: '3\n1 null 2 3', output: '[1,3,2]', explanation: 'Root is 1, right child is 2, and 2 has left child 3.' },
-      { input: '0', output: '[]', explanation: 'Empty tree (0 levels).' },
-      { input: '1\n1', output: '[1]' },
+      { input: '3\n1 null 2 3', output: '[1,3,2]', explanation: '1 has no left child so we record 1, then go right to 2, visit 2\'s left child 3 first, then record 2.' },
+      { input: '0', output: '[]', explanation: 'An empty tree has no nodes, so return [].' },
+      { input: '1\n1', output: '[1]', explanation: 'Only the root node 1 exists.' },
     ],
     constraints: ['The number of nodes in the tree is in the range [0, 100].', '-100 <= Node.val <= 100'],
     hints: [
-      'Recursively traverse left subtree, visit node.val, then traverse right subtree.',
-      'For an iterative solution, use an explicit stack.',
+      'Write a simple helper function that visits left, adds node.val to the result list, and then visits right.',
+      'You can also do it without recursion by pushing nodes onto a stack as you walk left.',
     ],
     boilerplate: {
       javascript: `/**
@@ -991,4 +1008,5 @@ export function seedDatabaseIfEmpty(): void {
   syncWarfareIronHorizonV14();
   syncWarfareIronHorizonV15();
   syncWarfareIronHorizonV16();
+  syncWarfareIronHorizonV17(SEED_PROBLEMS);
 }

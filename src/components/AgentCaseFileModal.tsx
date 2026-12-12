@@ -214,7 +214,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
             }}
           >
             <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.08em', marginBottom: '6px' }}>
-              BATTLEFIELD ROLE &amp; CAPABILITY BRIEF
+              SQUAD ROLE &amp; OVERVIEW
             </div>
             <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-primary)', lineHeight: 1.65 }}>
               {cf.roleSummary}
@@ -224,7 +224,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
           {/* Combat Powers */}
           <div>
             <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--accent-amber)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Zap size={14} /> AGENT POWERS &amp; TACTICAL ADVANTAGES
+              <Zap size={14} /> KEY SKILLS &amp; WHAT YOU&apos;LL MASTER
             </div>
             <div className="cr-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
               {cf.powers.map((pw, idx) => (
@@ -255,7 +255,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
           {cf.scopeTopics.length > 0 && (
             <div>
               <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Target size={14} /> OPERATIONAL SCOPE
+                <Target size={14} /> TOPICS COVERED
               </div>
               <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
                 {cf.scopeTopics.map((topic) => (
@@ -282,7 +282,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
           {cf.complexityProfile.length > 0 && (
             <div>
               <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--accent-cyan)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Cpu size={14} /> ASYMPTOTIC COMPLEXITY PROFILE
+                <Cpu size={14} /> SPEED &amp; MEMORY GUIDE
               </div>
               <div className="cr-table-wrap">
                 <table className="cr-table" style={{ fontSize: '12.5px' }}>
@@ -315,7 +315,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
           {cf.doctrine.length > 0 && (
             <div>
               <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--verdict-wa)', letterSpacing: '0.06em', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <FileWarning size={14} /> FIELD DOCTRINE &amp; COMBAT PITFALLS
+                <FileWarning size={14} /> FIELD TIPS &amp; COMMON MISTAKES
               </div>
               <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                 {cf.doctrine.map((d, idx) => (

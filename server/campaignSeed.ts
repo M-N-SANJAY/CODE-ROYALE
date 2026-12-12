@@ -85,19 +85,22 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
     problemType: 'stdio',
     functionSignature: { functionName: 'solve', params: [], returnType: 'void' },
     description:
-      'Relay Station Bravo is dark after the Zero-Day blackouts. Before your squad can deploy into contested zones, calibrate your uplink transmitter by printing the exact activation phrase to standard output:\n\n`Hello, Code Royale!`',
-    inputFormat: 'No input is required for this calibration test.',
-    outputFormat: 'Print `Hello, Code Royale!` on a single line (exact spelling and punctuation).',
+      'Relay Station Bravo went completely dark after Viktor Kane\'s blackout attack, and our squad needs a live radio link before heading out. Lt. Aria wants you to test the outpost radio by sending our exact startup greeting.\n\nYour task is simple: print the exact phrase `Hello, Code Royale!` to standard output.\n\nMake sure every letter, capital letter, comma, space, and exclamation mark matches exactly—do not print any extra words or blank lines around it.',
+    inputFormat: 'There is no input for this mission.',
+    outputFormat:
+      'Print the exact single line `Hello, Code Royale!` to standard output (matching spelling, spaces, capitalization, and punctuation).',
     examples: [
       {
         input: '',
         output: 'Hello, Code Royale!',
-        explanation: 'Write the exact greeting phrase to standard output.',
+        explanation:
+          'No input is given. Printing the exact phrase "Hello, Code Royale!" confirms that the radio link is active.',
       },
     ],
     constraints: ['Time complexity: O(1)'],
     hints: [
-      'In JavaScript use console.log("Hello, Code Royale!"); in Python use print("Hello, Code Royale!").',
+      'In JavaScript use console.log("Hello, Code Royale!"), in Python use print("Hello, Code Royale!"), in Java use System.out.println("Hello, Code Royale!"), and in C++ use cout << "Hello, Code Royale!\\n".',
+      'Double-check the comma after "Hello", the single spaces between words, the capital letters, and the exclamation mark at the end.',
     ],
     sampleTestCases: [
       {
@@ -136,15 +139,25 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Two air-drop crates have landed near Extraction Point Alpha containing `a` and `b` med-kits respectively.\n\nReturn the total number of med-kits `a + b` available to the squad.',
-    inputFormat: 'Two integers `a` and `b` passed directly into `supplyTotal(a, b)`.',
+      'Two emergency supply crates just landed near Outpost Zero, and Sgt. Knox needs a quick headcount of our medical kits before the squad moves out.\n\nYou are given two whole numbers, `a` and `b`, passed into the `supplyTotal(a, b)` function. Return their sum, `a + b`.\n\nNote that either number can be positive, zero, or negative (for example, if missing or damaged kits are logged as a negative adjustment), so simply add them together as standard integers.',
+    inputFormat: 'Two whole numbers (integers) `a` and `b` passed directly into `supplyTotal(a, b)`.',
     outputFormat: 'Return a single integer equal to `a + b`.',
     examples: [
-      { input: '12\n18', output: '30', explanation: '12 + 18 = 30 med-kits.' },
-      { input: '0\n45', output: '45' },
+      {
+        input: '12\n18',
+        output: '30',
+        explanation: 'Adding the two crate counts gives 12 + 18 = 30 medical kits.',
+      },
+      {
+        input: '0\n45',
+        output: '45',
+        explanation: 'The first crate has 0 kits and the second has 45, giving 0 + 45 = 45.',
+      },
     ],
     constraints: ['-10^6 <= a, b <= 10^6'],
-    hints: ['Simply return a + b.'],
+    hints: [
+      'Use the addition operator (+) to add a and b, then return the resulting integer directly.',
+    ],
     sampleTestCases: [
       { id: 'tc-boot-2-s1', input: '12\n18', expectedOutput: '30' },
       { id: 'tc-boot-2-s2', input: '0\n45', expectedOutput: '45' },
@@ -172,16 +185,31 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'string',
     },
     description:
-      'Perimeter drones stream a numeric threat index `score`.\n\nClassify the sector threat using branching logic:\n- Return `"LOW"` if `score < 40`\n- Return `"ELEVATED"` if `40 <= score <= 79`\n- Return `"CRITICAL"` if `score >= 80`',
-    inputFormat: 'Single integer `score`.',
-    outputFormat: 'Return `"LOW"`, `"ELEVATED"`, or `"CRITICAL"`.',
+      'Watchtower drones are scanning the ridge outside Outpost Zero and reporting a danger score from `0` to `100`. Captain Vance needs your function to label each score so the squad knows when to sound the alarm.\n\nGiven an integer `score`, return one of three uppercase labels using these exact rules:\n- Return `"LOW"` if `score` is less than `40` (`0` through `39`).\n- Return `"ELEVATED"` if `score` is at least `40` and at most `79` (`40` through `79`).\n- Return `"CRITICAL"` if `score` is `80` or higher (`80` through `100`).\n\nWatch the exact boundary numbers carefully (`40` is `"ELEVATED"` and `80` is `"CRITICAL"`), and make sure your returned word is in ALL CAPS.',
+    inputFormat: 'A single integer `score` between `0` and `100` passed into `classifyThreat(score)`.',
+    outputFormat: 'Return one of the exact uppercase strings: `"LOW"`, `"ELEVATED"`, or `"CRITICAL"`.',
     examples: [
-      { input: '25', output: 'LOW' },
-      { input: '64', output: 'ELEVATED' },
-      { input: '92', output: 'CRITICAL' },
+      {
+        input: '25',
+        output: 'LOW',
+        explanation: '25 is less than 40, so the threat label is "LOW".',
+      },
+      {
+        input: '64',
+        output: 'ELEVATED',
+        explanation: '64 falls between 40 and 79 (inclusive), so the threat label is "ELEVATED".',
+      },
+      {
+        input: '92',
+        output: 'CRITICAL',
+        explanation: '92 is 80 or greater, so the threat label is "CRITICAL".',
+      },
     ],
     constraints: ['0 <= score <= 100'],
-    hints: ['Use an if / else if / else ladder checking thresholds 40 and 80.'],
+    hints: [
+      'Use an if, else if, and else chain to test which range score falls into.',
+      'Check your boundary comparisons (< vs <=) carefully so 39 returns "LOW", 40 returns "ELEVATED", and 80 returns "CRITICAL".',
+    ],
     sampleTestCases: [
       { id: 'tc-boot-3-s1', input: '25', expectedOutput: 'LOW' },
       { id: 'tc-boot-3-s2', input: '64', expectedOutput: 'ELEVATED' },
@@ -210,15 +238,26 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Each extraction pulse emits signal strength equal to its step index `1, 2, ..., n`.\n\nCompute and return the cumulative signal sum `1 + 2 + ... + n`. For `n <= 0`, return `0`.',
-    inputFormat: 'Single integer `n`.',
-    outputFormat: 'Return an integer representing the sum from 1 to `n`.',
+      'Our rescue beacon sends out numbered signal pulses to guide lost squad members back to camp. Pulse `1` has strength `1`, pulse `2` has strength `2`, and so on up to pulse `n`, which has strength `n`.\n\nGiven an integer `n`, calculate and return the total sum of all whole numbers from `1` through `n`: `1 + 2 + 3 + ... + n`.\n\nIf `n` is `0` (or negative), no pulses are fired, so return `0`.',
+    inputFormat: 'A single integer `n` passed into `sumOneToN(n)`.',
+    outputFormat: 'Return a single integer equal to the sum `1 + 2 + ... + n` (or `0` when `n <= 0`).',
     examples: [
-      { input: '5', output: '15', explanation: '1 + 2 + 3 + 4 + 5 = 15.' },
-      { input: '10', output: '55' },
+      {
+        input: '5',
+        output: '15',
+        explanation: 'Adding every whole number from 1 to 5 gives 1 + 2 + 3 + 4 + 5 = 15.',
+      },
+      {
+        input: '10',
+        output: '55',
+        explanation: 'Adding every whole number from 1 to 10 gives 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 55.',
+      },
     ],
     constraints: ['0 <= n <= 10^4'],
-    hints: ['Iterate from 1 to n with a loop, or apply n * (n + 1) / 2 in O(1).'],
+    hints: [
+      'Start a running total at 0, then loop from 1 up to n and add each number to the total.',
+      'Bonus shortcut: the sum of integers from 1 to n is always equal to n * (n + 1) / 2, which calculates the answer in one step.',
+    ],
     sampleTestCases: [
       { id: 'tc-boot-4-s1', input: '5', expectedOutput: '15' },
       { id: 'tc-boot-4-s2', input: '10', expectedOutput: '55' },
@@ -246,15 +285,26 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'string',
     },
     description:
-      'Recon intercepted an enemy radio `callsign` reversed for obfuscation.\n\nReturn the reversed string `s` to decode the operator callsign.',
-    inputFormat: 'String `s`.',
-    outputFormat: 'Return `s` reversed character by character.',
+      'Captain Vance just intercepted a taunting radio message from Viktor Kane\'s scouts, but every callsign inside it was written completely backwards to slow our team down.\n\nGiven a string `s`, return a new string with all of its characters in reverse order—so the last character becomes first, the second-to-last becomes second, and the first character moves to the very end.\n\nKeep every character exactly as given, including capital letters, underscores, and symbols. If `s` has only one character, reversing it simply returns that same character.',
+    inputFormat: 'A non-empty string `s` passed into `reverseCallsign(s)`.',
+    outputFormat: 'Return a string containing the exact characters of `s` in backwards order.',
     examples: [
-      { input: 'GHOST', output: 'TSOHG' },
-      { input: 'VANGUARD', output: 'DRAUGNAV' },
+      {
+        input: 'GHOST',
+        output: 'TSOHG',
+        explanation: 'Reading "GHOST" from right to left gives T, S, O, H, G, which forms "TSOHG".',
+      },
+      {
+        input: 'VANGUARD',
+        output: 'DRAUGNAV',
+        explanation: 'Reading "VANGUARD" from right to left reverses every letter to give "DRAUGNAV".',
+      },
     ],
     constraints: ['1 <= s.length <= 10^4'],
-    hints: ['Build characters from the end toward index 0 or swap mirrored indices.'],
+    hints: [
+      'Start with an empty result string, then loop backwards from the last index down to index 0, adding each character one by one.',
+      'Alternatively, put the characters into a list, swap characters from both ends moving toward the center, and join them back into a string.',
+    ],
     sampleTestCases: [
       { id: 'tc-boot-5-s1', input: 'GHOST', expectedOutput: 'TSOHG' },
       { id: 'tc-boot-5-s2', input: 'ALPHA', expectedOutput: 'AHPLA' },
@@ -284,16 +334,31 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'string',
     },
     description:
-      'Intelligence packets arrive tagged with an integer channel ID `n`. Friendly channels transmit on even IDs, while hostile decoys transmit on odd IDs.\n\nReturn `"EVEN"` if `n` is even, or `"ODD"` if `n` is odd (including negative integers).',
-    inputFormat: 'Single integer `n`.',
-    outputFormat: 'Return `"EVEN"` or `"ODD"`.',
+      'Incoming radio signals at the border gate arrive tagged with an integer channel ID `n`. Lt. Aria discovered that friendly squad channels always use even numbers, while Obsidian Eclipse decoy signals use odd numbers.\n\nGiven an integer `n`, return `"EVEN"` if `n` is even, or `"ODD"` if `n` is odd.\n\nAn **even** number divides into two equal whole parts with nothing left over (including `0` and negative even numbers like `-100`), while an **odd** number always leaves `1` left over (including negative odd numbers like `-7`). Make sure your returned word is in ALL CAPS.',
+    inputFormat: 'A single integer `n` (positive, zero, or negative) passed into `checkParity(n)`.',
+    outputFormat: 'Return the exact uppercase string `"EVEN"` or `"ODD"`.',
     examples: [
-      { input: '42', output: 'EVEN', explanation: '42 is an even integer.' },
-      { input: '17', output: 'ODD', explanation: '17 is an odd integer.' },
-      { input: '-7', output: 'ODD', explanation: '-7 is odd regardless of sign.' },
+      {
+        input: '42',
+        output: 'EVEN',
+        explanation: '42 splits evenly into 2 * 21 with nothing left over, so return "EVEN".',
+      },
+      {
+        input: '17',
+        output: 'ODD',
+        explanation: '17 does not divide evenly by 2 (17 = 2 * 8 with 1 left over), so return "ODD".',
+      },
+      {
+        input: '-7',
+        output: 'ODD',
+        explanation: 'A minus sign does not change whether a number is even or odd. Since 7 is odd, -7 is also "ODD".',
+      },
     ],
     constraints: ['-10^9 <= n <= 10^9'],
-    hints: ['Check whether n is evenly divisible by 2; watch negative sign behavior across languages.'],
+    hints: [
+      'Use the remainder operator (%) with 2. Checking whether n % 2 === 0 works cleanly for positive numbers, zero, and negative numbers alike.',
+      'Be careful not to check n % 2 === 1 for odd numbers—in languages like JavaScript, Java, and C++, (-7) % 2 evaluates to -1 instead of 1.',
+    ],
     sampleTestCases: [
       { id: 'tc-nt-1-s1', input: '42', expectedOutput: 'EVEN' },
       { id: 'tc-nt-1-s2', input: '17', expectedOutput: 'ODD' },
@@ -322,15 +387,26 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Every convoy manifest is stamped with an integer routing code `n`. The sector routing key hides in the **ones place** (the final decimal digit) of `|n|`.\n\nExtract and return that non-negative final digit.',
-    inputFormat: 'Single integer `n`.',
-    outputFormat: 'Return an integer in `[0, 9]`.',
+      'Every enemy supply truck carries an integer ID code `n` on its route sheet. Lt. Aria figured out that the truck\'s real destination code is always hidden in the **last digit**—the single rightmost digit in the ones place.\n\nGiven an integer `n`, extract and return that rightmost decimal digit as a non-negative integer from `0` to `9`.\n\nIf `n` is negative, ignore the minus sign so the returned digit is still positive or zero. For example, `-1204` has a last digit of `4` (not `-4`), and `0` has a last digit of `0`.',
+    inputFormat: 'A single integer `n` (positive, zero, or negative) passed into `lastDigit(n)`.',
+    outputFormat: 'Return a single integer from `0` to `9` representing the last digit of `|n|`.',
     examples: [
-      { input: '4839', output: '9', explanation: 'The final decimal digit of 4839 is 9.' },
-      { input: '-1204', output: '4', explanation: 'Ignoring the minus sign, the final digit is 4.' },
+      {
+        input: '4839',
+        output: '9',
+        explanation: 'Looking at 4839, the rightmost digit in the ones place is 9.',
+      },
+      {
+        input: '-1204',
+        output: '4',
+        explanation: 'Ignoring the minus sign gives 1204, whose rightmost digit is 4.',
+      },
     ],
     constraints: ['-10^9 <= n <= 10^9'],
-    hints: ['Convert to absolute value before isolating the units digit.'],
+    hints: [
+      'First take the absolute value of n (such as Math.abs(n) in JavaScript or abs(n) in Python) so negative inputs become positive.',
+      'The remainder when dividing a non-negative integer by 10 (abs(n) % 10) always gives its rightmost digit.',
+    ],
     sampleTestCases: [
       { id: 'tc-nt-2-s1', input: '4839', expectedOutput: '9' },
       { id: 'tc-nt-2-s2', input: '-1204', expectedOutput: '4' },
@@ -359,15 +435,26 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Before disarming an encrypted warhead relay, verify its telemetry integrity checksum: the sum of every decimal digit of `|n|`.\n\nCompute and return the total sum of all digits of `|n|`.',
-    inputFormat: 'Single integer `n`.',
-    outputFormat: 'Return integer sum of digits of `|n|`.',
+      'Sgt. Knox refuses to disarm a captured warhead relay until we verify its safety code. A genuine code always matches its **digit checksum**—the total you get by adding every individual decimal digit in the number together.\n\nGiven an integer `n`, compute and return the sum of all digits of `n`.\n\nIf `n` is negative, ignore the minus sign and add its digits normally (for example, `-777` gives `7 + 7 + 7 = 21`). If `n` is `0`, its only digit is `0`, so return `0`.',
+    inputFormat: 'A single integer `n` (positive, zero, or negative) passed into `sumOfDigits(n)`.',
+    outputFormat: 'Return a single non-negative integer equal to the sum of all digits in `|n|`.',
     examples: [
-      { input: '9045', output: '18', explanation: '9 + 0 + 4 + 5 = 18.' },
-      { input: '-777', output: '21', explanation: '7 + 7 + 7 = 21.' },
+      {
+        input: '9045',
+        output: '18',
+        explanation: 'The digits of 9045 are 9, 0, 4, and 5. Adding them gives 9 + 0 + 4 + 5 = 18.',
+      },
+      {
+        input: '-777',
+        output: '21',
+        explanation: 'Ignoring the minus sign leaves 777. Adding its digits gives 7 + 7 + 7 = 21.',
+      },
     ],
     constraints: ['-10^9 <= n <= 10^9'],
-    hints: ['Strip digits one place at a time from Math.abs(n) until zero remains.'],
+    hints: [
+      'Take the absolute value of n first so you only work with positive digits.',
+      'Use a loop: grab the rightmost digit with x % 10, add it to your running sum, and remove that digit using integer division by 10 until x reaches 0.',
+    ],
     sampleTestCases: [
       { id: 'tc-nt-3-s1', input: '9045', expectedOutput: '18' },
       { id: 'tc-nt-3-s2', input: '-777', expectedOutput: '21' },
@@ -395,16 +482,31 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'boolean',
     },
     description:
-      'Unjammable stealth frequencies exist only on **prime numbers** (`n >= 2` divisible solely by `1` and itself).\n\nReturn `true` if `n` is prime, and `false` otherwise.',
-    inputFormat: 'Single integer `n`.',
-    outputFormat: 'Return boolean `true` or `false`.',
+      'Viktor Kane sealed the northern fortress wall behind a frequency lock that only opens for **prime numbers**. If our squad sends the wrong channel, the perimeter sentry guns spin up right away.\n\nGiven an integer `n`, return `true` if `n` is a prime number, and `false` otherwise.\n\nA **prime number** is a whole number of at least `2` that can only be divided evenly by `1` and itself (with no remainder). That means `2` is the smallest prime number, while `1`, `0`, and all negative numbers are **not** prime. Keep in mind that `n` can be as large as `1,000,000,000`, so your check needs to be fast.',
+    inputFormat: 'A single integer `n` (from `-10^5` up to `10^9`) passed into `isPrime(n)`.',
+    outputFormat: 'Return the boolean `true` if `n` is prime, or `false` if it is not.',
     examples: [
-      { input: '29', output: 'true', explanation: '29 is divisible only by 1 and 29.' },
-      { input: '1', output: 'false', explanation: '1 is not prime.' },
-      { input: '51', output: 'false', explanation: '51 = 3 * 17.' },
+      {
+        input: '29',
+        output: 'true',
+        explanation: '29 is at least 2 and its only exact divisors are 1 and 29, so it is prime.',
+      },
+      {
+        input: '1',
+        output: 'false',
+        explanation: 'Prime numbers must be 2 or greater, so 1 is not prime.',
+      },
+      {
+        input: '51',
+        output: 'false',
+        explanation: '51 divides evenly by 3 and 17 (3 * 17 = 51), so it is not prime.',
+      },
     ],
     constraints: ['-10^5 <= n <= 10^9'],
-    hints: ['Any composite number n has at least one factor not exceeding sqrt(n).'],
+    hints: [
+      'Immediately return false whenever n < 2, and return true when n is 2.',
+      'You do not need to test every number up to n - 1. If n is not prime, at least one of its factors is less than or equal to the square root of n—so only test divisors d while d * d <= n.',
+    ],
     sampleTestCases: [
       { id: 'tc-nt-4-s1', input: '29', expectedOutput: 'true' },
       { id: 'tc-nt-4-s2', input: '51', expectedOutput: 'false' },
@@ -437,15 +539,26 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Two oscillating carrier periods `a` and `b` are drifting out of sync across the border wall.\n\nHarmonize both channels by returning their **Greatest Common Divisor** `gcd(|a|, |b|)`.',
-    inputFormat: 'Two integers `a` and `b`.',
-    outputFormat: 'Return non-negative integer `gcd(|a|, |b|)`.',
+      'Two satellite relay clocks along the border have drifted out of step, threatening to cut off our squad\'s secure radio link. Sgt. Knox needs the largest time unit that fits evenly into both clock cycles so we can lock them back together.\n\nGiven two integers `a` and `b`, return their **Greatest Common Divisor (GCD)**—the largest positive whole number that divides both `|a|` and `|b|` evenly with no remainder.\n\nIgnore any minus signs on `a` or `b` so the answer is never negative. If one of the numbers is `0`, every positive integer divides `0` evenly, so the GCD is simply the absolute value of the other number (and if both are `0`, return `0`).',
+    inputFormat: 'Two integers `a` and `b` (positive, zero, or negative) passed into `computeGcd(a, b)`.',
+    outputFormat: 'Return a single non-negative integer equal to the greatest common divisor of `|a|` and `|b|`.',
     examples: [
-      { input: '48\n18', output: '6', explanation: 'Greatest common divisor of 48 and 18 is 6.' },
-      { input: '0\n25', output: '25' },
+      {
+        input: '48\n18',
+        output: '6',
+        explanation: 'The positive divisors of 48 are 1, 2, 3, 4, 6, 8, 12, 16, 24, 48, and for 18 they are 1, 2, 3, 6, 9, 18. The largest number in both lists is 6.',
+      },
+      {
+        input: '0\n25',
+        output: '25',
+        explanation: 'Every positive integer divides 0 evenly, so the largest divisor shared by 0 and 25 is 25.',
+      },
     ],
     constraints: ['-10^9 <= a, b <= 10^9'],
-    hints: ['Euclidean algorithm reduces (a, b) -> (b, a % b) rapidly until b reaches 0.'],
+    hints: [
+      'Convert both a and b to their absolute values first so you only work with non-negative numbers.',
+      'Checking every divisor up to min(a, b) is too slow for numbers up to 10^9. Instead, use the Euclidean algorithm: repeatedly replace (a, b) with (b, a % b) until b reaches 0, then return a.',
+    ],
     sampleTestCases: [
       { id: 'tc-nt-5-s1', input: '48\n18', expectedOutput: '6' },
       { id: 'tc-nt-5-s2', input: '0\n25', expectedOutput: '25' },
@@ -476,18 +589,22 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Spin up an emergency decoy beacon by broadcasting **ANY valid prime number** inside the safe band `[low, high]` inclusive.\n\n**Flexible Output:** Any prime integer `p` satisfying `low <= p <= high` is accepted.',
-    inputFormat: 'Two integers `low` and `high` (guaranteed at least one prime exists in `[low, high]`).',
+      'To slip our breach team past Kane\'s listening posts unseen, Captain Vance wants to fire up a decoy radio beacon on a clean channel somewhere between `low` and `high`.\n\nGiven two integers `low` and `high`, find and return **any prime number** `p` inside the inclusive range from `low` to `high` (`low <= p <= high`). Remember that a prime number is a whole number of at least `2` that is only divisible by `1` and itself.\n\n**Multiple Valid Answers:** You are guaranteed that at least one prime number exists in `[low, high]`. When more than one prime sits inside that range, returning **any one** of them is accepted.',
+    inputFormat:
+      'Two positive integers `low` and `high` (`low <= high`) passed into `anyPrimeInRange(low, high)`. At least one prime is guaranteed to exist in `[low, high]`.',
     outputFormat: 'Return any prime integer `p` such that `low <= p <= high`.',
     examples: [
       {
         input: '10\n20',
         output: '11',
-        explanation: '11, 13, 17, or 19 are all accepted prime beacons.',
+        explanation: 'The prime numbers from 10 to 20 are 11, 13, 17, and 19. Returning 11 (or any of the other three) is accepted.',
       },
     ],
     constraints: ['1 <= low <= high <= 100'],
-    hints: ['Scan from low to high and return the first prime integer found.'],
+    hints: [
+      'Write a small helper function that checks whether a single integer is prime.',
+      'Loop from low up to high one number at a time, and return the very first number that passes your prime check.',
+    ],
     sampleTestCases: [
       {
         id: 'tc-nt-6-s1',
@@ -541,15 +658,27 @@ const CAMPAIGN_PROBLEMS: CampaignSeedProblem[] = [
       returnType: 'int',
     },
     description:
-      'Sorted missile bank frequencies `nums` (strictly ascending) span the IronCore perimeter.\n\nLocate `target` and return its `0`-based index, or `-1` if `target` is absent.',
-    inputFormat: 'Sorted integer array `nums` and integer `target`.',
-    outputFormat: 'Return index of `target`, or `-1`.',
+      'We have breached the outer gates of Fortress IronCore! Inside the control room, the missile bank stores its targeting frequencies in an integer list `nums`, sorted cleanly from smallest to largest with no duplicate values.\n\nGiven the sorted array `nums` and a frequency `target`, locate `target` and return its **0-based index** (meaning the first element is at index `0`, the second at index `1`, and so on). If `target` does not appear anywhere in `nums`, return `-1`.\n\nBecause the launch timer is running down, your solution should take advantage of the sorted order to find `target` quickly instead of checking every element one by one.',
+    inputFormat:
+      'A strictly increasing (sorted, no duplicates) integer array `nums` and an integer `target` passed into `binarySearch(nums, target)`.',
+    outputFormat: 'Return the 0-based integer index of `target` inside `nums`, or `-1` if it is not found.',
     examples: [
-      { input: '[-1,0,3,5,9,12]\n9', output: '4' },
-      { input: '[-1,0,3,5,9,12]\n2', output: '-1' },
+      {
+        input: '[-1,0,3,5,9,12]\n9',
+        output: '4',
+        explanation: 'Using 0-based positions: index 0 is -1, index 1 is 0, index 2 is 3, index 3 is 5, and index 4 is 9. Since 9 sits at index 4, return 4.',
+      },
+      {
+        input: '[-1,0,3,5,9,12]\n2',
+        output: '-1',
+        explanation: 'The number 2 does not exist anywhere in [-1, 0, 3, 5, 9, 12], so return -1.',
+      },
     ],
     constraints: ['1 <= nums.length <= 10^4', 'nums is strictly ascending'],
-    hints: ['Maintain lo = 0, hi = nums.length - 1 and narrow half the search space each iteration.'],
+    hints: [
+      'Use binary search: track the active search range with two pointers, lo = 0 and hi = nums.length - 1, and inspect the middle index mid = (lo + hi) / 2 using integer division.',
+      'If nums[mid] equals target, return mid. If nums[mid] is smaller than target, move lo to mid + 1 to search the right half; otherwise move hi to mid - 1 to search the left half. If lo passes hi, return -1.',
+    ],
     sampleTestCases: [
       { id: 'tc-bs-1-s1', input: '[-1,0,3,5,9,12]\n9', expectedOutput: '4' },
       { id: 'tc-bs-1-s2', input: '[-1,0,3,5,9,12]\n2', expectedOutput: '-1' },
@@ -1695,6 +1824,107 @@ export function syncWarfareIronHorizonV16(): void {
       mission.storyHook
     );
     // Keep Warfare-native problems cleanly titled with unique military names; preserve core prob-* titles for the main Problems tab
+    if (
+      mission.problemId.startsWith('wf-') ||
+      mission.problemId.startsWith('ars-') ||
+      mission.problemId.startsWith('camp-')
+    ) {
+      updateTitleAndDesc.run(mission.plannedTitle, briefed, mission.problemId);
+    } else {
+      updateDesc.run(briefed, mission.problemId);
+    }
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationId,
+    new Date().toISOString()
+  );
+}
+
+function composeSimpleMissionBrief(
+  baseDesc: string,
+  sectorName: string,
+  sceneLine: string,
+  missionTitle: string,
+  storyHook: string
+): string {
+  let clean = baseDesc.trim();
+  if (clean.startsWith('> **')) {
+    const lines = clean.split('\n');
+    let idx = 0;
+    while (idx < lines.length && lines[idx].trim().startsWith('>')) {
+      idx++;
+    }
+    while (idx < lines.length && lines[idx].trim() === '') {
+      idx++;
+    }
+    clean = lines.slice(idx).join('\n').trim();
+  }
+  clean = clean
+    .replace(/^(?:###\s+Your Task\s*\n+|\*\*(?:Mission\s+)?Objective:\*\*\s*)/i, '')
+    .trim();
+
+  const cleanScene = sceneLine.replace(/^\[|\]$/g, '').trim();
+  const speakerMatch = storyHook.trim().match(/^([A-Z0-9.\s[\]-]{2,32}):\s*(.+)$/);
+  const formattedDispatch = speakerMatch
+    ? `**${speakerMatch[1].trim()}:** ${speakerMatch[2].trim()}`
+    : storyHook.trim();
+
+  const headerContext = cleanScene || sectorName;
+  return `> **${missionTitle}** · *${headerContext}*\n>\n> ${formattedDispatch}\n\n### Your Task\n\n${clean}`;
+}
+
+export function syncWarfareIronHorizonV17(
+  coreSeedProblems: Array<{
+    id: string;
+    description: string;
+    inputFormat: string;
+    outputFormat: string;
+    examples: Array<{ input: string; output: string; explanation?: string }>;
+    hints: string[];
+  }> = []
+): void {
+  const db = getDb();
+  const migrationId = 'v17_ironhorizon_simple_clear_story_and_problems';
+  const applied = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationId);
+  if (applied) return;
+
+  runWarfareCatalogSync('v17_ironhorizon_simple_clear_catalog', true);
+
+  const updateProblemCopy = db.prepare(
+    `UPDATE problems
+     SET description = ?, input_format = ?, output_format = ?, examples_json = ?, hints_json = ?
+     WHERE id = ?`
+  );
+
+  for (const p of [...CAMPAIGN_PROBLEMS, ...WARFARE_PLAYABLE_PROBLEMS, ...coreSeedProblems]) {
+    updateProblemCopy.run(
+      p.description,
+      p.inputFormat,
+      p.outputFormat,
+      JSON.stringify(p.examples),
+      JSON.stringify(p.hints),
+      p.id
+    );
+  }
+
+  const sectorById = new Map(WARFARE_SECTORS.map((s) => [s.id, s]));
+  const readProb = db.prepare('SELECT description FROM problems WHERE id = ?');
+  const updateDesc = db.prepare('UPDATE problems SET description = ? WHERE id = ?');
+  const updateTitleAndDesc = db.prepare('UPDATE problems SET title = ?, description = ? WHERE id = ?');
+
+  for (const mission of WARFARE_MISSIONS) {
+    const row = readProb.get(mission.problemId) as { description: string } | undefined;
+    if (!row) continue;
+    const sector = sectorById.get(mission.sectorId);
+    const sceneLine = sector ? sector.storyBrief.split('\n')[0] || '' : '';
+    const briefed = composeSimpleMissionBrief(
+      row.description,
+      sector?.agentName || mission.sectorId,
+      sceneLine,
+      mission.plannedTitle,
+      mission.storyHook
+    );
     if (
       mission.problemId.startsWith('wf-') ||
       mission.problemId.startsWith('ars-') ||

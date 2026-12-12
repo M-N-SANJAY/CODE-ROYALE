@@ -1064,19 +1064,19 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               {
                 act: 'ACT I : BORDER BREACH',
                 color: 'var(--accent-blue)',
-                summary: "Shatter Kane's prime-locked border wall, sweep raw bunker feeds, and crack the outer IronCore firewall.",
+                summary: "Break through Viktor Kane's northern border wall, clear Bunker One, and get past the outer defenses.",
                 ids: ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'N09'],
               },
               {
                 act: 'ACT II : OPERATION IRONCORE',
                 color: 'var(--verdict-ac)',
-                summary: 'Infiltrate the subterranean missile complex: snipe rotated rings, raid the command vault, and survive flooded extraction tunnels.',
+                summary: 'Fight your way through the underground IronCore missile base, crack the command vaults, and cross the flooded tunnels.',
                 ids: ['N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N17', 'N18', 'N19', 'N20', 'N21', 'N22'],
               },
               {
                 act: 'ACT III : CITADEL ZERO',
                 color: 'var(--verdict-wa)',
-                summary: "Storm the mountaintop Obsidian Citadel, shatter the mass Prime Shield Array, and pull Eclipse's kill switch before launch.",
+                summary: "Climb to the mountaintop Obsidian Citadel, shut down Kane's shield grid, and stop the missile launch before time runs out.",
                 ids: ['N23', 'N24', 'N25', 'N26', 'N27', 'N28', 'N29'],
               },
             ].map((stage) => {
@@ -1114,9 +1114,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           {/* Live Opening Intercept */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
             {renderDialogueLine('[FORWARD COMMAND : EASTERN DEFENSE GRID]', 'ribbon-0')}
-            {renderDialogueLine('CPT. VANCE: "Ex-SIGINT architect Viktor Kane just turned Obsidian Eclipse against our own defense grid. Three frontline sectors are dark and the launch countdown is live."', 'ribbon-1')}
-            {renderDialogueLine('SGT. KNOX: "Every sector ahead runs a different lock. Drop by Hangar Delta\'s Live-Fire Range between ops—cold instincts save lives when Kane improvises."', 'ribbon-2')}
-            {renderDialogueLine('VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... you brought Ghost-7. Twenty-nine fortified sectors stand between your squad and Citadel Zero. Come try me."', 'ribbon-3')}
+            {renderDialogueLine('CPT. VANCE: "Former defense chief Viktor Kane just turned our own security grid against us under Obsidian Eclipse. Three border outposts are dark and his launch clock is already ticking."', 'ribbon-1')}
+            {renderDialogueLine('SGT. KNOX: "Every zone ahead uses a different kind of lock. Stop by Hangar Delta\'s Live-Fire Range between missions—practicing without topic hints keeps your instincts sharp when Kane switches things up."', 'ribbon-2')}
+            {renderDialogueLine('VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... so you sent Ghost-7. Twenty-nine fortified zones stand between your squad and Citadel Zero. Come and try to stop me."', 'ribbon-3')}
           </div>
         </div>
       )}
@@ -1420,8 +1420,8 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                     {selectedSector.lockReason === 'arsenal' || selectedSector.lockReason === 'both' ? (
                       <>
                         <strong>Arsenal Readiness Checkpoint:</strong> Solve{' '}
-                        <strong>{selectedSector.arsenalMissing} more Live-Fire drill(s)</strong> ({selectedSector.userArsenalSolved}/
-                        {selectedSector.arsenalRequiredCount}) in the Arsenal Range — cold unlabelled drills mid-campaign keep your instincts sharp.
+                        <strong>{selectedSector.arsenalMissing} more drill(s)</strong> ({selectedSector.userArsenalSolved}/
+                        {selectedSector.arsenalRequiredCount}) in the Arsenal Range — practicing random problems without topic hints between chapters keeps your instincts sharp.
                       </>
                     ) : (
                       <>

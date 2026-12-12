@@ -8,220 +8,220 @@ export interface MilitaryDispatch {
 
 const ACCEPTED_DISPATCHES: MilitaryDispatch[] = [
   {
-    callsign: 'OVERWATCH ACTUAL',
-    headline: 'TARGET NEUTRALIZED — SECTOR SECURED',
-    body: 'All telemetry gates passed clean. Enemy defenses collapsed on first volley. Stand ready for follow-up coordinates.',
+    callsign: 'OVERWATCH',
+    headline: 'TARGET CLEARED — ZONE SECURED',
+    body: 'Every test passed cleanly. Enemy defenses are down—stand by for your next mission.',
   },
   {
     callsign: 'VIPER-01',
-    headline: 'DIRECT HIT — ZERO MARGIN DRIFT',
-    body: 'Precision algorithm landed dead-center inside asymptotic limits. Requisitioning XP and advancing front lines.',
+    headline: 'DIRECT HIT — CLEAN RUN',
+    body: 'Your solution ran fast and stayed well within the limits. Claim your XP and push forward.',
   },
   {
-    callsign: 'PHANTOM ACTUAL',
-    headline: 'PERIMETER BREACHED — CLEAN EXTRACTION',
-    body: 'Silent execution across every hidden test vector. Radar sweeps confirm hostiles completely offline.',
+    callsign: 'PHANTOM LEAD',
+    headline: 'WALL BREACHED — CLEAN ESCAPE',
+    body: 'Every hidden test passed without a hitch. Radar shows the zone is completely clear.',
   },
   {
     callsign: 'IRON COMMAND',
-    headline: 'FIREWALL SHATTERED — TRANSMISSION VERIFIED',
-    body: 'Optimal state transitions confirmed across all edge conditions. Uploading dossier clearance to HQ.',
+    headline: 'LOCK CRACKED — SIGNAL VERIFIED',
+    body: 'Your code handled every tricky case smoothly. Uploading your clearance to Command.',
   },
   {
     callsign: 'TALON SIX',
-    headline: 'LOCK CONFIRMED — ALL SIGNALS GREEN',
-    body: 'Not a single packet dropped across stress bounds. Outstanding combat engineering, Operative.',
+    headline: 'ALL CLEAR — SIGNALS GREEN',
+    body: 'Not a single error even on the toughest tests. Great work out there, Ghost-7.',
   },
   {
     callsign: 'REAPER ONE',
-    headline: 'HOSTILE STRONGHOLD CLEARED',
-    body: 'Payload detonated squarely on target invariants. Squad advancing to next staging beacon.',
+    headline: 'ENEMY OUTPOST CLEARED',
+    body: 'Every check matched right on target. The squad is moving up to the next checkpoint.',
   },
   {
-    callsign: 'SPECTRE COMMAND',
-    headline: 'CIPHER CRACKED — FULL TELEMETRY SYNC',
-    body: 'Every hidden verification case folded without a scratch. Forward recon units have green-lit extraction.',
+    callsign: 'SPECTRE HQ',
+    headline: 'CODE BROKEN — FULL SYNC',
+    body: 'Every hidden test folded without a scratch. The path ahead is open for extraction.',
   },
   {
-    callsign: 'DELTA-ACTUAL',
-    headline: 'AIRSPACE SUPERIORITY ESTABLISHED',
-    body: 'Solution runtime crushed enemy latency thresholds cleanly. Keep that trigger discipline sharp.',
+    callsign: 'DELTA LEAD',
+    headline: 'SKIES CLEAR — MISSION PASSED',
+    body: 'Your solution beat the clock with plenty of time to spare. Keep that momentum going.',
   },
   {
     callsign: 'ANVIL SIX',
-    headline: 'CONVOY SECURED — MISSION ACCOMPLISHED',
-    body: 'All edge traps disarmed before impact. Command logs your efficiency rating at combat peak.',
+    headline: 'CONVOY SAFE — MISSION COMPLETE',
+    body: 'Every trap along the route was disarmed cleanly. Command logged a top score for this run.',
   },
   {
     callsign: 'WRAITH TWO',
-    headline: 'STEALTH INFILTRATION COMPLETE',
-    body: 'Memory overhead stayed razor-thin and complexity held fast under fire. Zero alarms triggered.',
+    headline: 'SILENT ENTRY COMPLETE',
+    body: 'Low memory, fast run time, and zero alarms triggered. Clean work under pressure.',
   },
   {
     callsign: 'CITADEL OPS',
-    headline: 'BEACON LIT — CORRIDOR OPEN',
-    body: 'Test harness reports 100% tactical compliance. Synchronize gear and push toward the next objective.',
+    headline: 'BEACON LIT — ROUTE OPEN',
+    body: 'All tests came back 100% green. Gear up and head toward the next objective.',
   },
   {
     callsign: 'STRIKE FOUR',
-    headline: 'ORDNANCE ON TARGET — ZERO COLLATERAL',
-    body: 'Fast, deterministic, and battle-hardened. Command approves immediate deployment forward.',
+    headline: 'RIGHT ON TARGET',
+    body: 'Fast, reliable, and battle-ready. Command approves moving forward to the next mission.',
   },
   {
-    callsign: 'NOMAD ACTUAL',
-    headline: 'OUTPOST CAPTURED — COMMS RESTORED',
-    body: 'Clean algorithmic strike verified across boundary extremes. Standing by for your next drop order.',
+    callsign: 'NOMAD LEAD',
+    headline: 'OUTPOST CAPTURED — RADIO ONLINE',
+    body: 'Your code passed every edge case from smallest to largest. Ready for your next drop.',
   },
   {
     callsign: 'FALCON LEAD',
-    headline: 'VICTORY CONFIRMED — NEXT TARGET HOT',
-    body: 'Hidden stress vectors cleared with room to spare. Maintain momentum along the supply line.',
+    headline: 'VICTORY CONFIRMED — NEXT TARGET READY',
+    body: 'Heavy stress tests passed with room to spare. Keep pushing forward down the line.',
   },
   {
     callsign: 'SENTINEL PRIME',
-    headline: 'CODE ROYALTY VERIFIED — SECTOR OWNED',
-    body: 'Exemplary complexity discipline and invariant control. HQ marks this sector conquered.',
+    headline: 'MISSION VERIFIED — SECTOR SECURED',
+    body: 'Clean logic and strong speed from start to finish. Command marks this mission cleared.',
   },
 ];
 
 const BOSS_ACCEPTED_DISPATCHES: MilitaryDispatch[] = [
   {
-    callsign: 'HIGH COMMAND : ALPHA',
-    headline: 'BOSS NEUTRALIZED — AGENT RECRUITED TO SQUAD',
-    body: 'Sector Commander has fallen! All supply routes forward are unlocked and joint-operation credentials are now live.',
+    callsign: 'HIGH COMMAND',
+    headline: 'BOSS DEFEATED — DIVISION RECRUITED',
+    body: 'The sector boss is down! New routes ahead are unlocked and joint missions are now open.',
   },
   {
-    callsign: 'GENERAL OVERLORD',
-    headline: 'STRONGHOLD TOPPLED — THEATER CAPTURED',
-    body: 'Classified Boss defenses obliterated under maximum load. Cross-sector tactical alliances are now unlocked.',
+    callsign: 'COMMANDER VANCE',
+    headline: 'STRONGHOLD CAPTURED — SECTOR YOURS',
+    body: 'You broke through the boss defenses under full load. New squad routes and joint ops are ready.',
   },
   {
-    callsign: 'OMEGA ACTUAL',
-    headline: 'DECISIVE STRIKE — SECTOR BOSS ELIMINATED',
-    body: 'You dismantled the division guardian cleanly. Reap bonus XP and claim your sector combat commendation.',
+    callsign: 'OMEGA LEAD',
+    headline: 'DECISIVE WIN — BOSS CLEARED',
+    body: 'You took down the sector guardian cleanly. Collect your bonus XP and claim your division badge.',
   },
 ];
 
 const WRONG_ANSWER_DISPATCHES: MilitaryDispatch[] = [
   {
     callsign: 'FIRE CONTROL',
-    headline: 'SHELLS LANDED OFF-TARGET — RECALIBRATE',
-    body: 'Telemetry mismatch detected on hostile edge vectors. Check boundary indices, signs, and initialization state.',
+    headline: 'SHOT MISSED — CHECK YOUR LOGIC',
+    body: 'Your output did not match on one of the tests. Double-check starting values, signs, and edge indices.',
   },
   {
-    callsign: 'OVERWATCH ACTUAL',
-    headline: 'TARGET EVADED — RE-ACQUIRE COORDINATES',
-    body: 'Output diverged from expected strike pattern. Inspect off-by-one boundaries and empty/duplicate cases.',
+    callsign: 'OVERWATCH',
+    headline: 'TARGET SLIPPED AWAY — RECHECK OUTPUT',
+    body: 'The result was slightly off from what we expected. Look closely for off-by-one bugs or empty inputs.',
   },
   {
     callsign: 'RECON SIX',
-    headline: 'DECOY HIT — ADJUST TRAJECTORY',
-    body: 'Your logic passed shallow probes but tripped on a hidden invariant. Trace small counterexamples line by line.',
+    headline: 'HIT A DECOY — ADJUST YOUR PLAN',
+    body: 'Your code passed simple checks but missed a trickier case. Walk through a small test case step by step.',
   },
   {
     callsign: 'VANGUARD OPS',
-    headline: 'MISFIRE ON HIDDEN VECTOR — HOLD POSITION',
-    body: 'Something subtle shifted under stress inputs—watch integer overflow, modulo negatives, or tie-break order.',
+    headline: 'MISSED ON A HIDDEN TEST — HOLD POSITION',
+    body: 'Something tripped up on a harder case—watch out for large numbers, negative values, or tie-breaking order.',
   },
   {
     callsign: 'DELTA CONTROL',
-    headline: 'SIGNAL DRIFT DETECTED — ABORT & AUDIT',
-    body: 'Actual output missed expected signature. Double-check loop termination conditions and return formatting.',
+    headline: 'WRONG SIGNAL — REVIEW & RETRY',
+    body: 'Your answer did not match the expected output. Check your loop end conditions and return format.',
   },
   {
     callsign: 'ANCHOR TWO',
-    headline: 'ARMOR HELD — REWORK ASSAULT ANGLE',
-    body: 'Hostile defenses absorbed that volley intact. Re-examine your state transition or greedy counterexample.',
+    headline: 'DEFENSES HELD — TRY ANOTHER ANGLE',
+    body: 'That attempt bounced off enemy armor. Test your rule on a tricky example to see where it breaks.',
   },
   {
     callsign: 'VIPER-04',
-    headline: 'SHOT WIDE OF PERIMETER — CHECK EDGE CASES',
-    body: 'Corner inputs (`0`, `1`, negatives, or already-sorted data) broke assumptions. Tighten guards and re-engage.',
+    headline: 'OFF TARGET — CHECK EDGE CASES',
+    body: 'Small or unusual inputs (like 0, 1, negatives, or duplicates) may have tripped your code. Tighten your checks and retry.',
   },
   {
     callsign: 'WATCHTOWER',
-    headline: 'RADAR MISMATCH — MISSION ON HOLD',
-    body: 'Returned payload failed validation. Step through the failing case manually before firing another round.',
+    headline: 'OUTPUT MISMATCH — MISSION ON HOLD',
+    body: 'The returned value did not match. Trace the failing example by hand before running again.',
   },
   {
-    callsign: 'SENTRY ACTUAL',
-    headline: 'AMMO WASTED ON FALSE LEAD',
-    body: 'Sample cases might look friendly, but battlefield edge vectors caught a flaw in your invariant.',
+    callsign: 'SENTRY LEAD',
+    headline: 'FALSE LEAD — RECHECK YOUR STEPS',
+    body: 'Sample cases can look easy, but a hidden test caught a bug in your logic. Check every branch carefully.',
   },
   {
     callsign: 'NOMAD CONTROL',
-    headline: 'BREACH REPELLED — RETHINK STRATEGY',
-    body: 'Your output disagreed with ground truth. Verify base cases and mutability side-effects carefully.',
+    headline: 'PUSHED BACK — RETHINK YOUR APPROACH',
+    body: 'Your output did not match the correct answer. Check your base cases and make sure values are not overwritten by mistake.',
   },
   {
     callsign: 'TACTICAL DESK',
-    headline: 'NEGATIVE EFFECT ON TARGET — RETRY',
-    body: 'Partial hits aren’t enough for extraction. Audit every branch condition and comparator tie-break.',
+    headline: 'NOT QUITE THERE — TRY AGAIN',
+    body: 'Passing part of the tests is not enough yet. Review your if/else checks and tie rules.',
   },
   {
     callsign: 'IRON COMMS',
-    headline: 'INCOMPLETE SWEEP — OUTPUT DIVERGENCE',
-    body: 'Telemetry shows discrepancy on critical values. Confirm data ordering and signed type ranges.',
+    headline: 'INCOMPLETE SWEEP — VALUE MISMATCH',
+    body: 'One or more answers came back wrong. Double-check sorting order, boundaries, and negative numbers.',
   },
   {
     callsign: 'PHANTOM CONTROL',
-    headline: 'ENEMY COUNTER-JAMMED PASSCODE',
-    body: 'Your logic returned an invalid sequence on contested inputs. Isolate minimal failing case and re-test.',
+    headline: 'PASSCODE REJECTED',
+    body: 'Your code returned the wrong result on a tough test. Try making a tiny custom test to spot the bug fast.',
   },
   {
     callsign: 'HAWKEYE SIX',
-    headline: 'TRAJECTORY ERROR — RECHECK MATH',
-    body: 'Check rounding, truncation toward zero vs floor division, and equality (`<=` vs `<`) thresholds.',
+    headline: 'MATH OFF BY A HAIR — RECHECK',
+    body: 'Check integer division, rounding, and whether a comparison should use <= instead of <.',
   },
   {
     callsign: 'SECTOR HQ',
-    headline: 'MISSION FAILED — REGROUP & REDEPLOY',
-    body: 'No operator clears every siege on round one. Inspect the diff, refine the invariant, and fire again.',
+    headline: 'MISSION FAILED — REGROUP & RETRY',
+    body: 'Nobody clears every mission on the first try. Look at the output diff, adjust your code, and run it again.',
   },
 ];
 
 const TLE_DISPATCHES: MilitaryDispatch[] = [
   {
-    callsign: 'CLOCKWORK ACTUAL',
-    headline: 'EXTRACTION WINDOW EXPIRED — TIME LIMIT EXCEEDED',
-    body: 'Asymptotic bottleneck stalled your unit inside enemy fire. Drop nested complexity class and strike faster.',
+    callsign: 'CLOCKWORK',
+    headline: 'TIME RAN OUT — TOO SLOW ON LARGE INPUTS',
+    body: 'Your code took too long on the biggest tests. Look for nested loops or repeated work you can speed up.',
   },
   {
     callsign: 'REACTOR CONTROL',
-    headline: 'THERMAL REDLINE — TIMEOUT UNDER LOAD',
-    body: 'Current algorithmic scaling exceeds target complexity ceiling on large inputs. Prune or cache repeated states.',
+    headline: 'TIMED OUT UNDER HEAVY LOAD',
+    body: 'Your approach works for small inputs, but slows down too much when the input grows large. Try saving work or scanning smarter.',
   },
 ];
 
 const HYBRID_OVERRIDE_DISPATCHES: MilitaryDispatch[] = [
   {
     callsign: 'INTELLIGENCE COMMAND',
-    headline: 'HYBRID COMPLEXITY OVERRIDE — VERIFIED OPTIMAL',
-    body: 'Runtime ticked tight, but static/intelligence analysis confirmed superior asymptotic scaling below the threshold. Extraction approved!',
+    headline: 'SMART JUDGE OVERRIDE — OPTIMAL SPEED CONFIRMED',
+    body: 'The clock ran close, but our complexity analyzer confirmed your code has optimal speed for this mission. Mission passed!',
   },
 ];
 
 const RE_DISPATCHES: MilitaryDispatch[] = [
   {
-    callsign: 'MEDIC ACTUAL',
-    headline: 'CRITICAL SYSTEM FAULT — RUNTIME CRASH',
-    body: 'Execution threw an unhandled exception under fire. Guard null pointers, out-of-bounds indices, and zero division.',
+    callsign: 'MEDIC LEAD',
+    headline: 'SYSTEM CRASH — RUNTIME ERROR',
+    body: 'Your code crashed while running. Check for null values, out-of-bounds array indexes, or dividing by zero.',
   },
 ];
 
 const CE_DISPATCHES: MilitaryDispatch[] = [
   {
     callsign: 'ARMORY TECH',
-    headline: 'WEAPON JAMMED ON LAUNCH — COMPILE ERROR',
-    body: 'Syntax or type mismatch blocked compilation cleanly. Check imports, signatures, and braces before deploying.',
+    headline: 'LAUNCH BLOCKED — COMPILE ERROR',
+    body: 'A syntax or type error stopped your code from building. Check typos, brackets, imports, and function types.',
   },
 ];
 
 const MLE_DISPATCHES: MilitaryDispatch[] = [
   {
     callsign: 'SUPPLY COMMAND',
-    headline: 'CARGO BAY OVERFLOW — MEMORY LIMIT EXCEEDED',
-    body: 'Auxiliary allocation blew past chassis capacity. Reuse buffers, trim recursion, or apply rolling state arrays.',
+    headline: 'OUT OF MEMORY — MEMORY LIMIT EXCEEDED',
+    body: 'Your code used more memory than allowed. Try keeping fewer copies of large arrays or trimming deep recursion.',
   },
 ];
 

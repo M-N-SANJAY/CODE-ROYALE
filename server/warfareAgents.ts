@@ -124,10 +124,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'ARSENAL',
     agentName: 'Armorer Live-Fire Range',
     agentRank: 'Field Garrison',
-    subtitle: 'Cold-Start Tactical Drills',
+    subtitle: 'Unmarked Practice Drills',
     codename: 'OPERATION IRONHORIZON : LIVE-FIRE RANGE',
     storyBrief:
-      '[HANGAR DELTA : LIVE-FIRE KILLHOUSE]\nSGT. KNOX: "Rehearsed ops make soldiers sloppy, Ghost-7. Down here there are no division tags, no chapter hints—just cold intel and live rounds."\nCPT. VANCE: "Run the Range between acts. When Viktor Kane flips our playbook mid-breach, cold instincts are what bring the squad home."',
+      '[HANGAR DELTA : LIVE-FIRE TRAINING RANGE]\nSGT. KNOX: "Rehearsed drills make you soft, Ghost-7. Down on this range there are no topic labels and no chapter hints—just raw missions and live targets."\nCPT. VANCE: "Drop by the Range between chapters. When Viktor Kane throws us a surprise mid-mission, sharp instincts are what keep the squad alive."',
     topics: ['Arrays', 'Dynamic Programming', 'Greedy', 'Hashing', 'Sliding Window'],
     prerequisites: [],
     isSkippable: false,
@@ -138,11 +138,11 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Live-Fire Range',
     themeColor: '#f59e0b',
     roleSummary:
-      'Detached cold-start combat range designed to strip chapter hints away so your intuition spots patterns on raw constraints alone.',
+      'A standalone practice range with no topic hints, built to help you recognize the right coding pattern just by reading the problem and its size limits.',
     powers: [
-      'Trains blind problem classification without revealing division spoilers',
-      'Fulfills Live-Fire clearance gates needed across Acts I, II, and III',
-      'Bounds XP output (+55 to +75) to discourage exploit farming while enforcing sharpness',
+      'Sharpens your ability to pick the right strategy without knowing the chapter topic ahead of time',
+      'Completes the Live-Fire clearance gates needed to unlock later chapters across Acts I, II, and III',
+      'Awards balanced XP (+55 to +75) to keep your skills sharp without turning into a grind',
     ],
     complexityProfile: [
       { operation: 'Array / Hash Drill', time: 'O(n)', space: 'O(n)' },
@@ -150,8 +150,8 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       { operation: 'Bounded DP Drill', time: 'O(n * sum)', space: 'O(sum)' },
     ],
     doctrine: [
-      'Inspect constraints before coding: n <= 200 permits DP/O(n^2), while n <= 10^5 enforces O(n) or O(n log n).',
-      'Return cleanly for empty inputs, singletons, and all-negative payloads.',
+      'Always check the input size before writing code: small inputs like n <= 200 allow O(n^2) solutions, while large inputs like n <= 10^5 need O(n) or O(n log n).',
+      'Test tricky edge cases right away, such as empty lists, a single item, or lists filled with negative numbers.',
     ],
   }),
   buildSector({
@@ -162,10 +162,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BOOTCAMP',
     agentName: 'Recruit Bootcamp',
     agentRank: 'Proving Ground',
-    subtitle: 'I/O & Control Fundamentals',
+    subtitle: 'Input, Output & Basic Loops',
     codename: 'PROLOGUE : SIGNAL BOOTCAMP',
     storyBrief:
-      '[OUTPOST ZERO : BLACKOUT PROTOCOL]\nLT. ARIA: "Eastern Command just went dark across the board. Ex-SIGINT director Viktor Kane hijacked our defense grid—Obsidian Eclipse is online."\nCPT. VANCE: "Bring Field Radio Alpha up and zero your sights in Bootcamp, Ghost-7—or hit Fast-Forward straight to the border wire if you\'re already combat-ready."',
+      '[OUTPOST ZERO : EMERGENCY BLACKOUT]\nLT. ARIA: "Eastern Command just went completely dark. Former intelligence chief Viktor Kane hijacked our defense network—his group, Obsidian Eclipse, is taking over."\nCPT. VANCE: "Get your field radio online and warm up in Bootcamp, Ghost-7. If you already know the coding basics, you can skip straight ahead to the border wall."',
     topics: ['Standard I/O', 'Loops', 'Conditionals', 'Digit Ops', 'Strings'],
     prerequisites: [],
     isSkippable: true,
@@ -176,18 +176,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Bootcamp Graduate',
     themeColor: '#38bdf8',
     roleSummary:
-      'Prologue firing calibration covering clean I/O framing, conditionals, loops, and string scans. Fast-Forward eligible anytime.',
+      'A quick warm-up chapter covering reading input, printing output, if-else checks, loops, and simple text handling. You can skip ahead anytime if you already know the basics.',
     powers: [
-      'Eliminates syntax, input-parsing, and formatting friction before timed ops',
-      'Verifies clean loop boundaries and integer comparisons',
+      'Gets you comfortable reading inputs and formatting outputs cleanly before timed missions begin',
+      'Builds confidence with loops, conditions, basic digit math, and scanning text',
     ],
     complexityProfile: [
       { operation: 'I/O & Branch Check', time: 'O(1)', space: 'O(1)' },
       { operation: 'String & Loop Scan', time: 'O(n)', space: 'O(1)' },
     ],
     doctrine: [
-      'Verify loop stop bounds (< vs <=) carefully before running tests.',
-      'Veterans may hit Fast-Forward Bypass to breach Chapter 01 immediately.',
+      'Double-check your loop end conditions (using `<` versus `<=`) so you do not stop one step early or run one step too far.',
+      'Already comfortable with coding basics? Hit Fast-Forward Bypass to jump straight into Chapter 01.',
     ],
   }),
   // ==================== ACT I: THE BORDER BREACH (N01 - N09) ====================
@@ -199,10 +199,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Vanguard Math & Primes',
     agentRank: 'Mandatory Lead',
-    subtitle: 'Big-O, GCD & Primality',
+    subtitle: 'Speed, GCD & Prime Numbers',
     codename: 'CHAPTER 01 : RADAR PRIME BREACH',
     storyBrief:
-      '[ACT I : NORTHERN BORDER WIRE]\nLT. ARIA: "Kane sealed every outer radar gate behind rotating prime ciphers and parity triggers. Brute force wakes the automated turrets."\nVIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... you sent Ghost-7. Let\'s see if your math outruns my kill-clock."',
+      '[ACT I : NORTHERN BORDER WALL]\nLT. ARIA: "We reached the outer border wall, but Kane locked every radar gate with rotating prime number codes. Slow guesswork will trigger the guard turrets."\nVIKTOR KANE [INTERCEPT]: "Task Force IronHorizon sent Ghost-7? Let\'s see if your math is fast enough to beat my countdown clock."',
     topics: ['Complexity Analysis', 'Modular Arithmetic', 'Euclidean GCD', 'Factors & Primes'],
     prerequisites: ['N00'],
     mapX: 345,
@@ -210,11 +210,11 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Vanguard Breacher',
     themeColor: '#60a5fa',
     roleSummary:
-      'Frontline numerical specialist collapsing brute-force checks into logarithmic GCD reductions and sqrt(n) divisor sweeps.',
+      'Your first frontline math division, teaching you how to measure code speed and replace slow checks with fast shortcuts for primes, divisors, and greatest common divisors.',
     powers: [
-      'Verify digit symmetries in O(log10 n) without string heap allocations',
-      'Compute Euclidean GCD(a, b) in O(log(min(a,b))) cycles',
-      'Audit all symmetric factors (d, n/d) cleanly up to floor(sqrt(n))',
+      'Reverse or check number digits directly with simple math in O(log10 n) steps without converting to text',
+      'Find the greatest common divisor (GCD) of two huge numbers in just a few steps using Euclid\'s method',
+      'Find all factors of a number by checking pairs (d and n / d) only up to the square root of n',
     ],
     complexityProfile: [
       { operation: 'Digit Reversal / Parity', time: 'O(log10 n)', space: 'O(1)' },
@@ -222,8 +222,8 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       { operation: 'Divisor / Primality Scan', time: 'O(sqrt(n))', space: 'O(1)' },
     ],
     doctrine: [
-      'Avoid squaring sqrt(n) inside float traps: write `d * d <= n` strictly in integer arithmetic.',
-      'Guard negative signs cleanly before extracting base-10 digits.',
+      'Check divisor loops with integer math like `d * d <= n` instead of using floating-point square roots that can round awkwardly.',
+      'Handle negative numbers carefully before peeling off digits with `% 10`.',
     ],
   }),
   buildSector({
@@ -234,10 +234,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Vanguard Arrays & Cadence',
     agentRank: 'Frontline Assault',
-    subtitle: 'Kadane, Running State & Matrices',
+    subtitle: 'Single-Pass Arrays & Grids',
     codename: 'CHAPTER 02 : SENSOR BUFFER SWEEP',
     storyBrief:
-      '[ACT I : BUNKER ONE SENSOR BAY]\nSGT. KNOX: "Breach charge cleared the blast door—now raw radar buffers are flooding the terminals at ten thousand readings a second."\nCPT. VANCE: "Eyes forward, never rescan dead noise. Isolate peak signal bursts and silent relays in a single sweep."',
+      '[ACT I : BUNKER ONE SENSOR ROOM]\nSGT. KNOX: "Blast charges blew the bunker door open, and now the radar screens are flooding with ten thousand numbers a second."\nCPT. VANCE: "Stay sharp and don\'t waste time re-reading old noise. Spot the strongest signal streak and scan the grid in one clean pass."',
     topics: ['Dynamic Arrays', 'Kadane Algorithm', 'Prefix/Suffix Products', 'Matrix Traversal'],
     prerequisites: ['N01'],
     mapX: 545,
@@ -245,11 +245,11 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Cadence Striker',
     themeColor: '#38bdf8',
     roleSummary:
-      'Contiguous array assault unit holding tight single-pass running states to crush O(n^2) loops.',
+      'Teaches how to scan lists and 2D grids in a single fast pass, tracking running totals instead of writing slow nested loops.',
     powers: [
-      'Track peak subarray bursts via single-pass Kadane cadence',
-      'Build directional prefix + suffix passes without dividing by zero',
-      'Execute Boyer-Moore consensus cancellation in strictly O(1) RAM',
+      'Find the highest-sum continuous slice of numbers in one pass using Kadane\'s running-total method',
+      'Compute products of every item except the current one using left-to-right and right-to-left passes, safely avoiding division by zero',
+      'Spot a majority value that appears more than half the time using simple counting with O(1) extra memory',
     ],
     complexityProfile: [
       { operation: 'Kadane Running Sum', time: 'O(n)', space: 'O(1)' },
@@ -257,8 +257,8 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       { operation: 'Boyer-Moore Majority', time: 'O(n)', space: 'O(1)' },
     ],
     doctrine: [
-      'Never initialize Kadane maxSum to 0 when all readings can be negative—seed with `nums[0]`.',
-      'Directional two-pass sweeps often solve array-wide exclusion constraints safely.',
+      'Do not start your best subarray sum at 0 when every number might be negative—start it with the first element `nums[0]`.',
+      'When each position depends on everything to its left and right, a forward pass followed by a backward pass often solves it cleanly.',
     ],
   }),
   buildSector({
@@ -269,10 +269,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Scout Hashing & Prefix',
     agentRank: 'Recon Intel',
-    subtitle: 'Hash Maps & Prefix Sums',
+    subtitle: 'Hash Maps & Running Sums',
     codename: 'CHAPTER 03 : TELEMETRY DELTA LEDGER',
     storyBrief:
-      '[ACT I : SIGNAL INTERCEPT DESK]\nLT. ARIA: "Kane shredded our drop-zone coordinates into stray telemetry packets—even jamming negative interference dips straight into the feed."\nCPT. VANCE: "Log every reading as it crosses the screen. The millisecond a missing complement pings, lock target and move."',
+      '[ACT I : BUNKER ONE SIGNAL DESK]\nLT. ARIA: "Kane broke our drop-zone coordinates into scattered pieces and mixed negative interference dips right into the radio feed."\nCPT. VANCE: "Write down every reading as it arrives. The second a matching pair or target sum shows up, lock onto it and move."',
     topics: ['Hash Maps', 'Hash Sets', 'Prefix Sums', 'Complement Lookup'],
     prerequisites: ['N01'],
     mapX: 545,
@@ -280,19 +280,19 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Prefix Tracer',
     themeColor: '#22d3ee',
     roleSummary:
-      'Trades O(n) lookup tables for instant O(1) complement retrieval, neutralizing nested O(n^2) search scans.',
+      'Shows how to trade a little extra memory for instant lookups using hash maps and running prefix sums, turning slow pair searches into fast single-pass code.',
     powers: [
-      'Resolve Two Sum complements and frequency buckets in O(1) average time',
-      'Count exact subarray sums across negative dips using cumulative prefix maps',
-      'Recognize canonical streak heads cleanly without sorting',
+      'Find matching pairs and count how often items appear in instant O(1) average lookup time',
+      'Count how many subarrays hit an exact target sum—even with negative numbers—by storing earlier running totals',
+      'Find the longest streak of consecutive numbers cleanly without sorting the whole list first',
     ],
     complexityProfile: [
       { operation: 'Hash Complement Lookup', time: 'O(n)', space: 'O(n)' },
       { operation: 'Prefix Sum Ledger', time: 'O(n)', space: 'O(n)' },
     ],
     doctrine: [
-      'Seed `prefixCounts[0] = 1` before iterating so subarrays anchored at index 0 count properly.',
-      'Reach for Prefix + HashMap (not Sliding Window) whenever inputs contain negatives or zeros.',
+      'Start your map with `prefixCounts[0] = 1` before the loop so subarrays that start right at index 0 get counted properly.',
+      'Reach for Prefix Sums plus a Hash Map (not a Sliding Window) whenever the list can include negative numbers or zeros.',
     ],
   }),
   buildSector({
@@ -303,10 +303,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Striker Two Pointers',
     agentRank: 'Pinch Assault',
-    subtitle: 'Converging & 3-Way Pointers',
+    subtitle: 'Inward & 3-Way Pointers',
     codename: 'CHAPTER 04 : DUAL-EDGE CONTAINMENT',
     storyBrief:
-      '[ACT I : FLOODED TRENCH BULKHEADS]\nSGT. KNOX: "Kane blew the outer dam! Water\'s pouring over the trench walls and blast doors are pinching inward from both ends."\nCPT. VANCE: "Work both flanks toward center together, Ghost-7. Drop the weaker barrier, hold the high wall, and push through."',
+      '[ACT I : FLOODED TRENCH]\nSGT. KNOX: "Kane blew the outer dam! Water is pouring between the trench walls, and the heavy blast doors are sliding shut from both ends."\nCPT. VANCE: "Work both sides inward at the same time, Ghost-7. Drop the weaker wall, keep the taller one, and clear a path through."',
     topics: ['Opposite-End Pointers', 'Fast & Slow Cursors', '3-Way Partitioning', 'Sorted Pairs'],
     prerequisites: ['N02'],
     mapX: 755,
@@ -314,19 +314,19 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Flank Striker',
     themeColor: '#38bdf8',
     roleSummary:
-      'Dual-cursor vanguard closing flanks inward or pacing fast/slow links in strictly O(1) auxiliary registers.',
+      'Teaches how to move two or three index markers across a list at once to solve pair, sorting, and area problems using almost zero extra memory.',
     powers: [
-      'Advance the limiting wall in Floodgate Containment cleanly without losing optimal width',
-      'Partition 3-tier flags via low/mid/high in a single linear pass',
-      'Isolate rain trapped between flanking height barriers',
+      'Narrow down the best pair of walls or numbers from both ends without missing the strongest answer',
+      'Sort three groups of values in place in a single sweep using low, mid, and high pointers',
+      'Measure trapped water or check sorted pairs cleanly using O(1) extra memory',
     ],
     complexityProfile: [
       { operation: 'Opposite-End Pinch', time: 'O(n)', space: 'O(1)' },
       { operation: '3-Way Partition', time: 'O(n)', space: 'O(1)' },
     ],
     doctrine: [
-      'Wait before stepping `mid` onward after swapping `mid` down from `high`.',
-      'Sort before opposite-end pointers whenever relative ordering is flexible.',
+      'In 3-way sorting, do not advance `mid` right after swapping it with `high`, because the new value swapped in still needs to be checked.',
+      'If the original order of items does not matter, sorting the list first often unlocks a clean two-pointer solution.',
     ],
   }),
   buildSector({
@@ -337,10 +337,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Tracker Sliding Window',
     agentRank: 'Radar Recon',
-    subtitle: 'Variable & Fixed Windows',
+    subtitle: 'Growing & Fixed Windows',
     codename: 'CHAPTER 05 : ROLLING RADAR APERTURE',
     storyBrief:
-      '[ACT I : RIDGE LISTENING POST]\nLT. ARIA: "Eclipse\'s command carrier never drops silence—it\'s one continuous encrypted transmission hiding our next relay password inside."\nCPT. VANCE: "Keep a live radar window rolling over the stream. Stretch it until it fractures, tighten it until it locks."',
+      '[ACT I : RIDGE LISTENING POST]\nLT. ARIA: "Eclipse\'s main radio line never stops talking—it\'s one long coded stream hiding our next relay password somewhere inside."\nCPT. VANCE: "Slide a live reading window across the stream. Stretch it forward while it\'s valid, then shrink it from the back the moment it breaks."',
     topics: ['Variable Sliding Window', 'Frequency Maps', 'Monotonic Deque', 'Subarray Invariants'],
     prerequisites: ['N03'],
     mapX: 755,
@@ -348,19 +348,19 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Window Tracker',
     themeColor: '#06b6d4',
     roleSummary:
-      'Maintains monotonic contiguous slices dynamically in amortized O(n) by updating only entering and exiting endpoints.',
+      'Teaches how to slide a moving range across a list or string, updating only the one item entering and the one item leaving so your code finishes in a single fast pass.',
     powers: [
-      'Adjust variable apertures dynamically to sustain uniqueness or match budgets',
-      'Track O(1) validity flags (`have === need`) instead of rescanning character maps',
-      'Coordinate with Sentinel Monotonic Deque (N06) for Sliding Window Maximum',
+      'Expand and shrink a moving window to find the longest unique streak or shortest matching slice',
+      'Track a simple match counter (`have === need`) in O(1) time instead of recounting every letter at each step',
+      'Pair up with Stacks and Queues (N06) to track the largest value inside every fixed-size window',
     ],
     complexityProfile: [
       { operation: 'Variable Window', time: 'O(n) amortized', space: 'O(k) charset/map' },
       { operation: 'Fixed Max Deque Window', time: 'O(n)', space: 'O(k)' },
     ],
     doctrine: [
-      'Each boundary element enters and exits at most once, guaranteeing O(n) total pointer steps.',
-      'Validate non-negativity/monotonicity before committing to Sliding Window.',
+      'Each pointer only moves forward, so every item enters and leaves the window at most once—guaranteeing O(n) total work.',
+      'Make sure growing the window always moves your total in one predictable direction (like non-negative numbers) before picking Sliding Window.',
     ],
   }),
   buildSector({
@@ -371,10 +371,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Sentinel Stacks & Monotonic',
     agentRank: 'Deck Shield',
-    subtitle: 'LIFO, Traps & Monotonic Queues',
+    subtitle: 'Stacks, Brackets & Next Greater',
     codename: 'CHAPTER 06 : COMMAND DECK LIFO',
     storyBrief:
-      '[ACT I : REACTOR AIRLOCK DECK]\nSGT. KNOX: "Nested blast doors ahead—one mismatched latch blows the whole compartment, and reactor thermal spikes are climbing fast."\nCPT. VANCE: "Last seal tripped, first seal cleared. Track the next hotter surge on the horizon and blow open the shield wall."',
+      '[ACT I : REACTOR AIRLOCK DECK]\nSGT. KNOX: "We\'ve got nested blast doors ahead—one mismatched lock blows the whole room, and the reactor heat readings are spiking fast."\nCPT. VANCE: "Handle the newest lock first, Ghost-7. Keep your eyes ahead for the next bigger heat spike and clear the airlock."',
     topics: ['Stacks', 'Monotonic Stack', 'Monotonic Deque', 'Expression Parsing'],
     prerequisites: ['N02', 'N03'],
     arsenalRequiredCount: 1,
@@ -383,19 +383,19 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Monotonic Sentinel',
     themeColor: '#818cf8',
     roleSummary:
-      'LIFO & Horizon specialist using monotonic order invariants to match nested seals and next-greater spikes linearly.',
+      'Introduces last-in-first-out stacks and ordered queues, essential for matching nested symbols, evaluating math expressions, and spotting the next larger number in one pass.',
     powers: [
-      'Validate balanced airlocks and unwind postfix RPN artillery equations',
-      'Discard strictly dominated elements on a monotonic stack in O(n) total pops',
-      'Back up Tracker Sliding Window (N05) via double-ended decreasing queues',
+      'Check nested brackets and evaluate postfix math expressions cleanly with a stack',
+      'Find the next warmer day or taller bar in O(n) total steps by discarding smaller values that can no longer win',
+      'Team up with Sliding Window (N05) using a double-ended queue to track window maximums quickly',
     ],
     complexityProfile: [
       { operation: 'LIFO Stack Parse', time: 'O(n)', space: 'O(n)' },
       { operation: 'Monotonic Next-Greater', time: 'O(n) amortized', space: 'O(n)' },
     ],
     doctrine: [
-      'Push indices rather than raw values onto monotonic stacks so index gaps compute directly.',
-      'Arsenal Gate 1: Clear 1 Live-Fire drill inside Arsenal Range to unlock.',
+      'Store item indices (not just their values) on the stack so you can calculate exact distances like `i - topIndex` right away.',
+      'Arsenal Gate 1: Complete 1 Live-Fire drill in the Arsenal Range to unlock this division.',
     ],
   }),
   buildSector({
@@ -406,10 +406,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Courier Linked Lists',
     agentRank: 'Pointer Specialist',
-    subtitle: 'Reversal, Cycles & K-Merge',
+    subtitle: 'Reversing, Loops & Merging Lists',
     codename: 'CHAPTER 07 : RELAY CHAIN COURIERS',
     storyBrief:
-      '[ACT I : SEVERED FIBER CONDUIT]\nLT. ARIA: "Kane\'s demolition charges cut our main trunk. All that\'s left are fragile single-hop courier links hanging in pitch black."\nCPT. VANCE: "Rewire the relay chain in place without dropping a single hop. When K lines collide at the junction, pull Gunner in."',
+      '[ACT I : BROKEN FIBER TUNNEL]\nLT. ARIA: "Kane\'s charges severed our main cable. All we have left are fragile relay links connected one hop at a time in the dark."\nCPT. VANCE: "Rewire the chain in place without dropping a single link. When multiple lines meet at the junction, bring in our Heap squad to merge them."',
     topics: ['Singly/Doubly Linked Lists', 'Dummy Head Pattern', 'In-Place Reversal', 'Cycle Detection'],
     prerequisites: ['N04'],
     mapX: 965,
@@ -417,19 +417,19 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Relay Courier',
     themeColor: '#c084fc',
     roleSummary:
-      'Non-contiguous node pointer engineer mastering dummy sentinels, O(1) reversals, cycle hunts, and k-way merges.',
+      'Builds hands-on skill with linked lists, where items live in separate nodes linked by pointers—teaching safe in-place reversals, loop detection, and list merging.',
     powers: [
-      'Rewire head and tail pointers cleanly without losing dangling downstream nodes',
-      'Anchor edge mutations behind dummy sentinels for unified branchless code',
-      'Jointly unleash Merge K Lists alongside Gunner Heaps (N17)',
+      'Reverse linked lists and rewire node links in place without losing the rest of the chain',
+      'Use a fake starter node (dummy head) so adding or removing the very first node never needs messy special cases',
+      'Combine with Heaps (N17) to merge K sorted chains smoothly at the same time',
     ],
     complexityProfile: [
       { operation: 'In-Place Reverse / Merge 2', time: 'O(n)', space: 'O(1)' },
       { operation: 'Heap Merge K Lists', time: 'O(N log k)', space: 'O(k)' },
     ],
     doctrine: [
-      'Cache `nextNode = curr.next` strictly BEFORE reassigning `curr.next = prev`.',
-      'Always advance slow/fast safely with `fast && fast.next` checks.',
+      'Always save `nextNode = curr.next` BEFORE changing `curr.next = prev`, or you will lose the rest of the list.',
+      'When using fast and slow pointers, always check `fast && fast.next` before stepping forward two nodes.',
     ],
   }),
   buildSector({
@@ -440,10 +440,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Marshal Sorting & Intervals',
     agentRank: 'Sector Order',
-    subtitle: 'Intervals, Comparators & Select',
+    subtitle: 'Sorting, Intervals & Custom Rules',
     codename: 'CHAPTER 08 : AIRSPACE SLOT ORDERING',
     storyBrief:
-      '[ACT I : AIRSPACE CONTROL TOWER]\nSGT. KNOX: "Recon flight lanes are overlapping across the whole screen—our medevac choppers and strike drones are about to clip wings."\nCPT. VANCE: "Order the airspace first. Merge colliding corridors, slot emergency sorties, and cancel only what truly blocks the lane."',
+      '[ACT I : AIRSPACE CONTROL TOWER]\nSGT. KNOX: "Flight schedules are overlapping all over the radar—our rescue choppers and strike drones are about to run right into each other."\nCPT. VANCE: "Put the schedule in order first. Merge overlapping flight blocks, fit in emergency launches, and drop only the flights that truly clash."',
     topics: ['Interval Merging', 'Custom Comparators', 'Partitioning / QuickSelect', 'Order Statistics'],
     prerequisites: ['N04', 'N06'],
     mapX: 1175,
@@ -451,18 +451,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Order Marshal',
     themeColor: '#60a5fa',
     roleSummary:
-      'Canonical comparator architect consolidating overlapping flight corridors and seeding ordered searches.',
+      'Shows how sorting turns messy data into clean order—helping you merge overlapping time ranges, write custom sorting rules, and pick the Kth largest item quickly.',
     powers: [
-      'Collapse fragmented intervals deterministically after start-time sorting',
-      'Formulate transitive multi-field comparator rules',
-      'Feed Kth Largest threat selection alongside Gunner Heaps (N17)',
+      'Merge overlapping time blocks in one clean sweep after sorting them by start time',
+      'Write reliable custom sorting rules when items need to be ranked by multiple fields',
+      'Work alongside Heaps (N17) to pull out the Kth largest value without sorting more than needed',
     ],
     complexityProfile: [
       { operation: 'Interval Sort & Merge', time: 'O(n log n)', space: 'O(n)' },
       { operation: 'QuickSelect / Heap Kth', time: 'O(n avg) / O(n log k)', space: 'O(1) / O(k)' },
     ],
     doctrine: [
-      'Sort by start time to merge overlapping windows; sort by end time to pack maximum disjoint sorties.',
+      'Sort by start time when merging overlapping blocks; sort by end time when trying to fit the most non-overlapping events.',
     ],
   }),
   buildSector({
@@ -473,10 +473,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Tactician Recursion & D&C',
     agentRank: 'Split Command',
-    subtitle: 'Halving, Recurrences & Stack',
+    subtitle: 'Splitting Problems & Fast Powers',
     codename: 'CHAPTER 09 : BIFURCATED FIRE-CONTROL',
     storyBrief:
-      '[ACT I FINALE : IRONCORE OUTER BLAST DOOR]\nCPT. VANCE: "One armored firewall stands between the border wall and Fortress IronCore—running billion-step power locks and scrambled radar logs."\nGHOST-7: "Too deep to march one step at a time. Split it clean in half, audit the noise, and blow Act I wide open."',
+      '[ACT I FINALE : IRONCORE OUTER BLAST DOOR]\nCPT. VANCE: "One huge armored gate separates the border wall from IronCore Underground Base. Its security locks run billion-step math checks and scrambled logs."\nLT. ARIA: "Marching one step at a time will take forever, Ghost-7. Cut the work cleanly in half at every step and blow Act I wide open."',
     topics: ['Recursion Trees', 'Binary Exponentiation', 'Divide & Conquer', 'Call-Stack Framing'],
     prerequisites: ['N01', 'N08'],
     mapX: 1175,
@@ -484,20 +484,20 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Act I Tactician',
     themeColor: '#a78bfa',
     roleSummary:
-      'Act I capstone calibrating recursive problem reduction and logarithmic binary squaring prior to Act II infiltration.',
+      'Wraps up Act I by teaching recursion and divide-and-conquer—breaking big problems into smaller identical pieces and computing giant powers in a handful of steps.',
     powers: [
-      'Compute Pow(x, n) across arbitrary bounds in strict O(log n) multiplications',
-      'Decompose symmetric structures into clean base cases + inductive merges',
+      'Calculate huge powers like x^n in just O(log n) multiplications by squaring and halving the exponent',
+      'Break complex problems into clear base cases, smaller subproblems, and clean merge steps',
     ],
     complexityProfile: [
       { operation: 'Binary Exponentiation', time: 'O(log n)', space: 'O(1) iter / O(log n) rec' },
       { operation: 'Divide & Conquer Merge', time: 'O(n log n)', space: 'O(n)' },
     ],
     doctrine: [
-      'Widen exponent n to 64-bit integer before negating -2^31.',
-      'Never evaluate the same recursive branch twice without saving or halving cleanly.',
+      'Convert the exponent `n` to a 64-bit integer before flipping its sign so negating `-2^31` does not overflow.',
+      'Never solve the exact same recursive piece twice—either save the result once or split the work cleanly in half.',
     ],
-    stopPointNote: 'ACT I COMPLETE (N01–N09): Solid coding interview baseline unlocked. Advance into Act II: IronCore Assault!',
+    stopPointNote: 'ACT I COMPLETE (N01–N09): You now have a strong foundation in core coding patterns. Time to push into Act II: IronCore Assault!',
   }),
   // ==================== ACT II: IRONCORE ASSAULT (N10 - N22) ====================
   buildSector({
@@ -508,10 +508,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Sniper Binary Search I',
     agentRank: 'Precision Recon',
-    subtitle: 'Sorted Index & Rotated Halves',
+    subtitle: 'Searching Sorted & Rotated Lists',
     codename: 'CHAPTER 10 : HALVING LOCK-ON',
     storyBrief:
-      '[ACT II : IRONCORE MISSILE RING]\nLT. ARIA: "We\'re inside Fortress IronCore. Kane\'s saboteurs spun every sorted missile dial off zero to blind our fire-control locks."\nCPT. VANCE: "Half the ring stays ordered on every probe. Cut the range in two and put a round dead-center before they rotate again."',
+      '[ACT II : IRONCORE MISSILE RING]\nLT. ARIA: "We\'re inside IronCore Underground Base! Kane\'s crew spun every sorted launch dial off zero so our targeting computers can\'t lock on."\nCPT. VANCE: "Even after a spin, at least half the dial is still in sorted order. Cut the search space in half every step and lock on fast."',
     topics: ['Classic Binary Search', 'Lower/Upper Bounds', 'Rotated Arrays', 'Peak Finding'],
     prerequisites: ['N08'],
     mapX: 1385,
@@ -519,18 +519,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Precision Sniper',
     themeColor: '#34d399',
     roleSummary:
-      'Dedicated index-space Binary Search specialist (cleanly split from answer-space Parametric Search in N11).',
+      'Focuses on classic Binary Search over list positions—finding exact targets, first and last matches, and elements inside shifted sorted lists in O(log n) steps.',
     powers: [
-      'Identify the cleanly sorted half around mid in cyclically rotated arrays',
-      'Extract exact lower/upper boundary indices without off-by-one loops',
+      'Spot which half around the middle is cleanly sorted, even when a sorted list has been rotated',
+      'Find the exact first or last occurrence of a value without getting stuck in off-by-one bugs',
     ],
     complexityProfile: [
       { operation: 'Sorted / Rotated Search', time: 'O(log n)', space: 'O(1)' },
       { operation: 'Twin Bound Probe', time: 'O(log n)', space: 'O(1)' },
     ],
     doctrine: [
-      'Check `nums[lo] <= nums[mid]` cleanly to distinguish left-sorted from right-sorted halves.',
-      'Ensure pointer updates strictly shrink `[lo, hi]` every iteration to prevent infinite loops.',
+      'Compare `nums[lo] <= nums[mid]` to tell cleanly whether the left half or the right half is sorted.',
+      'Make sure your `lo` and `hi` bounds strictly shrink on every loop turn so your search can never loop forever.',
     ],
   }),
   buildSector({
@@ -541,10 +541,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Ballistic Binary Search II',
     agentRank: 'Parametric Strike',
-    subtitle: 'Binary Search on Answer',
+    subtitle: 'Binary Search on the Answer',
     codename: 'CHAPTER 11 : MONOTONIC RANGE CALIBRATION',
     storyBrief:
-      '[ACT II : SUBTERRANEAN CONVOY BAY]\nSGT. KNOX: "No sorted dials down here, Ghost-7. Command wants the leanest armored hull and slowest drain pace that survives a D-day siege."\nCPT. VANCE: "Then fire-test the answer itself. If a capacity survives the deadline, squeeze tighter; if it snaps, dial higher."',
+      '[ACT II : IRONCORE CONVOY BAY]\nSGT. KNOX: "There are no sorted lists down here, Ghost-7. Command wants the smallest truck size and slowest drain rate that can still beat the deadline."\nCPT. VANCE: "Then test the answer directly. If a guess works in time, try going even smaller; if it fails, bump the guess up."',
     topics: ['Parametric Search', 'Monotonic Feasibility', 'Minimax / Maximin', 'Implicit Grids'],
     prerequisites: ['N10'],
     arsenalRequiredCount: 2,
@@ -553,17 +553,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Parametric Ace',
     themeColor: '#10b981',
     roleSummary:
-      'Searches monotonic answer spaces directly using deterministic feasibility verifiers without explicit arrays.',
+      'Takes Binary Search beyond arrays by searching directly across possible answers—using a simple yes-or-no check function to zero in on the best minimum or maximum value.',
     powers: [
-      'Solve Minimax / Maximin problems over billion-scale ranges in ~32 predicate checks',
-      'Compute Kth elements across implicit m * n grids in O(m log(m*n))',
+      'Find the smallest workable capacity or largest safe gap across billion-sized ranges in around 32 checks',
+      'Find the Kth smallest item inside huge sorted grids without listing out every single cell',
     ],
     complexityProfile: [
       { operation: 'Parametric Search Loop', time: 'O(verify * log Range)', space: 'O(1)' },
     ],
     doctrine: [
-      'Prove monotonicity FIRST: if answer X succeeds, must X+1 (or X-1) also succeed?',
-      'Arsenal Gate 2: Clear 2 Live-Fire drills inside Arsenal Range to unlock.',
+      'Check one rule first: if answer X works, will every larger answer (or every smaller answer) also work? That yes-to-no boundary is what lets Binary Search work.',
+      'Arsenal Gate 2: Complete 2 Live-Fire drills in the Arsenal Range to unlock this division.',
     ],
   }),
   buildSector({
@@ -574,10 +574,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Cipher Bitwise Ops I',
     agentRank: 'Crypto Signal',
-    subtitle: 'XOR Pairs, Parity & Bits',
+    subtitle: 'XOR Pairs, Flags & Bit Counting',
     codename: 'CHAPTER 12 : XOR SIGNAL MASKS',
     storyBrief:
-      '[ACT II : SILICON TRANSPONDER VAULT]\nLT. ARIA: "One of Kane\'s sleeper beacons is hiding inside paired friendly IFF transponders—buried right down at the silicon bit layer."\nCPT. VANCE: "Cancel the friendly pairs at register speed. Zero spare memory, zero wasted cycles—smoke the sleeper out."',
+      '[ACT II : IRONCORE RADIO VAULT]\nLT. ARIA: "One of Kane\'s sleeper beacons is hiding inside our paired friendly ID signals—buried right down in the raw 1s and 0s."\nCPT. VANCE: "Cancel out every matching friendly pair at hardware speed. Zero extra memory, zero wasted steps—flush that lone sleeper out."',
     topics: ['XOR Cancellation', 'Bit Count (Brian Kernighan)', 'Power of Two', 'Parity Registers'],
     prerequisites: ['N01'],
     mapX: 1385,
@@ -585,17 +585,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Bit Signalist',
     themeColor: '#14b8a6',
     roleSummary:
-      'Hardware-level register specialist isolating lone signals via XOR cancellation and Kernighan bit tricks.',
+      'Introduces binary bit operations—showing how simple XOR tricks and bit masks can cancel duplicate values and count active bits with O(1) memory.',
     powers: [
-      'Cancel duplicate pairings cleanly in O(n) time and O(1) space via cumulative XOR',
-      'Clear rightmost active bits via `n & (n - 1)` in set-bit steps',
+      'Cancel out matching pairs instantly using XOR so the lone unmatched number stands out in O(1) memory',
+      'Turn off the rightmost 1-bit with `n & (n - 1)` to count active bits or test powers of two cleanly',
     ],
     complexityProfile: [
       { operation: 'Cumulative XOR Scan', time: 'O(n)', space: 'O(1)' },
       { operation: 'Kernighan Popcount', time: 'O(popcount)', space: 'O(1)' },
     ],
     doctrine: [
-      'Parenthesize bitwise `&`, `|`, `^` expressions explicitly—comparison `==` binds tighter in most languages!',
+      'Always wrap bitwise operations like `(a & b)` and `(a ^ b)` in parentheses—comparisons like `==` often run before them and cause sneaky bugs!',
     ],
   }),
   buildSector({
@@ -606,10 +606,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Enigma Bitmasks & Ranges II',
     agentRank: 'Mask Warfare',
-    subtitle: 'Range AND, Josephus & Masks',
+    subtitle: 'Bitwise Ranges & Subset Masks',
     codename: 'CHAPTER 13 : SUBSET REGISTER SWEEP',
     storyBrief:
-      '[ACT II : SUB-LEVEL CRYPTO LAB]\nLT. ARIA: "Eclipse just flooded the mask bus with two billion consecutive beacon IDs—and two rogue beacons broke formation together."\nVIKTOR KANE [INTERCEPT]: "A linear sweep won\'t finish before my birds leave the silos, Ghost-7. Show me you can read raw binary."',
+      '[ACT II : IRONCORE BASEMENT CODE LAB]\nLT. ARIA: "Eclipse just flooded the radio channel with two billion back-to-back beacon IDs—and two rogue signals broke out of formation together."\nVIKTOR KANE [INTERCEPT]: "Checking those IDs one by one won\'t finish before my missiles launch, Ghost-7. Let\'s see if you really understand binary."',
     topics: ['Common Prefix Range AND', 'Josephus Bit Rotation', 'Bitmask Enumeration', 'Signed Shift Guards'],
     prerequisites: ['N12'],
     mapX: 1595,
@@ -617,18 +617,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Enigma Cryptanalyst',
     themeColor: '#0d9488',
     roleSummary:
-      'Advances Bitwise Ops into interval common-prefix stabilization and compact bitmask subset encodings.',
+      'Builds on basic bit tricks to handle huge ranges of binary numbers instantly and pack small groups of yes-or-no choices into a single integer mask.',
     powers: [
-      'Reduce huge `[left, right]` Bitwise AND ranges in O(1) (~32 shift iterations)',
-      'Solve cyclic survivor eliminations cleanly without building literal circular queues',
+      'Compute the bitwise AND across a massive `[left, right]` range in at most 32 shifts by finding their shared left bits',
+      'Solve circular elimination puzzles and represent small subsets compactly with bitmasks',
     ],
     complexityProfile: [
       { operation: 'Range Bitwise Prefix', time: 'O(1) <= 32 shifts', space: 'O(1)' },
       { operation: 'Mask Subset Enum', time: 'O(2^n)', space: 'O(1)' },
     ],
     doctrine: [
-      'Never brute-force `[left..right]` bitwise intervals linearly when bounds hit 2^31.',
-      'Prepares full bitmask intuition before Overlord DP (N24) & Cryptographer Tries (N26).',
+      'Never loop one number at a time from `left` to `right` when numbers can reach 2 billion—shift both ends until their matching prefix lines up.',
+      'Mastering bitmasks here prepares you smoothly for Bitmask DP (N24) and Bitwise Tries (N26).',
     ],
   }),
   buildSector({
@@ -639,10 +639,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Raider Backtracking',
     agentRank: 'Maze Breacher',
-    subtitle: 'Subsets, Permutations & Pruning',
+    subtitle: 'Subsets, Arrangements & Pruning',
     codename: 'CHAPTER 14 : MINEFIELD PATH PRUNING',
     storyBrief:
-      '[ACT II : LASER KILL-GRID DECK]\nSGT. KNOX: "Every corridor tile ahead splits into ten kill-switches. One bad turret placement lights up the entire crossfire chamber."\nCPT. VANCE: "Probe forward, test the firing lane, and pull clean back the instant a branch goes hot. Leave zero trace behind."',
+      '[ACT II : IRONCORE LASER GRID]\nSGT. KNOX: "Every hallway ahead branches into ten trap tiles. Put one piece in the wrong lane and the whole room lights up with crossfire."\nCPT. VANCE: "Step forward, test the move, and pull right back the second a path turns bad. Leave the board clean for the next try."',
     topics: ['Choose-Explore-Unchoose', 'Combinatorial Search', 'Constraint Pruning', 'State Rollback'],
     prerequisites: ['N09'],
     mapX: 1595,
@@ -650,18 +650,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Shadow Raider',
     themeColor: '#f472b6',
     roleSummary:
-      'Systematic state-space explorer exercising choose -> recurse -> unchoose pruning before DP memoization.',
+      'Teaches backtracking—systematically trying choices, exploring deeper, and undoing each move on the way back while cutting off dead-end paths early.',
     powers: [
-      'Generate duplicate-free subsets, combinations, and permutations reliably',
-      'Eliminate illegal search subtrees early with diagonal/column/budget pruning',
+      'Build all subsets, combinations, and permutations cleanly without accidentally repeating duplicates',
+      'Skip invalid placements early using simple row, column, diagonal, or budget checks',
     ],
     complexityProfile: [
       { operation: 'Subsets / Combinations', time: 'O(2^n)', space: 'O(n) depth' },
       { operation: 'Permutations / Constraints', time: 'O(n! pruned)', space: 'O(n)' },
     ],
     doctrine: [
-      'Clone mutable accumulator lists when recording terminal base-case answers.',
-      'Sort first whenever avoiding duplicate sibling permutations or sums.',
+      'Always save a fresh copy of your current path list when you hit a solution, since backtracking keeps changing that list.',
+      'Sort the input first whenever you need to skip duplicate combinations or arrangements cleanly.',
     ],
   }),
   buildSector({
@@ -672,10 +672,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Recon Binary Trees',
     agentRank: 'Aerial Drone',
-    subtitle: 'DFS, BFS & Subtree Depth',
+    subtitle: 'Tree Traversals, Depth & Paths',
     codename: 'CHAPTER 15 : COMMAND TREE RELAY',
     storyBrief:
-      '[ACT II : IRONCORE COMMAND SHAFT]\nLT. ARIA: "IronCore routes power down a massive branching relay hierarchy. We need its true floor depth and hottest cross-branch surge."\nCPT. VANCE: "Put Recon drones in the air top to bottom—gather every subtree report cleanly before we cut the trunk."',
+      '[ACT II : IRONCORE POWER SHAFT]\nLT. ARIA: "IronCore sends power down a huge branching tree of relay cables. We need to know how deep the shaft goes and where the longest wire path runs."\nCPT. VANCE: "Send recon drones from the top down and level by level. Collect clean reports from every branch before we cut the main line."',
     topics: ['Preorder / Inorder / Postorder', 'Level-Order BFS', 'Max Depth & Diameter', 'LCA Logic'],
     prerequisites: ['N06', 'N09'],
     mapX: 1595,
@@ -683,16 +683,16 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Aerial Recon',
     themeColor: '#38bdf8',
     roleSummary:
-      'Core binary tree DFS/BFS operator passing bottom-up subtree heights cleanly while updating global metrics.',
+      'Covers the core ways to explore binary trees—both depth-first and level-by-level—so you can measure height, widest paths, and shared ancestors in one clean pass.',
     powers: [
-      'Master Preorder, Inorder, Postorder, and queue-buffered Level-Order traversals',
-      'Compute tree depth, diameter, and Lowest Common Ancestors in single O(n) passes',
+      'Walk trees cleanly using Preorder, Inorder, Postorder, and queue-based Level-Order traversals',
+      'Find tree depth, longest path across branches (diameter), and Lowest Common Ancestors in O(n) time',
     ],
     complexityProfile: [
       { operation: 'Tree DFS / BFS', time: 'O(n)', space: 'O(h) stack / O(w) queue' },
     ],
     doctrine: [
-      'Separate what each subtree computes globally (diameter) from what it returns upward (max single arm height).',
+      'Keep two jobs separate in tree recursion: update your best overall answer (like diameter) as you go, while returning only one single-arm height back up to the parent.',
     ],
   }),
   buildSector({
@@ -703,10 +703,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Arbiter Search Trees',
     agentRank: 'Vault Warden',
-    subtitle: 'BST Bounds, Kth & LCA',
+    subtitle: 'Ordered Trees, Bounds & Kth Item',
     codename: 'CHAPTER 16 : ORDERED VAULT LOOKUP',
     storyBrief:
-      '[ACT II : ORDERED SECURITY VAULT]\nLT. ARIA: "Kane\'s launch registry looks ordered up close, but Eclipse buried poisoned keys deep down the subtrees to fool shallow scans."\nCPT. VANCE: "Trust no local neighbor—enforce global bounds from root to leaf, then pull our clearance key straight out."',
+      '[ACT II : IRONCORE SECURITY VAULT]\nLT. ARIA: "Kane\'s launch registry looks neatly ordered on the surface, but Eclipse slipped bad codes deep down inside the branches to trick quick checks."\nCPT. VANCE: "Don\'t just check a node against its direct parent—enforce the full min and max limits all the way down, then grab our key."',
     topics: ['BST Invariants', 'Range Validation', 'Kth Smallest Inorder', 'BST LCA'],
     prerequisites: ['N15'],
     mapX: 1805,
@@ -714,17 +714,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Vault Arbiter',
     themeColor: '#6366f1',
     roleSummary:
-      'Ordered tree specialist enforcing strict (min, max) global invariants and O(h) BST traversal lookups.',
+      'Focuses on Binary Search Trees, where left values are always smaller and right values are always bigger—unlocking fast lookups, clean sorted walks, and range validation.',
     powers: [
-      'Validate strict global BST intervals rather than shallow local child tests',
-      'Halve search routes via `root.val` ordering during LCA & Kth smallest lookups',
+      'Check that every node obeys its full allowed `(min, max)` range from the root, not just its immediate parent',
+      'Cut your path in half at every branch to find ancestors or walk inorder to pull out the Kth smallest value',
     ],
     complexityProfile: [
       { operation: 'Balanced BST Search/LCA', time: 'O(h)', space: 'O(h)' },
       { operation: 'BST Validation', time: 'O(n)', space: 'O(h)' },
     ],
     doctrine: [
-      'Use strict `<` bounds rather than `<=` and verify full ancestor intervals downward.',
+      'Pass strict `<` lower and upper limits down the tree (not `<=`) so duplicate or misplaced deep nodes never slip past your check.',
     ],
   }),
   buildSector({
@@ -735,10 +735,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Gunner Heaps & Top-K',
     agentRank: 'Heavy Support',
-    subtitle: 'Priority Queues & K-Merge',
+    subtitle: 'Priority Queues & Top-K Picks',
     codename: 'CHAPTER 17 : PRIORITY THREAT QUEUE',
     storyBrief:
-      '[ACT II : AIR-DEFENSE INTERCEPT DECK]\nSGT. KNOX: "Incoming barrage from every bearing! No time to rank every shell on radar—we only neutralize the deadliest K right now."\nCPT. VANCE: "Keep the priority tube hot, Gunner. Knock out the peak threat first and hold exact barrel cooldowns."',
+      '[ACT II : IRONCORE AIR-DEFENSE DECK]\nSGT. KNOX: "Incoming rockets from every direction! We don\'t have time to sort every blip on radar—we just need to knock down the deadliest K right now."\nCPT. VANCE: "Keep our priority list ready, Ghost-7. Always grab the biggest threat first and keep the defense barrels moving."',
     topics: ['Min/Max Binary Heaps', 'Top-K Pattern', 'K-Way Merge', 'Two-Heap Median'],
     prerequisites: ['N08', 'N15'],
     mapX: 1805,
@@ -746,17 +746,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Heavy Gunner',
     themeColor: '#f59e0b',
     roleSummary:
-      'Real-time priority triage unit unlocking bounded Top-K extraction, Merge K Streams, and Dijkstra scheduling.',
+      'Teaches how binary heaps (priority queues) keep the smallest or largest item ready at the top, making Top-K tracking, stream medians, and multi-way merges super fast.',
     powers: [
-      'Isolate Kth Largest threats using a bounded size-k Min-Heap',
-      'Balance twin Max/Min heaps for live O(log n) streaming medians',
+      'Track the Kth largest or top K values quickly using a small heap of size K',
+      'Pair a Max-Heap and a Min-Heap together to read the live median of incoming numbers in O(log n) time',
     ],
     complexityProfile: [
       { operation: 'Top-K Priority Queue', time: 'O(n log k)', space: 'O(k)' },
       { operation: 'Stream Median Push', time: 'O(log n)', space: 'O(n)' },
     ],
     doctrine: [
-      'Keep a Min-Heap of size K for Kth Largest (evicting smallest losers!), and Max-Heap for Kth Smallest.',
+      'To find the Kth largest value, keep a Min-Heap of size K so the smallest non-winners drop out automatically—and flip it to a Max-Heap for the Kth smallest.',
     ],
   }),
   buildSector({
@@ -767,10 +767,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Quartermaster Greedy',
     agentRank: 'Supply Command',
-    subtitle: 'Reachability, Fuel & Scheduling',
+    subtitle: 'Best Local Moves & Fuel Planning',
     codename: 'CHAPTER 18 : SCARCE SUPPLY RATIONING',
     storyBrief:
-      '[ACT II : IRONCORE DESERT CAUSEWAY]\nSGT. KNOX: "Bridges are cratered, fuel caches are half-empty, and platoon rations are razor-thin. One bad call strands the convoy in the dunes."\nCPT. VANCE: "Push our reach frontier as far as armor rolls—and if the tank runs dry, tap the richest depot we already passed."',
+      '[ACT II : IRONCORE DESERT SUPPLY ROAD]\nSGT. KNOX: "The bridges are full of craters, fuel barrels are half empty, and supplies are tight. One bad call leaves our convoy stranded in the sand."\nCPT. VANCE: "Push our reach as far forward as we can—and if the fuel gauge hits zero, pull from the fullest depot we already passed."',
     topics: ['Greedy Invariants', 'Reachability Frontier', 'Circular Fuel Balance', 'Exchange Arguments'],
     prerequisites: ['N08', 'N17'],
     arsenalRequiredCount: 3,
@@ -779,18 +779,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Chief Quartermaster',
     themeColor: '#eab308',
     roleSummary:
-      'Locks provably optimal local choices in O(n) time while recognizing exact edge cases requiring DP fallback.',
+      'Explores Greedy thinking—making the smartest immediate choice at each step to get an optimal O(n) answer, and learning when a greedy shortcut is NOT enough.',
     powers: [
-      'Track monotonic `maxReach` frontiers across broken bridge arrays in O(n)',
-      'Solve circular net-tank resets cleanly without nested O(n^2) simulations',
+      'Track the farthest position you can reach (`maxReach`) across jump and bridge puzzles in a single O(n) pass',
+      'Find valid circular fuel routes in one sweep instead of re-testing every starting station',
     ],
     complexityProfile: [
       { operation: 'Jump / Gas Station Scan', time: 'O(n)', space: 'O(1)' },
       { operation: 'Regret Heap Schedule', time: 'O(n log n)', space: 'O(n)' },
     ],
     doctrine: [
-      'Stress-test Greedy with small counterexamples (like odd coin packs) to verify when DP is mandatory.',
-      'Arsenal Gate 3: Clear 3 Live-Fire drills inside Arsenal Range to unlock.',
+      'Always test your greedy idea on a tiny tricky example (like odd coin sizes) first—if a counterexample breaks it, you need Dynamic Programming instead.',
+      'Arsenal Gate 3: Complete 3 Live-Fire drills in the Arsenal Range to unlock this division.',
     ],
   }),
   buildSector({
@@ -801,10 +801,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Cartographer Graphs I',
     agentRank: 'Theater Mapping',
-    subtitle: 'DFS/BFS Grids & Components',
+    subtitle: 'Grids, Islands & Shortest Hops',
     codename: 'CHAPTER 19 : UNDERGROUND BUNKER GRID',
     storyBrief:
-      '[ACT II : FLOODED DRAINAGE TUNNELS]\nLT. ARIA: "Beneath IronCore sprawls a drowned bunker grid—and Eclipse just released a corrosive jammer spreading from multiple hubs at once."\nCPT. VANCE: "Map every enemy pocket, clock the contamination wavefront to the minute, and cut the shortest breach lane out."',
+      '[ACT II : FLOODED DRAINAGE TUNNELS]\nLT. ARIA: "Under IronCore sits a maze of flooded bunker rooms—and Eclipse just set off jamming gas spreading out from several vents at the same time."\nCPT. VANCE: "Map every connected room, time how fast the gas spreads step by step, and find the shortest safe route out."',
     topics: ['Adjacency Lists', 'Grid DFS / BFS', 'Multi-Source BFS', 'Bipartite & Cycles'],
     prerequisites: ['N06', 'N15'],
     mapX: 2015,
@@ -812,17 +812,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Grid Cartographer',
     themeColor: '#22d3ee',
     roleSummary:
-      'Unweighted graph & grid explorer mastering flood-fill DFS, shortest-hop BFS, multi-source waves, and cycle guards.',
+      'Your gateway into graphs and 2D grids—teaching DFS flood-fill for counting connected groups and BFS wave expansion for finding shortest unweighted paths.',
     powers: [
-      'Compute minimum hop counts cleanly with level-by-level BFS frontiers',
-      'Tag visited states ON ENQUEUE to eliminate duplicate queue bursts',
+      'Find the fewest steps between rooms using level-by-level BFS waves—even starting from multiple sources at once',
+      'Mark cells or nodes as visited the moment you add them to the queue so nothing gets queued twice',
     ],
     complexityProfile: [
       { operation: 'Graph DFS / BFS', time: 'O(V + E)', space: 'O(V)' },
       { operation: 'Grid Flood-Fill', time: 'O(R * C)', space: 'O(R * C)' },
     ],
     doctrine: [
-      'Mark visited immediately when queuing a neighbor, NEVER after dequeuing it.',
+      'Always mark a neighbor as visited right when you push it into the BFS queue—NEVER wait until you pop it out, or your queue can explode with duplicates.',
     ],
   }),
   buildSector({
@@ -833,10 +833,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Pathfinder Graphs II',
     agentRank: 'Route Command',
-    subtitle: 'Topo Sort, Dijkstra & Bellman',
+    subtitle: 'Task Order & Shortest Weighted Paths',
     codename: 'CHAPTER 20 : SHORTEST EXTRACTION ROUTE',
     storyBrief:
-      '[ACT II : WEIGHTED EXTRACTION CORRIDORS]\nSGT. KNOX: "Our extraction birds are grounded by deadlocked ordnance checklists, and every mountain flight corridor carries a lethal SAM toll."\nCPT. VANCE: "Break the dependency deadlock first, then chart the lowest-latency route through Kane\'s blockade."',
+      '[ACT II : MOUNTAIN RESCUE TUNNELS]\nSGT. KNOX: "Our rescue choppers are stuck behind locked prep lists that depend on each other, and every mountain pass carries a different danger cost."\nCPT. VANCE: "Untangle the task order first and check for impossible loops, then chart the lowest-cost flight path past Kane\'s defenses."',
     topics: ['Topological Sort (Kahn)', 'Dijkstra Shortest Path', 'Bellman-Ford', 'DAG Scheduling'],
     prerequisites: ['N17', 'N19'],
     mapX: 2015,
@@ -844,17 +844,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Route Pathfinder',
     themeColor: '#0ea5e9',
     roleSummary:
-      'Weighted graph commander routing minimum-latency paths and dependency build orders across DAGs.',
+      'Moves into weighted and directed graphs—teaching how to sort tasks with dependencies (Topological Sort) and find cheapest routes when every road has a different cost.',
     powers: [
-      'Detect directed deadlock cycles cleanly via Kahn in-degree queues',
-      'Deploy Min-Heap Dijkstra relaxation in O(E log V) across non-negative weights',
+      'Order dependent tasks and catch circular deadlocks cleanly using Kahn\'s in-degree queue',
+      'Find the cheapest path across non-negative weighted roads in O(E log V) using Dijkstra\'s algorithm with a Min-Heap',
     ],
     complexityProfile: [
       { operation: 'Kahn Topo Sort', time: 'O(V + E)', space: 'O(V + E)' },
       { operation: 'Dijkstra Min-Heap', time: 'O(E log V)', space: 'O(V + E)' },
     ],
     doctrine: [
-      'Skip outdated heap entries via `if (d > dist[u]) continue;` before relaxing neighbors.',
+      'In Dijkstra\'s algorithm, skip outdated entries right away with `if (d > dist[u]) continue;` before checking a node\'s neighbors.',
     ],
   }),
   buildSector({
@@ -865,10 +865,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Strategist 1D DP & LIS',
     agentRank: 'DP Vanguard',
-    subtitle: 'Linear States & Recurrences',
+    subtitle: 'Step-by-Step 1D Dynamic Programming',
     codename: 'CHAPTER 21 : FIRST WAR-GAME CACHE',
     storyBrief:
-      '[ACT II : IRONCORE WAR-GAME ROOM]\nLT. ARIA: "Raw branching just hit a brick wall—Eclipse\'s simulation engine traps naive searches re-solving the exact same sector millions of times."\nCPT. VANCE: "Stop fighting yesterday twice. Lock every rung into memory and ride the climbing signal straight up the board."',
+      '[ACT II : IRONCORE STRATEGY ROOM]\nLT. ARIA: "Plain branching search just froze up—Eclipse\'s war simulator forces slow code to solve the exact same room choices millions of times over."\nCPT. VANCE: "Stop re-fighting yesterday\'s battles, Ghost-7. Save each solved step in memory and build straight up to the final answer."',
     topics: ['1D Tabulation', 'State Space Compression', 'Non-Adjacent Choice', 'LIS Optimization'],
     prerequisites: ['N09', 'N14'],
     arsenalRequiredCount: 4,
@@ -877,18 +877,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: '1D DP Strategist',
     themeColor: '#a855f7',
     roleSummary:
-      'First dedicated DP unit (1D Linear & LIS)—isolates recurrence formulation before multi-dimensional states.',
+      'Your first Dynamic Programming division, focusing on clear 1D state arrays so you can turn slow overlapping recursion into fast step-by-step loops.',
     powers: [
-      'Translate overlapping recursion branches into crystal-clear O(n) 1D loops',
-      'Compress rolling adjacent states down to O(1) auxiliary variables',
+      'Turn slow repeated recursion into clean, fast O(n) loops by saving answers for earlier positions',
+      'Shrink a full DP table down to just two or three rolling variables whenever you only look back a step or two',
     ],
     complexityProfile: [
       { operation: '1D Linear Recurrence', time: 'O(n)', space: 'O(1) rolling' },
       { operation: 'Patience LIS + BS', time: 'O(n log n)', space: 'O(n)' },
     ],
     doctrine: [
-      'Define exact meaning of `dp[i]` in plain prose BEFORE writing a single transition.',
-      'Arsenal Gate 4: Clear 4 Live-Fire drills inside Arsenal Range to unlock.',
+      'Write down in one plain English sentence what `dp[i]` stands for BEFORE you write a single line of code.',
+      'Arsenal Gate 4: Complete 4 Live-Fire drills in the Arsenal Range to unlock this division.',
     ],
   }),
   buildSector({
@@ -899,10 +899,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'INTERVIEW_CORE',
     agentName: 'Logistician Knapsack DP II',
     agentRank: 'Payload Planner',
-    subtitle: 'Coin Change & 0/1 Subset Sum',
+    subtitle: 'Coins, Budgets & 0/1 Packing',
     codename: 'CHAPTER 22 : MUNITIONS PAYLOAD SPLIT',
     storyBrief:
-      '[ACT II FINALE : HEAVY MUNITIONS VAULT]\nSGT. KNOX: "Greedy charges won\'t crack the Citadel blast doors—we need exact breach weights and dead-even polarity splits."\nGHOST-7: "Lock the payload table and watch the sweep direction. Take this armory and Fortress IronCore falls to us."',
+      '[ACT II FINALE : IRONCORE HEAVY WEAPONS VAULT]\nSGT. KNOX: "Simple greedy picks won\'t open the Citadel doors ahead—we need exact breach weights and two perfectly balanced supply loads."\nCPT. VANCE: "Fill the weight table carefully and watch your loop direction, Ghost-7. Clear this vault and IronCore is ours—next stop, Citadel Zero."',
     topics: ['Unbounded Knapsack', '0/1 Knapsack', 'Subset Partition', 'Loop Direction Control'],
     prerequisites: ['N21'],
     mapX: 2225,
@@ -910,18 +910,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Knapsack Logistician',
     themeColor: '#c084fc',
     roleSummary:
-      'Second DP division dedicated solely to target-capacity budgets, contrasting 0/1 backward sweeps vs unbounded coins.',
+      'Focuses on budget and packing DP problems like Coin Change and 0/1 Knapsack—highlighting the key difference between using an item once versus unlimited times.',
     powers: [
-      'Solve Coin Change & Subset Partition reliably when Greedy fails',
-      'Compress 2D capacity grids down to fast 1D rolling sweeps cleanly',
+      'Solve Coin Change, target sums, and equal-split packing problems cleanly when Greedy approaches fall short',
+      'Compress a 2D weight table down into a single fast 1D array without accidentally double-counting items',
     ],
     complexityProfile: [
       { operation: '0/1 or Unbounded Knapsack', time: 'O(n * W)', space: 'O(W)' },
     ],
     doctrine: [
-      '0/1 Knapsack sweeps weight DOWNWARD (`W..w`); Unbounded Knapsack sweeps UPWARD (`w..W`).',
+      'When each item can only be used ONCE (0/1 Knapsack), loop weight DOWNWARD (`W` down to `w`); when items can be reused (Unbounded), loop UPWARD (`w` up to `W`).',
     ],
-    stopPointNote: 'ACT II COMPLETE (N10–N22): Ready for ~85% of top-tier SDE interviews! Proceed to Act III for high-bar Endgame mastery.',
+    stopPointNote: 'ACT II COMPLETE (N10–N22): You now have the tools for the vast majority of technical coding interviews! Push into Act III for endgame mastery.',
   }),
   // ==================== ACT III: ECLIPSE ENDGAME (N23 - N29) ====================
   buildSector({
@@ -932,10 +932,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_OPS',
     agentName: 'Siege 2D Grid & String DP',
     agentRank: 'Matrix Spec-Ops',
-    subtitle: '2D Paths, LCS & Edit Distance',
+    subtitle: '2D Grids, Text Matching & Edits',
     codename: 'CHAPTER 23 : TERRAIN & TRANSCRIPT MATRIX',
     storyBrief:
-      '[ACT III : CITADEL ZERO CRATER RING]\nLT. ARIA: "Eyes on Obsidian Citadel—launch countdown is live. Two-dimensional kill zones surround the mountain, and missile firmware is drifting."\nCPT. VANCE: "Chart the lowest-burn crossing cell by cell and patch Kane\'s hijacked firmware before the doors seal."',
+      '[ACT III : CITADEL ZERO OUTER RING]\nLT. ARIA: "We\'ve reached Kane\'s mountain base, Citadel Zero—and the launch countdown is already running. Wide 2D hazard grids block the slopes, and our missile software has been altered."\nCPT. VANCE: "Find the lowest-risk path across the grid cell by cell, then compare and repair the corrupted code before the blast doors shut."',
     topics: ['2D Grid DP', 'Longest Common Subsequence', 'Edit Distance', 'Stock State Machines'],
     prerequisites: ['N21', 'N22'],
     mapX: 2435,
@@ -943,16 +943,16 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Siege Breacher',
     themeColor: '#f43f5e',
     roleSummary:
-      'Third DP unit mastering 2D coordinate matrices, dual-string alignment (LCS / Edit Distance), and row-rolling.',
+      'Expands Dynamic Programming into 2D tables—helping you count grid paths, find shared patterns between two strings, and measure the fewest edits to turn one word into another.',
     powers: [
-      'Traverse matrix counts safely and optimize 2D DP memory to O(n) rows',
-      'Solve string transformation & alignment distances cleanly',
+      'Solve 2D grid path and cost puzzles cleanly, then cut memory down to a single row when needed',
+      'Align two strings to find their Longest Common Subsequence or minimum Edit Distance step by step',
     ],
     complexityProfile: [
       { operation: '2D Grid / LCS / Edit DP', time: 'O(m * n)', space: 'O(min(m, n))' },
     ],
     doctrine: [
-      'Always pad tables to `(m+1) x (n+1)` so index 0 represents empty-string base conditions cleanly.',
+      'Size string DP tables to `(m + 1) x (n + 1)` so row 0 and column 0 cleanly represent an empty string without awkward if-checks.',
     ],
   }),
   buildSector({
@@ -963,10 +963,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_OPS',
     agentName: 'Overlord Tree & Mask DP',
     agentRank: 'Endgame Tactical',
-    subtitle: 'Interval, Tree & Bitmask DP',
+    subtitle: 'Tree DP, Range DP & Bitmask DP',
     codename: 'CHAPTER 24 : BITMASK SQUADRON SYNC',
     storyBrief:
-      '[ACT III : CITADEL COMMAND NEXUS]\nVIKTOR KANE [INTERCEPT]: "IronCore was my warmup, Ghost-7. Now coordinate naval mine chains, linked relay vaults, and a full-squadron server sweep at once."\nCPT. VANCE: "Pack the whole squad into bitmasks and sweep bottom-up. Show Kane how Task Force IronHorizon finishes a fight."',
+      '[ACT III : CITADEL ZERO COMMAND HUB]\nVIKTOR KANE [INTERCEPT]: "IronCore was just a warm-up, Ghost-7. Now try coordinating branching relay vaults, chain mines, and a full squad sweep all at once."\nCPT. VANCE: "Track the whole squad in compact bit flags and build our plan from the ground up. Show Kane how IronHorizon finishes a fight."',
     topics: ['Tree DP (Take/Skip)', 'Bitmask DP (N <= 20)', 'Interval DP', 'State Compression'],
     prerequisites: ['N13', 'N15', 'N23'],
     mapX: 2435,
@@ -974,17 +974,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'DP Overlord',
     themeColor: '#e11d48',
     roleSummary:
-      'Fourth & apex interview DP unit uniting Tree state tuples, Interval subarrays, and Bitmask TSP compression.',
+      'Covers advanced DP shapes—carrying choices up through trees, merging adjacent ranges, and tracking small sets of visited items (up to 20) using compact bitmasks.',
     powers: [
-      'Bubble `[withRoot, withoutRoot]` tuples bottom-up across binary hierarchies',
-      'Compress subset-permutation searches for N <= 20 via `[mask]` bitmasks',
+      'Pass `[takeNode, skipNode]` result pairs up from child branches to solve Tree DP in a single walk',
+      'Track visited groups for small inputs (`N <= 20`) inside a single integer bitmask to avoid slow permutation searches',
     ],
     complexityProfile: [
       { operation: 'Tree DP', time: 'O(n)', space: 'O(h)' },
       { operation: 'Bitmask / Interval DP', time: 'O(n * 2^n) / O(n^3)', space: 'O(2^n) / O(n^2)' },
     ],
     doctrine: [
-      'In Interval DP, always expand length `len = 2..n` outside start `l` so smaller blocks resolve first.',
+      'For Interval DP, loop by subarray length `len = 2..n` on the outside so every smaller piece is already solved before you combine it.',
     ],
   }),
   buildSector({
@@ -995,10 +995,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_OPS',
     agentName: 'Architect Cache & Design',
     agentRank: 'Systems Core',
-    subtitle: 'LRU Cache, O(1) Stores & Queues',
+    subtitle: 'LRU Cache & Instant Data Stores',
     codename: 'CHAPTER 25 : CORE BUNKER HARDWARE',
     storyBrief:
-      '[ACT III : CITADEL CORE SERVER RACKS]\nLT. ARIA: "Obsidian Eclipse is hammering our command cache at line rate—anything slower than strict O(1) melts the cooling racks."\nCPT. VANCE: "Fuse hash-speed lookups with doubly-linked eviction discipline. Hold every millisecond contract under live fire."',
+      '[ACT III : CITADEL ZERO SERVER ROOM]\nLT. ARIA: "Obsidian Eclipse is hammering our command cache at full speed—anything slower than an instant lookup will overheat the whole server rack."\nCPT. VANCE: "Pair instant lookups with fast cleanup so old data clears out in one step. Keep every command fast under fire."',
     topics: ['LRU / LFU Design', 'O(1) Hash + Array', 'Time-Keyed Search', 'Composite APIs'],
     prerequisites: ['N03', 'N07', 'N17'],
     mapX: 2645,
@@ -1006,17 +1006,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Core Architect',
     themeColor: '#fb923c',
     roleSummary:
-      'Composite data structure designer guaranteeing O(1) / O(log n) SLAs by fusing Maps, DLLs, and Arrays.',
+      'Teaches how to combine basic data structures—like hash maps, doubly linked lists, and arrays—to build custom tools like LRU caches that answer every call in O(1) time.',
     powers: [
-      'Architect full O(1) LRU & LFU caches behind dummy doubly-linked sentinels',
-      'Perform O(1) Randomized Set deletions via swap-with-last map updates',
+      'Build full O(1) LRU and LFU caches by pairing a hash map with a doubly linked list',
+      'Support O(1) insert, delete, and random pick by swapping removed array items with the last element',
     ],
     complexityProfile: [
       { operation: 'LRU get / put', time: 'O(1)', space: 'O(capacity)' },
       { operation: 'Insert / Delete / Rand', time: 'O(1)', space: 'O(n)' },
     ],
     doctrine: [
-      'Keep dummy head & tail pointers so DLL unlinks never special-case empty or 1-element states.',
+      'Add dummy head and tail nodes to your doubly linked list so inserting or removing items never needs special checks for empty or 1-item lists.',
     ],
   }),
   buildSector({
@@ -1027,10 +1027,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_OPS',
     agentName: 'Cryptographer Tries',
     agentRank: 'Cipher Tree',
-    subtitle: 'Prefix Trees & XOR Tries',
+    subtitle: 'Word Prefix Trees & XOR Trees',
     codename: 'CHAPTER 26 : PREFIX CALLSIGN TREE',
     storyBrief:
-      '[ACT III : ENCRYPTED CALLSIGN SPIRE]\nLT. ARIA: "Millions of hostile callsigns and 32-bit launch keys are flooding Citadel comms—overlapping prefixes across every channel."\nCPT. VANCE: "Index the prefixes right down to single bits. Strip the ghost callsigns and pull the loudest XOR key pair."',
+      '[ACT III : CITADEL ZERO RADIO TOWER]\nLT. ARIA: "Millions of fake callsigns and 32-bit launch keys are flooding Citadel comms, all sharing overlapping starting letters."\nCPT. VANCE: "Store the shared prefixes in a tree—even down to single binary bits. Filter out the decoys and lock onto the strongest matching key pair."',
     topics: ['Prefix Tries', 'Wildcard Trie DFS', 'Bitwise XOR Trie', 'Word Pruning'],
     prerequisites: ['N13', 'N25'],
     arsenalRequiredCount: 5,
@@ -1039,18 +1039,18 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Trie Cryptographer',
     themeColor: '#f97316',
     roleSummary:
-      'Hierarchical prefix and MSB-to-LSB Bitwise Trie architect powering O(L) prefix autocomplete & max-XOR.',
+      'Introduces Tries (prefix trees), letting you search shared word beginnings, handle wildcard letters, and maximize bitwise XOR pairs in time proportional to word length.',
     powers: [
-      'Evaluate prefix matching and wildcard queries cleanly in O(word_length)',
-      'Maximize bitwise XOR across large arrays in O(32n) via binary Tries',
+      'Look up words, prefixes, and wildcard patterns in O(word_length) time no matter how big the dictionary grows',
+      'Find the largest possible XOR pair across huge lists in O(32n) time using a binary 0/1 Trie',
     ],
     complexityProfile: [
       { operation: 'Prefix Insert/Lookup', time: 'O(L)', space: 'O(sum L)' },
       { operation: 'Bitwise 32-Bit XOR Trie', time: 'O(32n)', space: 'O(32n)' },
     ],
     doctrine: [
-      'Prune matched leaf words inside Grid Word Search Tries to collapse backtracking complexity.',
-      'Arsenal Gate 5: Clear 5 Live-Fire drills inside Arsenal Range to unlock.',
+      'When searching a letter grid with a Trie, delete or prune words after you find them so your search avoids walking dead branches again.',
+      'Arsenal Gate 5: Complete 5 Live-Fire drills in the Arsenal Range to unlock this division.',
     ],
   }),
   buildSector({
@@ -1061,10 +1061,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_OPS',
     agentName: 'Warden Union-Find & MST',
     agentRank: 'Grid Bastion',
-    subtitle: 'DSU Connectivity & Spanning',
+    subtitle: 'Fast Group Merging & Min Cables',
     codename: 'CHAPTER 27 : DYNAMIC LINK GRID',
     storyBrief:
-      '[ACT III : CITADEL FIBER JUNCTION]\nSGT. KNOX: "Kane\'s sabotage teams are splicing live fiber trunks—somewhere in this mesh is a closed cycle feeding Eclipse\'s backup power."\nCPT. VANCE: "Track live alliances in near-constant time, snip the redundant wire, and span every friendly tower on minimal cable."',
+      '[ACT III : CITADEL ZERO CABLE JUNCTION]\nSGT. KNOX: "Kane\'s crews are wiring backup cables across the base—somewhere in this mess is an extra loop keeping Eclipse\'s backup power alive."\nCPT. VANCE: "Track which towers are already linked in near-instant time, cut the extra loop wire, and connect our network using the shortest cable possible."',
     topics: ['Disjoint Set Union', 'Path Compression', 'Union by Rank/Size', 'Kruskal MST'],
     prerequisites: ['N19', 'N20'],
     mapX: 2845,
@@ -1072,17 +1072,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Bastion Warden',
     themeColor: '#fb7185',
     roleSummary:
-      'Near-constant-time Disjoint Set connectivity & Kruskal Minimum Spanning Tree engineer.',
+      'Teaches Union-Find (Disjoint Set Union) for instantly tracking connected groups, spotting cycle-forming links, and building Minimum Spanning Trees with Kruskal\'s algorithm.',
     powers: [
-      'Unite disjoint networks and pinpoint cycle edges in amortized O(alpha(N))',
-      'Construct minimum-weight spanning topologies via edge sort + DSU',
+      'Merge groups and check if two nodes are already connected in nearly O(1) time using path compression',
+      'Connect every node at the lowest total cable cost by sorting edges and adding only links that do not form loops',
     ],
     complexityProfile: [
       { operation: 'Find / Union', time: 'O(alpha(N)) ~ O(1)', space: 'O(N)' },
       { operation: 'Kruskal MST', time: 'O(E log E)', space: 'O(V + E)' },
     ],
     doctrine: [
-      'Join root representatives `parent[find(u)] = find(v)` rather than mutating raw child pointers.',
+      'Always attach group leaders together with `parent[find(u)] = find(v)` instead of overwriting a node\'s direct parent.',
     ],
   }),
   buildSector({
@@ -1093,10 +1093,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_OPS',
     agentName: 'Interceptor String Match',
     agentRank: 'Signal Decryption',
-    subtitle: 'KMP Prefix & Rolling Hash',
+    subtitle: 'Fast Pattern Search & Rolling Hash',
     codename: 'CHAPTER 28 : ROLLING HASH INTERCEPT',
     storyBrief:
-      '[ACT III : POLYMORPHIC CIPHER CORE]\nLT. ARIA: "Eclipse released a self-mutating worm with repeating fake headers built to stall naive scanners into a timeout."\nCPT. VANCE: "Never step backward over text we already cleared. Ride the prefix border table straight to the Citadel summit."',
+      '[ACT III : CITADEL ZERO CODE CORE]\nLT. ARIA: "Eclipse dropped a fast-changing worm packed with repeating fake headers designed to stall simple text scanners until time runs out."\nCPT. VANCE: "Never back up over text we already checked. Use the repeating prefix clues to skip straight past the noise to the Citadel summit."',
     topics: ['KMP Prefix Function', 'Rabin-Karp Rolling Hash', 'Longest Happy Prefix', 'Anti-Collision Mod'],
     prerequisites: ['N05', 'N26'],
     mapX: 2845,
@@ -1104,17 +1104,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Cipher Interceptor',
     themeColor: '#f43f5e',
     roleSummary:
-      'Linear pattern matcher combining deterministic KMP prefix borders with collision-guarded rolling hashes.',
+      'Covers fast linear-time string searching—combining KMP\'s no-backtracking prefix table with Rolling Hash fingerprints to find exact matches and repeated substrings fast.',
     powers: [
-      'Avoid text backtracking using Longest Prefix-Suffix (`lps[]`) automaton shifts',
-      'Binary search duplicate substrings cleanly via double-modulo Rolling Hash',
+      'Search long text in O(n + m) time without stepping backward using KMP\'s longest prefix-suffix table (`lps[]`)',
+      'Compare substrings in O(1) time using a Rolling Hash—and use double modulos to guard against hash collisions',
     ],
     complexityProfile: [
       { operation: 'KMP Pattern Match', time: 'O(n + m)', space: 'O(m)' },
       { operation: 'Rolling Hash Window', time: 'O(n)', space: 'O(n)' },
     ],
     doctrine: [
-      'Always wrap modular subtractions with `+ MOD) % MOD` to avoid negative hash states.',
+      'When subtracting inside modular math, always wrap it as `((a - b) % MOD + MOD) % MOD` so your hash value never turns negative.',
     ],
   }),
   buildSector({
@@ -1125,10 +1125,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_OPS',
     agentName: 'Radar Sweep & Spec Ops',
     agentRank: 'Apex Finale',
-    subtitle: 'Prime Sieve, Sweep Line & Citadel Zero',
+    subtitle: 'Prime Sieve, Sweep Line & Finale',
     codename: 'CHAPTER 29 : CITADEL ZERO FINALE',
     storyBrief:
-      '[ACT III FINALE : OBSIDIAN CITADEL SUMMIT]\nVIKTOR KANE [INTERCEPT]: "All twenty-eight sectors down?! Impossible—deploy the five-million Prime Shield Array, scramble every sortie channel, and lock the EMP core!"\nGHOST-7: "Sweep his prime wall in one pass, split the storm down the middle, and pull the plug. Operation IronHorizon ends right here."',
+      '[ACT III FINALE : CITADEL ZERO SUMMIT]\nVIKTOR KANE [INTERCEPT]: "All twenty-eight sectors broken?! Fine—activate the five-million prime shield wall, scramble every launch schedule, and seal the main power core!"\nCPT. VANCE: "Sweep his prime wall in one fast pass, track the busiest flight moments step by step, and split the final lock in half. End Operation IronHorizon right here, Ghost-7!"',
     topics: ['Sieve of Eratosthenes', 'Sweep Line Events', 'Active Heap Tracking', 'Meet in the Middle'],
     prerequisites: ['N11', 'N24', 'N27'],
     arsenalRequiredCount: 6,
@@ -1137,11 +1137,11 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'IronHorizon Victor',
     themeColor: '#f59e0b',
     roleSummary:
-      'Operation IronHorizon Endgame Finale uniting the full-circle Sieve of Eratosthenes, Sweep Line timelines, active heaps, and Meet-in-the-Middle.',
+      'The Operation IronHorizon grand finale—bringing together the Sieve of Eratosthenes for millions of primes, Sweep Line timelines, and Meet-in-the-Middle splitting.',
     powers: [
-      'Shatter million-scale prime lock arrays in O(n log log n) via Sieve of Eratosthenes',
-      'Transform intersecting sortie timelines into O(n log n) Sweep Line event streams',
-      'Split intractable N=40 searches cleanly into twin 2^20 Meet-in-the-Middle halves',
+      'Mark every prime number up to millions in one fast sweep using the Sieve of Eratosthenes',
+      'Turn overlapping start-and-end schedules into sorted Sweep Line events to track peak overlap cleanly',
+      'Split tough `N = 40` subset problems into two `2^20` halves with Meet-in-the-Middle so they run in time',
     ],
     complexityProfile: [
       { operation: 'Sieve of Eratosthenes', time: 'O(n log log n)', space: 'O(n)' },
@@ -1149,10 +1149,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       { operation: 'Meet in the Middle', time: 'O(n * 2^(n/2))', space: 'O(2^(n/2))' },
     ],
     doctrine: [
-      'Start composite marking strictly at j = i * i inside Sieve sweeps; process end events before starts on identical half-open timestamps.',
-      'Arsenal Gate 6: Clear all 6 Arsenal Live-Fire drills to trigger final Citadel Zero assault.',
+      'Start marking multiples at `j = i * i` in the Prime Sieve; on Sweep Line ties, process end events before start events when intervals do not include their right endpoint.',
+      'Arsenal Gate 6: Complete all 6 Live-Fire drills in the Arsenal Range to launch the final Citadel Zero assault.',
     ],
-    stopPointNote: 'OPERATION IRONHORIZON INTERVIEW FRONT CONQUERED (N00–N29)! Optional Black-Vault Archive (V01–V04) unlocked for tournament enthusiasts.',
+    stopPointNote: 'OPERATION IRONHORIZON MAIN CAMPAIGN COMPLETE (N00–N29)! Optional Black-Vault Archive (V01–V04) is now open for competitive coding champions.',
   }),
   // ==================== OPTIONAL BLACK-VAULT ARCHIVE (V01 - V04) ====================
   buildSector({
@@ -1163,10 +1163,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_VAULT',
     agentName: 'Phantom Lifting & Bridges',
     agentRank: 'Vault Archive',
-    subtitle: 'Sparse RMQ, Binary Lifting & Bridges',
+    subtitle: 'Instant Range Min, Tree Jumps & Bridges',
     codename: 'BLACK-VAULT 01 : PHANTOM LIFTING & BRIDGES',
     storyBrief:
-      '[BLACK-VAULT 01 : TUNGSTEN ARCHIVE WING]\nLT. ARIA: "Citadel Zero is cold, Ghost-7—but our sweep pulled four sealed Black-Vault drives from Kane\'s private bunker. Drive One holds next-gen O(1) radar tables, tree lifting, and critical bridge maps."\nCPT. VANCE: "Optional elite clearance only. Crack static RMQ, power-of-two ancestor jumps, and Tarjan low-link cut edges."',
+      '[BLACK-VAULT 01 : SECRET ARCHIVE WING]\nLT. ARIA: "Citadel Zero is shut down, Ghost-7—great work. While clearing Kane\'s private bunker, we pulled four locked Black-Vault drives. Drive One holds instant range tables, fast tree jumps, and weak-link bridge maps."\nCPT. VANCE: "Optional elite missions only. If you\'re up for tournament-level gear, crack these instant lookup tables, giant tree jumps, and weak bridge links."',
     topics: ['Sparse Table RMQ', 'Binary Lifting LCA', 'Tarjan Critical Bridges', 'Low-Link DFS'],
     prerequisites: ['N15', 'N19', 'N29'],
     isMandatory: false,
@@ -1175,11 +1175,11 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Vault Phantom',
     themeColor: '#64748b',
     roleSummary:
-      'Optional Black-Vault Archive: O(1) static Sparse Table RMQ, O(log n) Binary Lifting tree jumps, and O(V + E) Tarjan critical bridge detection.',
+      'Optional Black-Vault archive covering fast precomputed lookups: O(1) Sparse Table range queries, O(log n) Binary Lifting jumps up huge trees, and Tarjan\'s bridge finder.',
     powers: [
-      'Answer static range minimum telemetry in O(1) per query via overlapping Sparse Table blocks',
-      'Jump K levels up massive command hierarchies in O(log n) using 2^j Binary Lifting tables',
-      'Pinpoint single-point-of-failure relay bridges in O(V + E) via Tarjan discovery & low-link timestamps',
+      'Answer static range minimum questions in instant O(1) time using overlapping Sparse Table blocks',
+      'Jump K levels up giant trees in O(log n) steps by precomputing `2^j` ancestor jumps',
+      'Spot single-point-of-failure bridge connections in O(V + E) time using Tarjan discovery and low-link times',
     ],
     complexityProfile: [
       { operation: 'Sparse Table RMQ', time: 'O(n log n) / O(1) query', space: 'O(n log n)' },
@@ -1187,8 +1187,8 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       { operation: 'Tarjan Critical Bridges', time: 'O(V + E)', space: 'O(V + E)' },
     ],
     doctrine: [
-      'In Tarjan Bridge DFS, tree edge (u, v) is a critical bridge strictly when low[v] > disc[u]—never use >=.',
-      'Precompute integer log2 floors so Sparse Table queries stay strictly branchless O(1).',
+      'In Tarjan\'s bridge search, a tree edge `(u, v)` is a critical bridge strictly when `low[v] > disc[u]`—never use `>=`.',
+      'Precompute integer `log2` values ahead of time so every Sparse Table query finishes cleanly in O(1).',
     ],
   }),
   buildSector({
@@ -1199,10 +1199,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_VAULT',
     agentName: 'Spectre Range Trees',
     agentRank: 'Vault Archive',
-    subtitle: 'BIT, Segment Trees & HLD',
+    subtitle: 'Live Range Updates & Tree Flattening',
     codename: 'BLACK-VAULT 02 : SEGMENT RANGE ARCHIVE',
     storyBrief:
-      '[BLACK-VAULT 02 : DYNAMIC TELEMETRY ARCHIVE]\nSGT. KNOX: "Static arrays are warmup work down here. Drive Two mutates live telemetry channels and pulls prefix totals in logarithmic blinks."\nLT. ARIA: "Fenwick trees, coordinate-compressed order stats, and live segment mutations—pure high-speed precision."',
+      '[BLACK-VAULT 02 : LIVE DATA ARCHIVE]\nSGT. KNOX: "Fixed lists are old news down here, Ghost-7. Drive Two changes live numbers mid-mission and still asks for range sums in a flash."\nLT. ARIA: "Fast range updates, live totals, and flattened tree paths—pure high-speed precision if you want to push past the main campaign."',
     topics: ['Fenwick BIT', 'Segment Trees', 'Lazy Propagation', 'Euler Tour & Lifting'],
     prerequisites: ['N15', 'N29'],
     isMandatory: false,
@@ -1211,16 +1211,16 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Vault Spectre',
     themeColor: '#64748b',
     roleSummary:
-      'Optional Competitive Archive: logarithmic dynamic range structures and tree-interval decompositions.',
+      'Optional competitive archive teaching Fenwick Trees (BIT) and Segment Trees so you can update values and query range sums or minimums in O(log n) time.',
     powers: [
-      'Update prefixes & ranges cleanly in O(log n) with Fenwick BIT or Lazy Segment Trees',
-      'Flatten subtrees into 1D array intervals via Euler Tour entry/exit stamps',
+      'Update single numbers or entire ranges and pull range totals in O(log n) using Fenwick or Lazy Segment Trees',
+      'Turn tree subtrees into plain flat array slices using Euler Tour entry and exit times',
     ],
     complexityProfile: [
       { operation: 'BIT / Lazy SegTree', time: 'O(log n)', space: 'O(n) / O(4n)' },
     ],
     doctrine: [
-      'Always push pending lazy propagation markers downward before branching into Segment children.',
+      'In a Lazy Segment Tree, always push any saved lazy updates down to child nodes before walking deeper into the tree.',
     ],
   }),
   buildSector({
@@ -1231,10 +1231,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_VAULT',
     agentName: 'Paladin Network Flows',
     agentRank: 'Vault Archive',
-    subtitle: 'SCC, Max-Flow & Matching',
+    subtitle: 'Strongly Linked Groups & Max Flow',
     codename: 'BLACK-VAULT 03 : CONDUIT FLOW ARCHIVE',
     storyBrief:
-      '[BLACK-VAULT 03 : CONDUIT FLOW ARCHIVE]\nLT. ARIA: "Drive Three holds Kane\'s deep network warfare blueprints—strongly connected command cores and maximum fleet conduit pairings."\nCPT. VANCE: "Collapse every cyclic fortress into a DAG and saturate the augmenting lanes."',
+      '[BLACK-VAULT 03 : NETWORK FLOW ARCHIVE]\nLT. ARIA: "Drive Three holds Kane\'s deepest network blueprints—tightly looped command clusters and supply lines pushed to their absolute limit."\nCPT. VANCE: "Shrink every tangled loop into a clean one-way map, then route the maximum possible flow through the network."',
     topics: ['Tarjan SCC & Bridges', 'Dinic Max-Flow', 'Bipartite Matching', 'Convex Hull'],
     prerequisites: ['N20', 'N27'],
     isMandatory: false,
@@ -1243,17 +1243,17 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Vault Paladin',
     themeColor: '#64748b',
     roleSummary:
-      'Optional Competitive Archive: directed Tarjan SCC condensation, Dinic blocking flows, and Bipartite Matching.',
+      'Optional competitive archive focused on tough graph structure—grouping tightly connected loops with Tarjan SCC and pushing maximum supply through pipes with Dinic Max-Flow.',
     powers: [
-      'Collapse cyclic directed networks into crisp DAGs via Tarjan SCC',
-      'Model supply-capacity cuts via Dinic level-graph Max-Flow',
+      'Group circular one-way networks into clean loop-free clusters using Tarjan\'s Strongly Connected Components',
+      'Solve maximum flow and bipartite matching puzzles cleanly with Dinic\'s level-graph algorithm',
     ],
     complexityProfile: [
       { operation: 'Tarjan SCC / Bridges', time: 'O(V + E)', space: 'O(V + E)' },
       { operation: 'Dinic Max-Flow', time: 'O(V^2 E) / O(E sqrt(V))', space: 'O(V + E)' },
     ],
     doctrine: [
-      'Update low-link across back-edges strictly when targets remain on the active Tarjan recursion stack.',
+      'In Tarjan\'s SCC search, only update a node\'s low-link value across a back-edge if that neighbor is still sitting on the active stack.',
     ],
   }),
   buildSector({
@@ -1264,10 +1264,10 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     track: 'BLACK_VAULT',
     agentName: 'Oracle Meta-Algorithms',
     agentRank: 'Vault Apex',
-    subtitle: 'Matrix Jumps, Suffix Automata & DP Opt',
+    subtitle: 'Matrix Powers, Substrings & DP Speedups',
     codename: 'BLACK-VAULT 04 : ORACLE ARCHIVE APEX',
     storyBrief:
-      '[BLACK-VAULT APEX : THE ORACLE CORE]\nVIKTOR KANE [ARCHIVED ECHO]: "If you unlocked Drive Four, Ghost-7, you aren\'t just a field operative anymore—you\'re an architect of algorithms."\nCPT. VANCE: "Billion-step matrix jumps, linear Suffix Automata, and convex DP acceleration. Seal the final vault and leave nothing standing."',
+      '[BLACK-VAULT 04 : THE ORACLE CORE]\nVIKTOR KANE [INTERCEPT]: "Recorded message for whoever opens Drive Four... if you made it this far, Ghost-7, you aren\'t just a field coder anymore. You think like a master."\nCPT. VANCE: "Billion-step matrix jumps, full substring maps, and our fastest shortcut tricks. Lock down the last vault drive and close the books on Obsidian Eclipse for good."',
     topics: ['Matrix Exponentiation', 'Suffix Automaton', 'DP Opt (CHT/D&C)', 'Rollback DSU'],
     prerequisites: ['V01', 'V02', 'V03'],
     isMandatory: false,
@@ -1276,11 +1276,11 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     badgeTitle: 'Black-Vault Oracle',
     themeColor: '#94a3b8',
     roleSummary:
-      'Optional Tournament Apex: Matrix Exponentiation recurrences, Suffix Automata, CHT/D&C DP Acceleration, and Rollback DSU.',
+      'Optional tournament apex covering Matrix Exponentiation for billion-step formulas, Suffix Automata for linear substring indexing, DP speedups, and Rollback Union-Find.',
     powers: [
-      'Evaluate billion-step linear recurrences in O(k^3 log n) via binary matrix exponentiation',
-      'Index every distinct substring linearly inside compressed Suffix Automaton state DAGs',
-      'Accelerate quadratic partition transitions cleanly via Divide & Conquer DP / CHT',
+      'Jump billions of steps ahead in linear formulas in O(k^3 log n) time using fast matrix exponentiation',
+      'Capture every distinct substring of a word in O(n) time inside a compact Suffix Automaton',
+      'Speed up slow quadratic DP transitions using Divide & Conquer DP or Convex Hull Trick',
     ],
     complexityProfile: [
       { operation: 'Matrix Power', time: 'O(k^3 log n)', space: 'O(k^2)' },
@@ -1288,8 +1288,8 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
       { operation: 'D&C / CHT DP Opt', time: 'O(k n log n)', space: 'O(n)' },
     ],
     doctrine: [
-      'Avoid path compression inside Rollback DSU—pair Union-by-Size strictly with an explicit undo history stack.',
+      'Skip path compression when building a Rollback Union-Find—pair Union-by-Size with a simple history stack so you can cleanly undo merges in reverse order.',
     ],
-    stopPointNote: 'BLACK-VAULT ARCHIVE SEALED: Full theoretical mastery complete.',
+    stopPointNote: 'BLACK-VAULT ARCHIVE SEALED: You have mastered every division in Operation IronHorizon!',
   }),
 ];
