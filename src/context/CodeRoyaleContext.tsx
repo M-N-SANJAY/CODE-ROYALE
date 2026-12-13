@@ -51,6 +51,7 @@ interface CodeRoyaleContextType {
   refreshContests: () => Promise<void>;
   refreshSubmissions: () => Promise<void>;
   refreshProblemLists: () => Promise<void>;
+  refreshProctoring: () => Promise<void>;
   fetchStandings: (contestId: string) => Promise<ContestStanding[]>;
 
   // Personal Lists
@@ -231,6 +232,18 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const res = await api.getProblemLists().catch(() => ({ lists: [] }));
     setProblemLists(res.lists);
   }, [isAuthenticated]);
+
+  const refreshProctoring = useCallback(async () => {
+    if (currentUser.role !== 'admin' && currentUser.role !== 'owner') {
+      return;
+    }
+    const [evtRes, plagRes] = await Promise.all([
+      api.getProctorEvents(),
+      api.getPlagiarismReports(),
+    ]);
+    setAntiCheatEvents(evtRes.events);
+    setPlagiarismReports(plagRes.reports);
+  }, [currentUser.role]);
 
   const createProblemList = async (name: string, description?: string) => {
     const res = await api.createProblemList({ name, description });
@@ -431,6 +444,7 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const pardonParticipant = async (contestId: string, userId: string) => {
     await api.pardonParticipant(contestId, userId);
     await fetchStandings(contestId);
+    await refreshProctoring().catch(() => {});
   };
 
   const updatePlagiarismStatus = async (reportId: string, status: PlagiarismReport['status']) => {
@@ -476,6 +490,7 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         refreshContests,
         refreshSubmissions,
         refreshProblemLists,
+        refreshProctoring,
         fetchStandings,
         createProblemList,
         deleteProblemList,
