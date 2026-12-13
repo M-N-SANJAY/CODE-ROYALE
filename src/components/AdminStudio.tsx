@@ -111,6 +111,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
   const [confirmError, setConfirmError] = useState('');
   const confirmModalRef = useRef<HTMLDivElement | null>(null);
   const confirmCancelRef = useRef<HTMLButtonElement | null>(null);
+  const confirmBackdropDown = useRef(false);
 
   const closeConfirmModal = useCallback(() => {
     if (confirmBusy) return;
@@ -286,8 +287,9 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
   const handleGoLive = async (c: Contest) => {
     setBusyContestId(c.id);
     try {
-      const nowIso = new Date().toISOString();
-      const endIso = new Date(Date.now() + c.durationMinutes * 60 * 1000).toISOString();
+      const nowMs = new Date().getTime();
+      const nowIso = new Date(nowMs).toISOString();
+      const endIso = new Date(nowMs + c.durationMinutes * 60 * 1000).toISOString();
       await updateContest(c.id, { statusOverride: 'LIVE', startTime: nowIso, endTime: endIso });
       showNotice('success', `Contest "${c.title}" is now LIVE.`);
     } catch (err) {
@@ -302,7 +304,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
     return (
       <div className="cr-container">
         <EmptyState
-          icon={<Shield size={20} color="var(--verdict-wa)" />}
+          icon={<Shield size={20} strokeWidth={1.5} color="var(--verdict-wa-text)" />}
           title="Admin Access Required"
           description="Problem authoring and contest management are restricted to Admin and Owner roles."
         />
@@ -397,7 +399,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
             className="btn-secondary"
             style={{ height: '36px' }}
           >
-            <Plus size={14} strokeWidth={1.6} color="var(--accent-amber)" aria-hidden="true" />
+            <Plus size={14} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
             New Problem
           </button>
           <button
@@ -406,7 +408,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
             className="btn-primary"
             style={{ height: '36px' }}
           >
-            <Plus size={14} strokeWidth={1.7} aria-hidden="true" />
+            <Plus size={14} strokeWidth={1.5} aria-hidden="true" />
             New Contest
           </button>
         </div>
@@ -435,30 +437,30 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
         <div className="cr-adm-metrics">
           <div className="cr-adm-metric">
             <span className="cr-adm-metric-label">Problems Bank</span>
-            <span className="cr-adm-metric-val">{problems.length}</span>
+            <span className="cr-adm-metric-val cr-tabular">{problems.length}</span>
             <span className="cr-adm-metric-sub">Hosted challenges</span>
           </div>
 
           <div className="cr-adm-metric">
             <span className="cr-adm-metric-label">Test Cases</span>
-            <span className="cr-adm-metric-val">
+            <span className="cr-adm-metric-val cr-tabular">
               {structureCounts.sampleTotal + structureCounts.hiddenTotal}
             </span>
-            <span className="cr-adm-metric-sub">
+            <span className="cr-adm-metric-sub cr-tabular">
               {structureCounts.sampleTotal} sample / {structureCounts.hiddenTotal} hidden
             </span>
           </div>
 
           <div className="cr-adm-metric">
             <span className="cr-adm-metric-label">Total Contests</span>
-            <span className="cr-adm-metric-val">{contests.length}</span>
-            <span className="cr-adm-metric-sub">{contestTelemetry.upcoming} upcoming</span>
+            <span className="cr-adm-metric-val cr-tabular">{contests.length}</span>
+            <span className="cr-adm-metric-sub cr-tabular">{contestTelemetry.upcoming} upcoming</span>
           </div>
 
           <div className="cr-adm-metric">
             <span className="cr-adm-metric-label">Live Rounds</span>
             <span
-              className={`cr-adm-metric-val ${
+              className={`cr-adm-metric-val cr-tabular ${
                 contestTelemetry.live > 0 ? 'is-ok' : ''
               }`}
             >
@@ -472,7 +474,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
           <div className="cr-adm-metric">
             <span className="cr-adm-metric-label">Pending Ratings</span>
             <span
-              className={`cr-adm-metric-val ${
+              className={`cr-adm-metric-val cr-tabular ${
                 contestTelemetry.unfinalized > 0 ? 'is-amber' : ''
               }`}
             >
@@ -503,7 +505,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
           >
             <Code size={14} strokeWidth={1.5} aria-hidden="true" />
             <span>Problems Bank</span>
-            <span className="cr-adm-tab-count">{problems.length}</span>
+            <span className="cr-adm-tab-count cr-tabular">{problems.length}</span>
           </button>
 
           <button
@@ -517,7 +519,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
           >
             <Trophy size={14} strokeWidth={1.5} aria-hidden="true" />
             <span>Contests Manager</span>
-            <span className="cr-adm-tab-count">{contests.length}</span>
+            <span className="cr-adm-tab-count cr-tabular">{contests.length}</span>
           </button>
         </div>
       </div>
@@ -637,7 +639,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                   onClick={() => setEditingProblemId(null)}
                   className="btn-primary"
                 >
-                  <Plus size={14} strokeWidth={1.6} aria-hidden="true" />
+                  <Plus size={14} strokeWidth={1.5} aria-hidden="true" />
                   New Problem
                 </button>
               }
@@ -782,6 +784,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                           <div style={{ display: 'inline-flex', gap: '6px' }}>
                             <button
                               type="button"
+                              aria-label={`Edit ${p.title}`}
                               onClick={() => setEditingProblemId(p.id)}
                               className="btn-secondary"
                               style={{ padding: '4px 10px', fontSize: '12px' }}
@@ -911,7 +914,9 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
             </div>
           </div>
 
-          {contests.length === 0 ? (
+          {refreshing && contests.length === 0 ? (
+            <SkeletonTableRows rows={6} cols={6} />
+          ) : contests.length === 0 ? (
             <EmptyState
               icon={<Trophy size={20} strokeWidth={1.5} />}
               title="No contests created yet"
@@ -922,7 +927,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                   onClick={() => setEditingContest(null)}
                   className="btn-primary"
                 >
-                  <Plus size={14} strokeWidth={1.6} aria-hidden="true" />
+                  <Plus size={14} strokeWidth={1.5} aria-hidden="true" />
                   New Contest
                 </button>
               }
@@ -1016,7 +1021,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                             </span>
                             {c.isPrivate && (
                               <span className="cr-adm-badge is-info cr-mono cr-tabular">
-                                <Lock size={10} strokeWidth={1.75} aria-hidden="true" />
+                                <Lock size={10} strokeWidth={1.5} aria-hidden="true" />
                                 {c.accessCode}
                               </span>
                             )}
@@ -1081,12 +1086,13 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                             {c.status !== 'LIVE' && (
                               <button
                                 type="button"
+                                aria-label={`Launch ${c.title} live`}
                                 disabled={busyContestId === c.id}
                                 onClick={() => handleGoLive(c)}
-                                className="btn-success"
+                                className={c.status === 'ENDED' ? 'btn-secondary' : 'btn-success'}
                                 style={{ padding: '4px 10px', fontSize: '12px' }}
                               >
-                                <Play size={12} strokeWidth={1.75} aria-hidden="true" />
+                                <Play size={12} strokeWidth={1.5} aria-hidden="true" />
                                 Go Live
                               </button>
                             )}
@@ -1094,6 +1100,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                             {c.status === 'LIVE' && (
                               <button
                                 type="button"
+                                aria-label={`End ${c.title}`}
                                 onClick={() => {
                                   setConfirmError('');
                                   setConfirmAction({ kind: 'end-contest', contest: c });
@@ -1101,7 +1108,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                                 className="btn-secondary"
                                 style={{ padding: '4px 10px', fontSize: '12px' }}
                               >
-                                <Square size={12} strokeWidth={1.75} aria-hidden="true" />
+                                <Square size={12} strokeWidth={1.5} aria-hidden="true" />
                                 End
                               </button>
                             )}
@@ -1109,6 +1116,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                             {c.isRated && !c.ratingsFinalized && c.status === 'ENDED' && (
                               <button
                                 type="button"
+                                aria-label={`Finalize ratings for ${c.title}`}
                                 onClick={() => {
                                   setConfirmError('');
                                   setConfirmAction({ kind: 'finalize-ratings', contest: c });
@@ -1116,18 +1124,19 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                                 className="btn-primary"
                                 style={{ padding: '4px 10px', fontSize: '12px' }}
                               >
-                                <Award size={12} strokeWidth={1.75} aria-hidden="true" />
+                                <Award size={12} strokeWidth={1.5} aria-hidden="true" />
                                 Finalize
                               </button>
                             )}
 
                             <button
                               type="button"
+                              aria-label={`Edit ${c.title}`}
                               onClick={() => setEditingContest(c)}
                               className="btn-secondary"
                               style={{ padding: '4px 10px', fontSize: '12px' }}
                             >
-                              <Edit3 size={12} strokeWidth={1.6} aria-hidden="true" />
+                              <Edit3 size={12} strokeWidth={1.5} aria-hidden="true" />
                               Edit
                             </button>
 
@@ -1141,7 +1150,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                               className="btn-danger"
                               style={{ padding: '4px 9px', fontSize: '12px' }}
                             >
-                              <Trash2 size={12} strokeWidth={1.6} aria-hidden="true" />
+                              <Trash2 size={12} strokeWidth={1.5} aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -1157,13 +1166,26 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
 
       {/* Accessible Confirmation Modal */}
       {confirmAction && (
-        <div className="cr-rk-modal-overlay" onClick={closeConfirmModal}>
+        <div
+          className="cr-modal-overlay"
+          onMouseDown={(e) => {
+            confirmBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (confirmBackdropDown.current && e.target === e.currentTarget) {
+              closeConfirmModal();
+            }
+            confirmBackdropDown.current = false;
+          }}
+        >
           <div
             ref={confirmModalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="adm-confirm-title"
-            className="cr-rk-modal"
+            aria-describedby="adm-confirm-desc"
+            className="cr-modal-dialog"
             style={{ maxWidth: '470px' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1186,7 +1208,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                     ? 'End Live Contest'
                     : 'Finalize Contest Ratings'}
                 </h2>
-                <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                <p id="adm-confirm-desc" style={{ margin: '3px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
                   {confirmAction.kind === 'delete-problem'
                     ? 'This permanently removes the problem and its sample/hidden test cases.'
                     : confirmAction.kind === 'delete-contest'
@@ -1201,8 +1223,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                 aria-label="Close confirmation dialog"
                 onClick={closeConfirmModal}
                 disabled={confirmBusy}
-                className="btn-ghost"
-                style={{ padding: '4px' }}
+                className="cr-modal-close"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -1255,7 +1276,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({ initialAction, onActio
                     color: 'var(--verdict-wa)',
                   }}
                 >
-                  <AlertTriangle size={14} strokeWidth={1.6} aria-hidden="true" />
+                  <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
                   <span>This action cannot be undone and will be recorded in the audit log.</span>
                 </div>
               )}

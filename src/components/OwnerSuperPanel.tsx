@@ -127,6 +127,9 @@ export const OwnerSuperPanel: React.FC = () => {
   const [auditActorRole, setAuditActorRole] = useState<'ALL' | 'owner' | 'admin'>('ALL');
 
   // Sync & Runtime state
+  const [initialLoading, setInitialLoading] = useState<boolean>(
+    () => currentUser.role === 'owner' && users.length === 0
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [govError, setGovError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -148,6 +151,7 @@ export const OwnerSuperPanel: React.FC = () => {
   const confirmModalRef = useRef<HTMLDivElement | null>(null);
   const banInputRef = useRef<HTMLInputElement | null>(null);
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const confirmBackdropDown = useRef(false);
 
   const closeConfirmModal = useCallback(() => {
     if (actionBusy) return;
@@ -204,6 +208,9 @@ export const OwnerSuperPanel: React.FC = () => {
         if (active) {
           setGovError(err.message || 'Failed to load owner governance ledger.');
         }
+      })
+      .finally(() => {
+        if (active) setInitialLoading(false);
       });
     return () => {
       active = false;
@@ -363,7 +370,7 @@ export const OwnerSuperPanel: React.FC = () => {
     return (
       <div className="cr-container">
         <EmptyState
-          icon={<Crown size={20} color="var(--verdict-wa)" />}
+          icon={<Crown size={20} strokeWidth={1.5} color="var(--verdict-wa-text)" />}
           title="Owner Access Required"
           description="Role assignments, account bans, runtime diagnostics, and the governance audit ledger are restricted to the Platform Owner role."
         />
@@ -438,19 +445,19 @@ export const OwnerSuperPanel: React.FC = () => {
         <div className="cr-own-metrics">
           <div className="cr-own-metric">
             <span className="cr-own-metric-label">Platform Admins</span>
-            <span className="cr-own-metric-val is-info">{counts.admins}</span>
-            <span className="cr-own-metric-sub">+{counts.owners} owner</span>
+            <span className="cr-own-metric-val cr-tabular is-info">{counts.admins}</span>
+            <span className="cr-own-metric-sub cr-tabular">+{counts.owners} owner</span>
           </div>
 
           <div className="cr-own-metric">
             <span className="cr-own-metric-label">Contestants</span>
-            <span className="cr-own-metric-val">{counts.consumers}</span>
+            <span className="cr-own-metric-val cr-tabular">{counts.consumers}</span>
             <span className="cr-own-metric-sub">Standard accounts</span>
           </div>
 
           <div className="cr-own-metric">
             <span className="cr-own-metric-label">Banned Accounts</span>
-            <span className={`cr-own-metric-val ${counts.banned > 0 ? 'is-danger' : 'is-ok'}`}>
+            <span className={`cr-own-metric-val cr-tabular ${counts.banned > 0 ? 'is-danger' : 'is-ok'}`}>
               {counts.banned}
             </span>
             <span className="cr-own-metric-sub">
@@ -460,13 +467,13 @@ export const OwnerSuperPanel: React.FC = () => {
 
           <div className="cr-own-metric">
             <span className="cr-own-metric-label">Hosted Content</span>
-            <span className="cr-own-metric-val is-amber">{problems.length}</span>
-            <span className="cr-own-metric-sub">{contests.length} contests</span>
+            <span className="cr-own-metric-val cr-tabular is-amber">{problems.length}</span>
+            <span className="cr-own-metric-sub cr-tabular">{contests.length} contests</span>
           </div>
 
           <div className="cr-own-metric">
             <span className="cr-own-metric-label">Audit Events</span>
-            <span className="cr-own-metric-val">{auditLogs.length}</span>
+            <span className="cr-own-metric-val cr-tabular">{auditLogs.length}</span>
             <span className="cr-own-metric-sub">Immutable ledger</span>
           </div>
         </div>
@@ -479,8 +486,7 @@ export const OwnerSuperPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => syncAllGovernance(true)}
-              className="btn-secondary"
-              style={{ fontSize: '11.5px', padding: '3px 9px' }}
+              className="btn-secondary cr-btn-compact"
             >
               Retry
             </button>
@@ -508,7 +514,7 @@ export const OwnerSuperPanel: React.FC = () => {
           >
             <ShieldCheck size={14} strokeWidth={1.5} aria-hidden="true" />
             <span>Users &amp; Roles</span>
-            <span className="cr-own-tab-count">{users.length}</span>
+            <span className="cr-own-tab-count cr-tabular">{users.length}</span>
           </button>
 
           <button
@@ -522,7 +528,7 @@ export const OwnerSuperPanel: React.FC = () => {
           >
             <FileText size={14} strokeWidth={1.5} aria-hidden="true" />
             <span>Audit Log</span>
-            <span className="cr-own-tab-count">{auditLogs.length}</span>
+            <span className="cr-own-tab-count cr-tabular">{auditLogs.length}</span>
           </button>
 
           <button
@@ -536,7 +542,7 @@ export const OwnerSuperPanel: React.FC = () => {
           >
             <Settings2 size={14} strokeWidth={1.5} aria-hidden="true" />
             <span>Platform Controls</span>
-            <span className="cr-own-tab-count">
+            <span className="cr-own-tab-count cr-tabular">
               {runtimes ? `${operationalRuntimeCount}/4` : '…'}
             </span>
           </button>
@@ -639,7 +645,7 @@ export const OwnerSuperPanel: React.FC = () => {
             </div>
           </div>
 
-          {refreshing && users.length === 0 ? (
+          {(initialLoading || refreshing) && users.length === 0 ? (
             <SkeletonTableRows rows={6} cols={7} />
           ) : users.length === 0 ? (
             <EmptyState
@@ -713,6 +719,9 @@ export const OwnerSuperPanel: React.FC = () => {
                             <img
                               src={u.avatar}
                               alt=""
+                              width={26}
+                              height={26}
+                              loading="lazy"
                               aria-hidden="true"
                               className="cr-own-avatar"
                             />
@@ -810,28 +819,31 @@ export const OwnerSuperPanel: React.FC = () => {
                               {u.role === 'consumer' && (
                                 <button
                                   type="button"
+                                  aria-label={`Promote @${u.username} to Admin`}
                                   onClick={() => openConfirm({ kind: 'promote', user: u })}
                                   className="btn-secondary"
                                   style={{ fontSize: '12px', padding: '4px 10px' }}
                                 >
-                                  <UserCheck size={13} strokeWidth={1.6} aria-hidden="true" />
+                                  <UserCheck size={13} strokeWidth={1.5} aria-hidden="true" />
                                   Promote Admin
                                 </button>
                               )}
                               {u.role === 'admin' && (
                                 <button
                                   type="button"
+                                  aria-label={`Demote @${u.username} to Contestant`}
                                   onClick={() => openConfirm({ kind: 'demote', user: u })}
                                   className="btn-secondary"
                                   style={{ fontSize: '12px', padding: '4px 10px' }}
                                 >
-                                  <UserMinus size={13} strokeWidth={1.6} aria-hidden="true" />
+                                  <UserMinus size={13} strokeWidth={1.5} aria-hidden="true" />
                                   Demote
                                 </button>
                               )}
                               {u.isBanned ? (
                                 <button
                                   type="button"
+                                  aria-label={`Unban @${u.username}`}
                                   onClick={() => openConfirm({ kind: 'unban', user: u })}
                                   className="btn-success"
                                   style={{ fontSize: '12px', padding: '4px 10px' }}
@@ -841,11 +853,12 @@ export const OwnerSuperPanel: React.FC = () => {
                               ) : (
                                 <button
                                   type="button"
+                                  aria-label={`Ban @${u.username}`}
                                   onClick={() => openConfirm({ kind: 'ban', user: u })}
                                   className="btn-danger"
                                   style={{ fontSize: '12px', padding: '4px 10px' }}
                                 >
-                                  <Ban size={13} strokeWidth={1.6} aria-hidden="true" />
+                                  <Ban size={13} strokeWidth={1.5} aria-hidden="true" />
                                   Ban
                                 </button>
                               )}
@@ -960,7 +973,7 @@ export const OwnerSuperPanel: React.FC = () => {
             </div>
           </div>
 
-          {refreshing && auditLogs.length === 0 ? (
+          {(initialLoading || refreshing) && auditLogs.length === 0 ? (
             <SkeletonTableRows rows={6} cols={5} />
           ) : auditLogs.length === 0 ? (
             <EmptyState
@@ -1115,8 +1128,7 @@ export const OwnerSuperPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={loadRuntimes}
-                      className="btn-secondary"
-                      style={{ fontSize: '11.5px', padding: '3px 9px' }}
+                      className="btn-secondary cr-btn-compact"
                     >
                       Retry
                     </button>
@@ -1293,13 +1305,26 @@ export const OwnerSuperPanel: React.FC = () => {
 
       {/* Unmistakable Privilege & Destructive Confirmation Modal */}
       {confirmAction && (
-        <div className="cr-rk-modal-overlay" onClick={closeConfirmModal}>
+        <div
+          className="cr-modal-overlay"
+          onMouseDown={(e) => {
+            confirmBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (confirmBackdropDown.current && e.target === e.currentTarget) {
+              closeConfirmModal();
+            }
+            confirmBackdropDown.current = false;
+          }}
+        >
           <div
             ref={confirmModalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="owner-confirm-title"
-            className="cr-rk-modal"
+            aria-describedby="owner-confirm-desc"
+            className="cr-modal-dialog"
             style={{ maxWidth: '490px' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1322,7 +1347,7 @@ export const OwnerSuperPanel: React.FC = () => {
                     ? `Ban Account @${confirmAction.user.username}`
                     : `Restore Account @${confirmAction.user.username}`}
                 </h2>
-                <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                <p id="owner-confirm-desc" style={{ margin: '3px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
                   {confirmAction.kind === 'promote'
                     ? 'Grants access to Admin Studio, hidden test cases, and Sentinel Proctor Hub.'
                     : confirmAction.kind === 'demote'
@@ -1337,8 +1362,7 @@ export const OwnerSuperPanel: React.FC = () => {
                 aria-label="Close confirmation dialog"
                 onClick={closeConfirmModal}
                 disabled={actionBusy}
-                className="btn-ghost"
-                style={{ padding: '4px' }}
+                className="cr-modal-close"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -1372,17 +1396,17 @@ export const OwnerSuperPanel: React.FC = () => {
                         fontWeight: 700,
                         color:
                           confirmAction.kind === 'ban' || confirmAction.kind === 'demote'
-                            ? 'var(--verdict-wa)'
-                            : 'var(--accent-amber)',
+                            ? 'var(--verdict-wa-text)'
+                            : 'var(--accent-amber-text)',
                       }}
                     >
                       {confirmAction.kind === 'promote'
-                        ? 'CONTESTANT -> ADMIN'
+                        ? 'CONTESTANT → ADMIN'
                         : confirmAction.kind === 'demote'
-                        ? 'ADMIN -> CONTESTANT'
+                        ? 'ADMIN → CONTESTANT'
                         : confirmAction.kind === 'ban'
-                        ? 'ACTIVE -> BANNED'
-                        : 'BANNED -> ACTIVE'}
+                        ? 'ACTIVE → BANNED'
+                        : 'BANNED → ACTIVE'}
                     </span>
                   </div>
                 </div>
@@ -1429,11 +1453,11 @@ export const OwnerSuperPanel: React.FC = () => {
                     fontSize: '12px',
                     color:
                       confirmAction.kind === 'ban'
-                        ? 'var(--verdict-wa)'
+                        ? 'var(--verdict-wa-text)'
                         : 'var(--text-secondary)',
                   }}
                 >
-                  <AlertTriangle size={14} strokeWidth={1.6} aria-hidden="true" />
+                  <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
                   <span>
                     This privilege change is logged immediately in the Owner Audit Trail.
                   </span>

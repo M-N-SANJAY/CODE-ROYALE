@@ -265,7 +265,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
         <div className="cr-adm-editor-bar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <button type="button" onClick={onCancel} className="btn-secondary">
-              <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
+              <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
               Back to Contests
             </button>
 
@@ -276,14 +276,14 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
               <a href="#contest-sec-rules" className="cr-adm-jump-link">
                 Scoring &amp; Validation
               </a>
-              <a href="#contest-sec-problems" className="cr-adm-jump-link">
+              <a href="#contest-sec-problems" className="cr-adm-jump-link cr-tabular">
                 Problems ({attachedProblems.length})
               </a>
             </nav>
           </div>
 
           <button type="submit" disabled={saving} className="btn-primary">
-            <Save size={14} strokeWidth={1.6} aria-hidden="true" />
+            <Save size={14} strokeWidth={1.5} aria-hidden="true" />
             {saving ? 'Saving...' : isEditMode ? 'Update Contest' : 'Create & Launch Contest'}
           </button>
         </div>
@@ -468,7 +468,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                       className="btn-secondary"
                       title="Generate random PIN"
                     >
-                      <KeyRound size={14} strokeWidth={1.6} aria-hidden="true" />
+                      <KeyRound size={14} strokeWidth={1.5} aria-hidden="true" />
                       Generate
                     </button>
                   </div>
@@ -528,7 +528,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                   ))}
                 </div>
               </div>
-              <div className="cr-adm-help">
+              <div className="cr-adm-help cr-tabular">
                 {penaltyMinutes === 0
                   ? 'No time penalty added for wrong attempts.'
                   : `+${penaltyMinutes} min tiebreaker penalty per wrong attempt before AC.`}
@@ -691,7 +691,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                 onClick={() => setShowAddProblemModal(true)}
                 className="btn-secondary"
               >
-                <Plus size={14} strokeWidth={1.6} color="var(--accent-amber)" aria-hidden="true" />
+                <Plus size={14} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
                 Create &amp; Attach Problem
               </button>
             </div>
@@ -731,7 +731,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                         <tr key={ap.problemId}>
                           <td
                             className="cr-mono cr-tabular"
-                            style={{ fontWeight: 700, color: 'var(--accent-amber)' }}
+                            style={{ fontWeight: 700, color: 'var(--accent-amber-text)' }}
                           >
                             Q{idx + 1}
                           </td>
@@ -790,23 +790,23 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                             <div style={{ display: 'inline-flex', gap: '4px' }}>
                               <button
                                 type="button"
-                                aria-label={`Move Q${idx + 1} up`}
+                                aria-label={`Move Q${idx + 1} (${prob?.title || ap.problemId}) up`}
                                 onClick={() => moveProblem(idx, -1)}
                                 disabled={idx === 0}
                                 className="btn-secondary"
-                                style={{ padding: '4px 6px' }}
+                                style={{ padding: '4px 6px', minWidth: '28px', minHeight: '28px', justifyContent: 'center' }}
                               >
-                                <ArrowUp size={13} strokeWidth={1.6} aria-hidden="true" />
+                                <ArrowUp size={13} strokeWidth={1.5} aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
-                                aria-label={`Move Q${idx + 1} down`}
+                                aria-label={`Move Q${idx + 1} (${prob?.title || ap.problemId}) down`}
                                 onClick={() => moveProblem(idx, 1)}
                                 disabled={idx === attachedProblems.length - 1}
                                 className="btn-secondary"
-                                style={{ padding: '4px 6px' }}
+                                style={{ padding: '4px 6px', minWidth: '28px', minHeight: '28px', justifyContent: 'center' }}
                               >
-                                <ArrowDown size={13} strokeWidth={1.6} aria-hidden="true" />
+                                <ArrowDown size={13} strokeWidth={1.5} aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
@@ -839,7 +839,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                       aria-hidden="true"
                       style={{
                         position: 'absolute',
-                        left: '10px',
+                        left: '11px',
                         top: '50%',
                         transform: 'translateY(-50%)',
                         pointerEvents: 'none',
@@ -879,7 +879,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                 </div>
 
                 <div className="cr-adm-toolbar-right">
-                  <span className="cr-adm-count">
+                  <span className="cr-adm-count cr-tabular">
                     {filteredProblems.length}/{problems.length} available
                   </span>
                 </div>
@@ -950,6 +950,7 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                             <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                               <button
                                 type="button"
+                                aria-label={isAttached ? `Detach ${p.title}` : `Attach ${p.title}`}
                                 onClick={() => toggleProblem(p.id)}
                                 className={isAttached ? 'btn-secondary' : 'btn-primary'}
                                 style={{
@@ -964,15 +965,15 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
                                   <>
                                     <Check
                                       size={12}
-                                      strokeWidth={1.75}
-                                      color="var(--accent-amber)"
+                                      strokeWidth={1.5}
+                                      color="var(--accent-amber-text)"
                                       aria-hidden="true"
                                     />
                                     Attached
                                   </>
                                 ) : (
                                   <>
-                                    <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
+                                    <Plus size={12} strokeWidth={1.5} aria-hidden="true" />
                                     Attach
                                   </>
                                 )}
@@ -1004,24 +1005,26 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
               Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary">
-              <Save size={14} strokeWidth={1.6} aria-hidden="true" />
+              <Save size={14} strokeWidth={1.5} aria-hidden="true" />
               {saving ? 'Saving...' : isEditMode ? 'Update Contest' : 'Create & Launch Contest'}
             </button>
           </div>
         </div>
       </form>
 
-      <AddProblemModal
-        isOpen={showAddProblemModal}
-        onClose={() => setShowAddProblemModal(false)}
-        onProblemCreated={async (newProb: Problem) => {
-          await refreshProblems();
-          setAttachedProblems((prev) => [
-            ...prev,
-            { problemId: newProb.id, points: allowPartialScoring ? 100 : 10 },
-          ]);
-        }}
-      />
+      {showAddProblemModal && (
+        <AddProblemModal
+          isOpen={showAddProblemModal}
+          onClose={() => setShowAddProblemModal(false)}
+          onProblemCreated={async (newProb: Problem) => {
+            await refreshProblems();
+            setAttachedProblems((prev) => [
+              ...prev,
+              { problemId: newProb.id, points: allowPartialScoring ? 100 : 10 },
+            ]);
+          }}
+        />
+      )}
     </div>
   );
 };

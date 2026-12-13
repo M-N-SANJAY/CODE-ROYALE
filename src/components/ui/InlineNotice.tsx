@@ -26,7 +26,7 @@ export const InlineNotice: React.FC<InlineNoticeProps> = ({
   return (
     <div role={variant === 'error' ? 'alert' : 'status'} className={`cr-notice is-${variant}`} style={style}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <Icon size={15} style={{ flexShrink: 0 }} />
+        <Icon size={15} strokeWidth={1.5} aria-hidden="true" style={{ flexShrink: 0 }} />
         <span>{children}</span>
       </div>
       {onDismiss && (
@@ -34,10 +34,9 @@ export const InlineNotice: React.FC<InlineNoticeProps> = ({
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss message"
-          className="btn-ghost"
-          style={{ padding: '2px', color: 'inherit' }}
+          className="btn-ghost cr-notice-dismiss"
         >
-          <X size={14} />
+          <X size={14} strokeWidth={1.5} aria-hidden="true" />
         </button>
       )}
     </div>

@@ -70,11 +70,13 @@ export const ContestList: React.FC<ContestListProps> = ({
   const [selectedContestForJoin, setSelectedContestForJoin] = useState<Contest | null>(null);
   const [accessCodeInput, setAccessCodeInput] = useState('');
   const [accessError, setAccessError] = useState('');
+  const [joinError, setJoinError] = useState('');
   const [joining, setJoining] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const pinDialogRef = useRef<HTMLDivElement | null>(null);
   const pinInputRef = useRef<HTMLInputElement | null>(null);
+  const pinBackdropMouseDown = useRef(false);
 
   useDialogFocusTrap(
     Boolean(selectedContestForJoin),
@@ -108,10 +110,20 @@ export const ContestList: React.FC<ContestListProps> = ({
   const handleJoinClick = async (contest: Contest) => {
     const isAdmin = currentUser.role === 'owner' || currentUser.role === 'admin';
     const isReg = contest.registeredUserIds.includes(currentUser.id);
+    setJoinError('');
 
     if (!contest.isPrivate || isReg || isAdmin) {
       if (!isReg) {
-        await joinContestWithCode(contest.id, '');
+        try {
+          const res = await joinContestWithCode(contest.id, '');
+          if (!res.success) {
+            setJoinError(res.message || 'Could not enter this contest round.');
+            return;
+          }
+        } catch {
+          setJoinError('Could not reach the arena server to register.');
+          return;
+        }
       }
       onSelectContest(contest);
       return;
@@ -124,17 +136,23 @@ export const ContestList: React.FC<ContestListProps> = ({
 
   const handleValidateCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedContestForJoin) return;
+    if (!selectedContestForJoin || joining) return;
 
     setJoining(true);
-    const res = await joinContestWithCode(selectedContestForJoin.id, accessCodeInput);
-    setJoining(false);
-    if (res.success) {
-      const c = selectedContestForJoin;
-      setSelectedContestForJoin(null);
-      onSelectContest(c);
-    } else {
-      setAccessError(res.message);
+    setAccessError('');
+    try {
+      const res = await joinContestWithCode(selectedContestForJoin.id, accessCodeInput);
+      if (res.success) {
+        const c = selectedContestForJoin;
+        setSelectedContestForJoin(null);
+        onSelectContest(c);
+      } else {
+        setAccessError(res.message || 'Invalid access code.');
+      }
+    } catch {
+      setAccessError('Failed to verify access code. Please try again.');
+    } finally {
+      setJoining(false);
     }
   };
 
@@ -158,8 +176,16 @@ export const ContestList: React.FC<ContestListProps> = ({
 
   const pinModal = selectedContestForJoin && (
     <div
-      className="cr-wf-modal-backdrop is-centered cr-modal-backdrop"
-      onClick={() => setSelectedContestForJoin(null)}
+      className="cr-modal-overlay"
+      onMouseDown={(e) => {
+        pinBackdropMouseDown.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (pinBackdropMouseDown.current && e.target === e.currentTarget) {
+          setSelectedContestForJoin(null);
+        }
+        pinBackdropMouseDown.current = false;
+      }}
     >
       <div
         ref={pinDialogRef}
@@ -168,15 +194,10 @@ export const ContestList: React.FC<ContestListProps> = ({
         aria-labelledby="cr-ct-pin-title"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="cr-modal-panel"
+        className="cr-modal-dialog"
         style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-medium)',
-          borderRadius: '12px',
           padding: '20px',
-          width: '100%',
           maxWidth: '420px',
-          boxShadow: 'var(--shadow-lg)',
         }}
       >
         <div
@@ -189,7 +210,7 @@ export const ContestList: React.FC<ContestListProps> = ({
           }}
         >
           <div style={{ minWidth: 0 }}>
-            <h3
+            <h2
               id="cr-ct-pin-title"
               style={{
                 fontSize: '16px',
@@ -203,7 +224,7 @@ export const ContestList: React.FC<ContestListProps> = ({
             >
               <KeyRound size={16} strokeWidth={1.5} className="cr-ct-text-amber" aria-hidden="true" />
               Private Arena Access Code
-            </h3>
+            </h2>
             <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '4px 0 0' }}>
               {selectedContestForJoin.title}
             </p>
@@ -212,7 +233,7 @@ export const ContestList: React.FC<ContestListProps> = ({
             type="button"
             onClick={() => setSelectedContestForJoin(null)}
             aria-label="Close access code dialog"
-            className="cr-wf-icon-close"
+            className="cr-modal-close"
           >
             <X size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
@@ -247,7 +268,7 @@ export const ContestList: React.FC<ContestListProps> = ({
                 fontSize: '15px',
                 fontWeight: 700,
                 fontFamily: 'var(--font-mono)',
-                letterSpacing: '2px',
+                letterSpacing: '0.1em',
                 textAlign: 'center',
                 height: '42px',
               }}
@@ -428,21 +449,31 @@ export const ContestList: React.FC<ContestListProps> = ({
         </div>
 
         {/* Contest Problem Roster */}
+        {joinError && (
+          <div style={{ marginBottom: '14px' }}>
+            <InlineNotice variant="error" onDismiss={() => setJoinError('')}>
+              {joinError}
+            </InlineNotice>
+          </div>
+        )}
+
         <div className="cr-ct-roster-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               Problem Roster
             </h2>
-            <div
-              role="progressbar"
-              aria-label="Solved contest problems"
-              aria-valuenow={solvedCount}
-              aria-valuemin={0}
-              aria-valuemax={Math.max(1, inspectedContest.problems.length)}
-              className="cr-ct-progress-track"
-            >
-              <div className="cr-ct-progress-fill" style={{ width: `${solvedPct}%` }} />
-            </div>
+            {inspectedContest.problems.length > 0 && (
+              <div
+                role="progressbar"
+                aria-label="Solved contest problems"
+                aria-valuenow={solvedCount}
+                aria-valuemin={0}
+                aria-valuemax={inspectedContest.problems.length}
+                className="cr-ct-progress-track"
+              >
+                <div className="cr-ct-progress-fill" style={{ width: `${solvedPct}%` }} />
+              </div>
+            )}
             <span className="cr-mono cr-tabular" style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
               <strong style={{ color: 'var(--text-primary)' }}>
                 {solvedCount}/{inspectedContest.problems.length}
@@ -461,7 +492,7 @@ export const ContestList: React.FC<ContestListProps> = ({
 
         {inspectedContest.problems.length === 0 ? (
           <EmptyState
-            icon={<Trophy size={18} strokeWidth={1.5} aria-hidden="true" />}
+            icon={<Trophy size={18} strokeWidth={1.5} />}
             title="No problems published yet"
             description="Contest directors have not attached problems to this round yet."
           />
@@ -470,11 +501,11 @@ export const ContestList: React.FC<ContestListProps> = ({
             <table className="cr-table cr-ct-roster-table">
               <thead>
                 <tr>
-                  <th style={{ width: '54px' }}>Slot</th>
-                  <th>Problem</th>
-                  <th className="cr-ct-col-diff" style={{ width: '104px' }}>Difficulty</th>
-                  <th style={{ width: '84px' }}>Points</th>
-                  <th style={{ width: '148px', textAlign: 'right' }}>Status</th>
+                  <th scope="col" style={{ width: '54px' }}>Slot</th>
+                  <th scope="col">Problem</th>
+                  <th scope="col" className="cr-ct-col-diff" style={{ width: '104px' }}>Difficulty</th>
+                  <th scope="col" style={{ width: '84px' }}>Points</th>
+                  <th scope="col" style={{ width: '148px', textAlign: 'right' }}>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -500,9 +531,17 @@ export const ContestList: React.FC<ContestListProps> = ({
                       </td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleJoinClick(inspectedContest);
+                            }}
+                            className="cr-ct-title-btn"
+                            style={{ fontSize: '13.5px', marginBottom: 0, textAlign: 'left' }}
+                          >
                             {fullProb?.title || cp.title}
-                          </span>
+                          </button>
                           {structLabel && (
                             <span className="cr-pl-struct-tag">{structLabel}</span>
                           )}
@@ -627,6 +666,14 @@ export const ContestList: React.FC<ContestListProps> = ({
             </div>
           </div>
 
+          {joinError && (
+            <div style={{ marginBottom: '14px' }}>
+              <InlineNotice variant="error" onDismiss={() => setJoinError('')}>
+                {joinError}
+              </InlineNotice>
+            </div>
+          )}
+
           {/* LIVE CONTESTS */}
           {showLive && (
             <section aria-label="Live contests">
@@ -639,11 +686,20 @@ export const ContestList: React.FC<ContestListProps> = ({
               </div>
 
               {liveContests.length === 0 ? (
-                <div
-                  className="cr-surface"
-                  style={{ padding: '14px 18px', fontSize: '13px', color: 'var(--text-secondary)' }}
-                >
-                  No live contests running right now. Check upcoming rounds or archived standings below.
+                <div className="cr-surface">
+                  <EmptyState
+                    flush
+                    icon={<Clock size={18} strokeWidth={1.5} />}
+                    title="No live contests right now"
+                    description="Check upcoming scheduled rounds or inspect archived standings."
+                    action={
+                      filter !== 'ALL' ? (
+                        <button type="button" onClick={() => setFilter('ALL')} className="btn-secondary">
+                          Show All Rounds
+                        </button>
+                      ) : undefined
+                    }
+                  />
                 </div>
               ) : (
                 <div className="cr-ct-live-stack">
@@ -776,11 +832,20 @@ export const ContestList: React.FC<ContestListProps> = ({
               </div>
 
               {upcomingContests.length === 0 ? (
-                <div
-                  className="cr-surface"
-                  style={{ padding: '14px 18px', fontSize: '13px', color: 'var(--text-secondary)' }}
-                >
-                  No upcoming contests scheduled.
+                <div className="cr-surface">
+                  <EmptyState
+                    flush
+                    icon={<Calendar size={18} strokeWidth={1.5} />}
+                    title="No upcoming contests scheduled"
+                    description="New rated rounds will appear here as soon as directors publish the schedule."
+                    action={
+                      filter !== 'ALL' ? (
+                        <button type="button" onClick={() => setFilter('ALL')} className="btn-secondary">
+                          Show All Rounds
+                        </button>
+                      ) : undefined
+                    }
+                  />
                 </div>
               ) : (
                 <div className="cr-ct-ledger">
@@ -867,11 +932,20 @@ export const ContestList: React.FC<ContestListProps> = ({
               </div>
 
               {endedContests.length === 0 ? (
-                <div
-                  className="cr-surface"
-                  style={{ padding: '14px 18px', fontSize: '13px', color: 'var(--text-secondary)' }}
-                >
-                  No archived contests yet.
+                <div className="cr-surface">
+                  <EmptyState
+                    flush
+                    icon={<CheckCircle2 size={18} strokeWidth={1.5} />}
+                    title="No archived contests yet"
+                    description="Completed rounds move here with final standings and Elo-MMR rating updates."
+                    action={
+                      filter !== 'ALL' ? (
+                        <button type="button" onClick={() => setFilter('ALL')} className="btn-secondary">
+                          Show All Rounds
+                        </button>
+                      ) : undefined
+                    }
+                  />
                 </div>
               ) : (
                 <div className="cr-ct-ledger">

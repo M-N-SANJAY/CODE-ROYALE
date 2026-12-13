@@ -34,6 +34,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const [regUsername, setRegUsername] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
   const [regCountry, setRegCountry] = useState('US');
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -95,61 +96,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
       label: 'Owner',
       email: 'owner@coderoyale.dev',
       pass: 'royale@owner2026',
-      icon: <Crown size={13} color="var(--accent-amber)" />,
+      icon: <Crown size={13} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />,
     },
     {
       label: 'Admin',
       email: 'admin@coderoyale.dev',
       pass: 'admin@royale2026',
-      icon: <Shield size={13} color="var(--text-secondary)" />,
+      icon: <Shield size={13} strokeWidth={1.5} color="var(--text-secondary)" aria-hidden="true" />,
     },
     {
       label: 'Alex (User)',
       email: 'alex@gmail.com',
       pass: 'alex@pass123',
-      icon: <UserIcon size={13} color="var(--text-secondary)" />,
+      icon: <UserIcon size={13} strokeWidth={1.5} color="var(--text-secondary)" aria-hidden="true" />,
     },
     {
       label: 'Sophia (User)',
       email: 'sophia.chen@tech.io',
       pass: 'sophia@pass123',
-      icon: <UserIcon size={13} color="var(--text-secondary)" />,
+      icon: <UserIcon size={13} strokeWidth={1.5} color="var(--text-secondary)" aria-hidden="true" />,
     },
   ];
 
   return (
-    <div
-      style={{
-        minHeight: 'calc(100vh - 56px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '32px 16px',
-        backgroundColor: 'var(--bg-app)',
-      }}
-    >
-      <div
-        className="cr-surface cr-panel-fade"
-        style={{
-          width: '100%',
-          maxWidth: '440px',
-          padding: '28px 26px',
-        }}
-      >
+    <div className="cr-auth-shell">
+      <div className="cr-surface cr-panel-fade cr-auth-card">
         <div style={{ textAlign: 'center', marginBottom: '22px' }}>
-          <div
-            style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '10px',
-              background: 'var(--accent-amber)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px',
-            }}
-          >
-            <Crown size={20} color="#09090b" strokeWidth={2.4} />
+          <div className="cr-auth-brand" aria-hidden="true">
+            <Crown size={20} color="var(--text-on-accent)" strokeWidth={1.5} aria-hidden="true" />
           </div>
 
           <h1 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
@@ -161,19 +135,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
         </div>
 
         {/* Mode Switcher */}
-        <div
-          role="tablist"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '4px',
-            background: 'var(--bg-primary)',
-            padding: '4px',
-            borderRadius: '9px',
-            marginBottom: '18px',
-            border: '1px solid var(--border-subtle)',
-          }}
-        >
+        <div role="tablist" aria-label="Authentication mode" className="cr-auth-tablist">
           <button
             type="button"
             role="tab"
@@ -181,18 +143,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             onClick={() => {
               setMode('login');
               setErrorMessage('');
+              setSuccessMessage('');
             }}
-            style={{
-              background: mode === 'login' ? 'var(--bg-tertiary)' : 'transparent',
-              color: mode === 'login' ? 'var(--text-primary)' : 'var(--text-secondary)',
-              border: mode === 'login' ? '1px solid var(--border-medium)' : '1px solid transparent',
-              padding: '7px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '13px',
-              transition: 'background-color var(--ease-fast), color var(--ease-fast)',
-            }}
+            className="cr-auth-tab"
           >
             Sign In
           </button>
@@ -203,18 +156,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             onClick={() => {
               setMode('register');
               setErrorMessage('');
+              setSuccessMessage('');
             }}
-            style={{
-              background: mode === 'register' ? 'var(--bg-tertiary)' : 'transparent',
-              color: mode === 'register' ? 'var(--text-primary)' : 'var(--text-secondary)',
-              border: mode === 'register' ? '1px solid var(--border-medium)' : '1px solid transparent',
-              padding: '7px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '13px',
-              transition: 'background-color var(--ease-fast), color var(--ease-fast)',
-            }}
+            className="cr-auth-tab"
           >
             Create Account
           </button>
@@ -244,7 +188,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
               <div style={{ position: 'relative' }}>
                 <Mail
                   size={15}
+                  strokeWidth={1.5}
                   color="var(--text-muted)"
+                  aria-hidden="true"
                   style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
                 />
                 <input
@@ -270,7 +216,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
               <div style={{ position: 'relative' }}>
                 <Lock
                   size={15}
+                  strokeWidth={1.5}
                   color="var(--text-muted)"
+                  aria-hidden="true"
                   style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
                 />
                 <input
@@ -280,27 +228,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                   placeholder="••••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  style={{ width: '100%', paddingLeft: '34px', paddingRight: '36px', height: '38px' }}
+                  style={{ width: '100%', paddingLeft: '34px', paddingRight: '38px', height: '38px' }}
                   required
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: '6px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: '4px',
-                    display: 'inline-flex',
-                  }}
+                  className="cr-auth-pwd-toggle"
                 >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {showPassword ? (
+                    <EyeOff size={15} strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <Eye size={15} strokeWidth={1.5} aria-hidden="true" />
+                  )}
                 </button>
               </div>
             </div>
@@ -312,7 +253,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
               style={{ width: '100%', height: '38px', marginTop: '4px', fontSize: '13.5px' }}
             >
               {isLoading ? 'Signing in...' : 'Sign In'}
-              <ArrowRight size={15} />
+              <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </form>
         ) : (
@@ -381,16 +322,30 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 >
                   Password
                 </label>
-                <input
-                  id="cr-reg-password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••••••"
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  style={{ width: '100%', height: '36px' }}
-                  required
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="cr-reg-password"
+                    type={showRegPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    placeholder="••••••••••••"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    style={{ width: '100%', paddingRight: '38px', height: '36px' }}
+                    required
+                  />
+                  <button
+                    type="button"
+                    aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowRegPassword((v) => !v)}
+                    className="cr-auth-pwd-toggle"
+                  >
+                    {showRegPassword ? (
+                      <EyeOff size={15} strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Eye size={15} strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -424,7 +379,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
               style={{ width: '100%', height: '38px', marginTop: '4px', fontSize: '13.5px' }}
             >
               {isLoading ? 'Creating account...' : 'Create Account'}
-              <ArrowRight size={15} />
+              <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </form>
         )}
@@ -451,34 +406,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 type="button"
                 disabled={isLoading}
                 onClick={() => handleQuickLogin(acc.email, acc.pass)}
-                className="cr-card-interactive"
-                style={{
-                  textAlign: 'left',
-                  background: 'var(--bg-primary)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: '8px',
-                  padding: '8px 10px',
-                  cursor: 'pointer',
-                  minWidth: 0,
-                }}
+                className="cr-card-interactive cr-auth-demo-card"
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-primary)', fontWeight: 600, fontSize: '12px' }}>
                   {acc.icon}
                   <span>{acc.label}</span>
                 </div>
-                <div
-                  style={{
-                    fontSize: '10.5px',
-                    color: 'var(--text-muted)',
-                    marginTop: '2px',
-                    fontFamily: 'var(--font-mono)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {acc.email}
-                </div>
+                <div className="cr-auth-demo-email">{acc.email}</div>
               </button>
             ))}
           </div>

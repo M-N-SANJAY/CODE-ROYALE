@@ -69,6 +69,7 @@ export const ProblemListPopover: React.FC<ProblemListPopoverProps> = ({
       if (e.key === 'Escape') {
         e.stopPropagation();
         onClose();
+        anchorRef.current?.focus();
       }
     };
 
@@ -142,11 +143,14 @@ export const ProblemListPopover: React.FC<ProblemListPopoverProps> = ({
         <button
           type="button"
           aria-label="Close list menu"
-          onClick={onClose}
-          className="cr-ws-icon-btn"
-          style={{ minWidth: '24px', minHeight: '24px', padding: '2px' }}
+          onClick={() => {
+            onClose();
+            anchorRef.current?.focus();
+          }}
+          className="cr-modal-close"
+          style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px' }}
         >
-          <X size={13} aria-hidden="true" />
+          <X size={13} strokeWidth={1.5} aria-hidden="true" />
         </button>
       </div>
 
@@ -182,13 +186,13 @@ export const ProblemListPopover: React.FC<ProblemListPopoverProps> = ({
                 <span
                   aria-hidden="true"
                   style={{
-                    color: checked ? 'var(--accent-amber)' : 'var(--text-muted)',
+                    color: checked ? 'var(--accent-amber-text)' : 'var(--text-muted)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     flexShrink: 0,
                   }}
                 >
-                  {checked ? <Check size={13} /> : <Plus size={13} />}
+                  {checked ? <Check size={13} strokeWidth={1.5} aria-hidden="true" /> : <Plus size={13} strokeWidth={1.5} aria-hidden="true" />}
                 </span>
               </button>
             );

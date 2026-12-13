@@ -210,13 +210,13 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
             className="btn-secondary"
             title={filteredProblems.length > 0 && hasActiveFilters ? 'Pick random from filtered results' : 'Pick random problem'}
           >
-            <Shuffle size={14} color="var(--accent-amber)" aria-hidden="true" />
+            <Shuffle size={14} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
             Pick Random
           </button>
 
           {(currentUser.role === 'admin' || currentUser.role === 'owner') && (
             <button type="button" onClick={() => setShowAddModal(true)} className="btn-primary">
-              <Plus size={15} aria-hidden="true" />
+              <Plus size={15} strokeWidth={1.5} aria-hidden="true" />
               Add Problem
             </button>
           )}
@@ -279,7 +279,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
             className="cr-pl-attempt-btn"
             title="Filter attempted problems"
           >
-            <CircleDot size={12} color="var(--accent-amber)" aria-hidden="true" />
+            <CircleDot size={12} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
             <span>Attempting</span>
             <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
               {attemptedProblemIds.size}
@@ -336,9 +336,10 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
         <div className="cr-pl-search-wrap">
           <Search
             size={14}
+            strokeWidth={1.5}
             color="var(--text-secondary)"
             aria-hidden="true"
-            style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+            style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
           />
           <input
             id="problem-search"
@@ -361,12 +362,10 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                 right: '3px',
                 top: '50%',
                 transform: 'translateY(-50%)',
-                minWidth: '24px',
-                minHeight: '24px',
                 padding: '2px',
               }}
             >
-              <X size={13} aria-hidden="true" />
+              <X size={13} strokeWidth={1.5} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -416,7 +415,6 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
           value={selectedTag}
           onChange={(e) => setSelectedTag(e.target.value)}
           className="cr-pl-filter-select"
-          style={{ maxWidth: '150px' }}
         >
           <option value="All">Topic: All</option>
           {allTags.map((t) => (
@@ -444,7 +442,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
           className="cr-pl-filter-toggle"
           title="Reveal or hide topic tags in the table (anti-spoiler)"
         >
-          <Tag size={13} aria-hidden="true" />
+          <Tag size={13} strokeWidth={1.5} aria-hidden="true" />
           Tags
         </button>
 
@@ -456,10 +454,9 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
           <button
             type="button"
             onClick={resetFilters}
-            className="btn-ghost"
-            style={{ height: '32px', fontSize: '12px', padding: '0 8px' }}
+            className="btn-ghost cr-btn-compact"
           >
-            <RotateCcw size={13} aria-hidden="true" />
+            <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
             Reset
           </button>
         )}
@@ -468,26 +465,26 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
       {/* High-Density Hairline Data Table */}
       {problems.length === 0 ? (
         <EmptyState
-          icon={<Search size={20} />}
+          icon={<Search size={20} strokeWidth={1.5} aria-hidden="true" />}
           title="No problems available yet"
           description="Problems will appear here once authored or seeded in the workspace."
           action={
             currentUser.role === 'admin' || currentUser.role === 'owner' ? (
               <button type="button" onClick={() => setShowAddModal(true)} className="btn-primary">
-                <Plus size={14} aria-hidden="true" /> Add Problem
+                <Plus size={14} strokeWidth={1.5} aria-hidden="true" /> Add Problem
               </button>
             ) : undefined
           }
         />
       ) : filteredProblems.length === 0 ? (
         <EmptyState
-          icon={<Search size={20} />}
+          icon={<Search size={20} strokeWidth={1.5} aria-hidden="true" />}
           title="No problems match your filters"
           description="Broaden your search query or reset active status, difficulty, tier, or topic filters."
           action={
             hasActiveFilters ? (
               <button type="button" onClick={resetFilters} className="btn-secondary">
-                <RotateCcw size={14} aria-hidden="true" /> Reset Filters
+                <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" /> Reset Filters
               </button>
             ) : undefined
           }
@@ -497,7 +494,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
           <table className="cr-table cr-pl-table" aria-label="Arsenal problems">
             <thead>
               <tr>
-                <th scope="col" style={{ width: '44px', textAlign: 'center' }}>
+                <th scope="col" className="cr-pl-col-status" style={{ width: '44px', textAlign: 'center' }}>
                   <span className="cr-sr-only">Status</span>
                 </th>
                 <th scope="col" className="cr-pl-col-id" style={{ width: '58px', textAlign: 'right' }}>
@@ -507,7 +504,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                 <th scope="col" style={{ width: '164px' }}>
                   Tier
                 </th>
-                <th scope="col" style={{ width: '92px', textAlign: 'right' }}>
+                <th scope="col" className="cr-pl-col-accept" style={{ width: '92px', textAlign: 'right' }}>
                   Accept
                 </th>
                 <th scope="col" className="cr-pl-col-limit" style={{ width: '84px', textAlign: 'right' }}>
@@ -518,7 +515,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                     Topics
                   </th>
                 )}
-                <th scope="col" style={{ width: '60px', textAlign: 'center' }}>
+                <th scope="col" className="cr-pl-col-list" style={{ width: '60px', textAlign: 'center' }}>
                   List
                 </th>
               </tr>
@@ -542,17 +539,17 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                     <td style={{ textAlign: 'center' }}>
                       {isSolved ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} title="Solved">
-                          <CheckCircle2 size={15} color="var(--verdict-ac)" aria-hidden="true" />
+                          <CheckCircle2 size={15} strokeWidth={1.5} color="var(--verdict-ac-text)" aria-hidden="true" />
                           <span className="cr-sr-only">Solved</span>
                         </span>
                       ) : isAttempted ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} title="Attempted">
-                          <CircleDot size={15} color="var(--accent-amber)" aria-hidden="true" />
+                          <CircleDot size={15} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
                           <span className="cr-sr-only">Attempted</span>
                         </span>
                       ) : (
                         <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} title="Unsolved">
-                          <Circle size={14} color="var(--border-strong)" aria-hidden="true" />
+                          <Circle size={14} strokeWidth={1.5} color="var(--icon-unsolved)" aria-hidden="true" />
                           <span className="cr-sr-only">Unsolved</span>
                         </span>
                       )}
@@ -590,6 +587,15 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                           <span className="cr-pl-struct-tag">TreeNode</span>
                         )}
                       </div>
+                      <div className="cr-pl-mobile-meta cr-mono cr-tabular">
+                        <span>{formatAcceptanceRate(prob.acceptanceRate)} accept</span>
+                        {prob.problemType === 'linked_list' && (
+                          <span className="cr-pl-struct-tag">ListNode</span>
+                        )}
+                        {prob.problemType === 'binary_tree' && (
+                          <span className="cr-pl-struct-tag">TreeNode</span>
+                        )}
+                      </div>
                     </td>
 
                     <td>
@@ -608,7 +614,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                     </td>
 
                     <td
-                      className="cr-tabular"
+                      className="cr-pl-col-accept cr-tabular"
                       style={{
                         textAlign: 'right',
                         fontFamily: 'var(--font-mono)',
@@ -652,7 +658,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                       </td>
                     )}
 
-                    <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <td className="cr-pl-col-list" style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         aria-label={savedCount > 0 ? `Saved in ${savedCount} list(s)` : 'Save to list'}
@@ -671,7 +677,7 @@ export const ProblemList: React.FC<ProblemListProps> = ({ onSelectProblem }) => 
                         title={savedCount > 0 ? `In ${savedCount} list(s)` : 'Save to list'}
                         className={`cr-pl-bookmark-btn ${savedCount > 0 ? 'is-saved' : ''}`}
                       >
-                        <Bookmark size={13} fill={savedCount > 0 ? 'currentColor' : 'none'} aria-hidden="true" />
+                        <Bookmark size={13} strokeWidth={1.5} fill={savedCount > 0 ? 'currentColor' : 'none'} aria-hidden="true" />
                         {savedCount > 0 && (
                           <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)' }}>
                             {savedCount}

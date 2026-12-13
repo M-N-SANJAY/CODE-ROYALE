@@ -471,7 +471,7 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
         aria-pressed={isSelected}
         aria-label={ariaLabelParts.join(', ')}
         transform={`translate(${sec.mapX}, ${sec.mapY})`}
-        opacity={trackDimmed ? 0.32 : 1}
+        opacity={trackDimmed ? 0.48 : 1}
         onPointerEnter={(e) => {
           if (e.pointerType !== 'touch') onHoverChange(sec.id);
         }}
@@ -633,7 +633,7 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
 
         {/* Arsenal Gate Badge */}
         {sec.arsenalRequiredCount > 0 && (
-          <g transform="translate(0, 39)" pointerEvents="none">
+          <g transform="translate(0, 39)">
             <title>
               Arsenal Gate: {Math.min(sec.userArsenalSolved, sec.arsenalRequiredCount)} of {sec.arsenalRequiredCount}{' '}
               drills cleared
@@ -643,7 +643,8 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
               y={-8}
               width={58}
               height={16}
-              rx={5}
+              rx={6}
+              pointerEvents="none"
               fill="var(--map-chip-bg)"
               stroke={sec.arsenalLocked ? 'var(--accent-amber)' : 'var(--verdict-ac)'}
               strokeWidth={1}
@@ -652,6 +653,7 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
               x={0}
               y={3.5}
               textAnchor="middle"
+              pointerEvents="none"
               fill="var(--map-label-primary)"
               fontSize={11}
               fontWeight={600}
@@ -963,8 +965,7 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
                   <button
                     type="button"
                     onClick={() => onInspectOperations(inspectedSector.id)}
-                    className="btn-secondary"
-                    style={{ padding: '4px 10px', fontSize: '12px' }}
+                    className="btn-secondary cr-btn-compact"
                   >
                     Inspect Missions <ArrowDown size={13} strokeWidth={1.5} aria-hidden="true" />
                   </button>

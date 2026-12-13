@@ -82,7 +82,12 @@ export const ProblemStructureSelector: React.FC<{
     id: ProblemType;
     label: string;
     desc: string;
-    Icon: React.FC<{ size?: number; strokeWidth?: number; color?: string }>;
+    Icon: React.FC<{
+      size?: number;
+      strokeWidth?: number;
+      color?: string;
+      'aria-hidden'?: boolean | 'true' | 'false';
+    }>;
   }> = [
     {
       id: 'function',
@@ -133,8 +138,9 @@ export const ProblemStructureSelector: React.FC<{
               <span className="cr-adm-struct-opt-title">
                 <Icon
                   size={14}
-                  strokeWidth={1.6}
-                  color={active ? 'var(--accent-amber)' : 'var(--text-secondary)'}
+                  strokeWidth={1.5}
+                  color={active ? 'var(--accent-amber-text)' : 'var(--text-secondary)'}
+                  aria-hidden="true"
                 />
                 <span>{opt.label}</span>
               </span>
@@ -151,7 +157,7 @@ export const FunctionSignatureBuilder: React.FC<{
   problemType: ProblemType;
   signature: FunctionSignature;
   onChange: (next: FunctionSignature) => void;
-  onGenerateTemplates: () => void;
+  onGenerateTemplates?: () => void;
   generating?: boolean;
 }> = ({ problemType, signature, onChange, onGenerateTemplates, generating }) => {
   if (problemType === 'stdio') return null;
@@ -183,20 +189,22 @@ export const FunctionSignatureBuilder: React.FC<{
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onGenerateTemplates}
-          disabled={generating}
-          className="btn-secondary"
-          style={{
-            padding: '5px 11px',
-            fontSize: '12px',
-            borderColor: 'var(--accent-amber-border)',
-          }}
-        >
-          <Wand2 size={13} strokeWidth={1.5} color="var(--accent-amber)" aria-hidden="true" />
-          {generating ? 'Generating...' : 'Regenerate Starter Templates'}
-        </button>
+        {onGenerateTemplates && (
+          <button
+            type="button"
+            onClick={onGenerateTemplates}
+            disabled={generating}
+            className="btn-secondary"
+            style={{
+              padding: '5px 11px',
+              fontSize: '12px',
+              borderColor: 'var(--accent-amber-border)',
+            }}
+          >
+            <Wand2 size={13} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
+            {generating ? 'Generating...' : 'Regenerate Starter Templates'}
+          </button>
+        )}
       </div>
 
       <div className="cr-adm-form-grid-2">
@@ -261,7 +269,7 @@ export const FunctionSignatureBuilder: React.FC<{
             className="btn-secondary"
             style={{ padding: '4px 9px', fontSize: '11.5px' }}
           >
-            <Plus size={12} strokeWidth={1.6} aria-hidden="true" />
+            <Plus size={12} strokeWidth={1.5} aria-hidden="true" />
             Add Param
           </button>
         </div>
@@ -304,7 +312,7 @@ export const FunctionSignatureBuilder: React.FC<{
                     })
                   }
                   className="btn-ghost"
-                  style={{ padding: '6px', color: 'var(--verdict-wa)' }}
+                  style={{ padding: '6px', color: 'var(--verdict-wa-text)' }}
                 >
                   <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -345,6 +353,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
   const llPreview = problemType === 'linked_list' ? parseLinkedListPreview(tc.input) : null;
   const btPreview = problemType === 'binary_tree' ? parseBinaryTreePreview(tc.input) : null;
   const caseNumber = String(index + 1).padStart(2, '0');
+  const tcPrefix = `tc-${isHidden ? 'h' : 's'}-${tc.id}`;
 
   return (
     <div className="cr-adm-tc-row">
@@ -389,9 +398,10 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
           {canRemove && (
             <button
               type="button"
+              aria-label={`Remove ${isHidden ? 'Hidden' : 'Sample'} testcase #${caseNumber}`}
               onClick={onRemove}
               className="btn-ghost"
-              style={{ padding: '4px 8px', fontSize: '12px', color: 'var(--verdict-wa)' }}
+              style={{ padding: '4px 8px', fontSize: '12px', color: 'var(--verdict-wa-text)' }}
             >
               <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
               Remove
@@ -410,14 +420,14 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
-                color: 'var(--accent-amber)',
+                color: 'var(--accent-amber-text)',
               }}
             >
               List Converter
             </span>
             <input
               type="text"
-              aria-label="Linked list values"
+              aria-label={`Linked list values for ${isHidden ? 'Hidden' : 'Sample'} #${caseNumber}`}
               value={rawListValues}
               onChange={(e) => setRawListValues(e.target.value)}
               placeholder="Space-separated values e.g. 1 2 3 4 5"
@@ -426,6 +436,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
             />
             <button
               type="button"
+              aria-label={`Convert Linked List values for ${isHidden ? 'Hidden' : 'Sample'} #${caseNumber}`}
               className="btn-secondary"
               style={{ padding: '4px 9px', fontSize: '11.5px' }}
               onClick={() => onUpdate({ input: formatLinkedListInput(rawListValues) })}
@@ -434,6 +445,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
             </button>
             <button
               type="button"
+              aria-label={`Set empty Linked List (0) for ${isHidden ? 'Hidden' : 'Sample'} #${caseNumber}`}
               className="btn-secondary"
               style={{ padding: '4px 9px', fontSize: '11.5px' }}
               onClick={() => {
@@ -449,7 +461,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
               className="cr-mono cr-tabular"
               style={{
                 fontSize: '11.5px',
-                color: llPreview.isValid ? 'var(--text-secondary)' : 'var(--verdict-wa)',
+                color: llPreview.isValid ? 'var(--text-secondary)' : 'var(--verdict-wa-text)',
               }}
             >
               {llPreview.isValid
@@ -472,14 +484,14 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
-                color: 'var(--accent-blue)',
+                color: 'var(--accent-blue-text)',
               }}
             >
               Tree Converter
             </span>
             <input
               type="number"
-              aria-label="Tree levels"
+              aria-label={`Tree levels for ${isHidden ? 'Hidden' : 'Sample'} #${caseNumber}`}
               min={0}
               max={10}
               value={treeLevels}
@@ -490,7 +502,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
             />
             <input
               type="text"
-              aria-label="Level-order tree tokens"
+              aria-label={`Level-order tree tokens for ${isHidden ? 'Hidden' : 'Sample'} #${caseNumber}`}
               value={rawTreeTokens}
               onChange={(e) => setRawTreeTokens(e.target.value)}
               placeholder="Level-order tokens e.g. 1 null 2 3"
@@ -499,6 +511,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
             />
             <button
               type="button"
+              aria-label={`Convert Binary Tree tokens for ${isHidden ? 'Hidden' : 'Sample'} #${caseNumber}`}
               className="btn-secondary"
               style={{ padding: '4px 9px', fontSize: '11.5px' }}
               onClick={() => onUpdate({ input: formatBinaryTreeInput(treeLevels, rawTreeTokens) })}
@@ -507,6 +520,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
             </button>
             <button
               type="button"
+              aria-label={`Set empty Binary Tree (Lv 0) for ${isHidden ? 'Hidden' : 'Sample'} #${caseNumber}`}
               className="btn-secondary"
               style={{ padding: '4px 9px', fontSize: '11.5px' }}
               onClick={() => {
@@ -523,7 +537,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
               className="cr-mono cr-tabular"
               style={{
                 fontSize: '11.5px',
-                color: btPreview.isValid ? 'var(--text-secondary)' : 'var(--verdict-wa)',
+                color: btPreview.isValid ? 'var(--text-secondary)' : 'var(--verdict-wa-text)',
               }}
             >
               {btPreview.isValid
@@ -540,7 +554,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
 
       <div className="cr-adm-tc-grid">
         <div className="cr-adm-field">
-          <label className="cr-adm-label">
+          <label htmlFor={`${tcPrefix}-in`} className="cr-adm-label">
             {problemType === 'linked_list'
               ? 'Input (Line 1: count, Line 2: values)'
               : problemType === 'binary_tree'
@@ -550,6 +564,7 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
               : 'Input (1 line per parameter)'}
           </label>
           <textarea
+            id={`${tcPrefix}-in`}
             rows={3}
             value={tc.input}
             onChange={(e) => onUpdate({ input: e.target.value })}
@@ -567,12 +582,14 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
 
         <div className="cr-adm-field">
           <label
+            htmlFor={`${tcPrefix}-out`}
             className="cr-adm-label"
-            style={{ color: tc.matchAnyLine ? 'var(--accent-blue)' : undefined }}
+            style={{ color: tc.matchAnyLine ? 'var(--accent-blue-text)' : undefined }}
           >
             {tc.matchAnyLine ? 'Accepted Answers (1 valid answer per line)' : 'Expected Output'}
           </label>
           <textarea
+            id={`${tcPrefix}-out`}
             rows={3}
             value={tc.expectedOutput}
             onChange={(e) => onUpdate({ expectedOutput: e.target.value })}
@@ -591,8 +608,11 @@ const TestCaseRowEditor: React.FC<TestCaseRowEditorProps> = ({
 
       {!isHidden && (
         <div className="cr-adm-field">
-          <label className="cr-adm-label">Example Explanation (Optional)</label>
+          <label htmlFor={`${tcPrefix}-exp`} className="cr-adm-label">
+            Example Explanation (Optional)
+          </label>
           <input
+            id={`${tcPrefix}-exp`}
             type="text"
             value={tc.explanation || ''}
             onChange={(e) => onUpdate({ explanation: e.target.value })}
@@ -690,7 +710,7 @@ const TestCaseDropzonePanel: React.FC<TestCaseDropzoneProps> = ({
       {warnings.length > 0 && (
         <InlineNotice variant="warning" onDismiss={() => setWarnings([])}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-            <strong>Parser notes ({warnings.length})</strong>
+            <strong className="cr-tabular">Parser notes ({warnings.length})</strong>
             {warnings.map((w, idx) => (
               <span key={idx} style={{ fontSize: '12px' }}>
                 {w}
@@ -724,7 +744,7 @@ const TestCaseDropzonePanel: React.FC<TestCaseDropzoneProps> = ({
           handleFilesSelected(e.dataTransfer.files);
         }}
       >
-        <FileArchive size={22} strokeWidth={1.5} color="var(--accent-amber)" aria-hidden="true" />
+        <FileArchive size={22} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
         <div>
           <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--text-primary)' }}>
             {dragOver
@@ -754,7 +774,9 @@ const TestCaseDropzonePanel: React.FC<TestCaseDropzoneProps> = ({
             onChange={(e) => setReplaceOnUpload(e.target.checked)}
             style={{ width: '14px', height: '14px' }}
           />
-          Replace existing {existingCount} {isHidden ? 'hidden' : 'sample'} case(s) on import
+          <span className="cr-tabular">
+            Replace existing {existingCount} {isHidden ? 'hidden' : 'sample'} case(s) on import
+          </span>
         </label>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -805,7 +827,7 @@ const TestCaseDropzonePanel: React.FC<TestCaseDropzoneProps> = ({
                 color: 'var(--text-secondary)',
               }}
             >
-              <span>
+              <span className="cr-tabular">
                 Batch: {lastFiles.length} file(s) ·{' '}
                 <span className="cr-mono cr-tabular">{formatByteSize(totalBytes)}</span>
               </span>
@@ -814,10 +836,10 @@ const TestCaseDropzonePanel: React.FC<TestCaseDropzoneProps> = ({
                 style={{
                   color:
                     uploadState === 'done'
-                      ? 'var(--verdict-ac)'
+                      ? 'var(--verdict-ac-text)'
                       : uploadState === 'error'
-                      ? 'var(--verdict-wa)'
-                      : 'var(--accent-amber)',
+                      ? 'var(--verdict-wa-text)'
+                      : 'var(--accent-amber-text)',
                 }}
               >
                 {uploadState === 'parsing'
@@ -861,151 +883,6 @@ const TestCaseDropzonePanel: React.FC<TestCaseDropzoneProps> = ({
           </div>
         )}
       </div>
-    </div>
-  );
-};
-
-interface TestCaseManagerProps {
-  title: string;
-  subtitle: string;
-  isHidden: boolean;
-  problemType: ProblemType;
-  cases: TestCase[];
-  onChange: (next: TestCase[]) => void;
-}
-
-export const TestCaseSection: React.FC<TestCaseManagerProps> = ({
-  title,
-  subtitle,
-  isHidden,
-  problemType,
-  cases,
-  onChange,
-}) => {
-  const [mode, setMode] = useState<'manual' | 'upload'>('manual');
-
-  const addDefaultCase = () => {
-    const defaultInput =
-      problemType === 'linked_list'
-        ? '4\n1 2 3 4'
-        : problemType === 'binary_tree'
-        ? '2\n1 2 3'
-        : '';
-    onChange([
-      ...cases,
-      {
-        id: `${isHidden ? 'htc' : 'stc'}-${Date.now()}`,
-        input: defaultInput,
-        expectedOutput: '',
-        isHidden,
-        matchAnyLine: false,
-      },
-    ]);
-  };
-
-  return (
-    <div className="cr-adm-section">
-      <div className="cr-adm-section-head">
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {isHidden ? (
-              <Lock size={14} strokeWidth={1.6} color="var(--text-secondary)" aria-hidden="true" />
-            ) : (
-              <Unlock size={14} strokeWidth={1.6} color="var(--accent-amber)" aria-hidden="true" />
-            )}
-            <h4 className="cr-adm-section-title">
-              {title} <span className="cr-mono cr-tabular">({cases.length})</span>
-            </h4>
-          </div>
-          <p className="cr-adm-section-subtitle">{subtitle}</p>
-        </div>
-
-        <div className="cr-adm-seg" role="group" aria-label={`${title} input mode`}>
-          <button
-            type="button"
-            aria-pressed={mode === 'manual'}
-            onClick={() => setMode('manual')}
-            className="cr-adm-seg-btn"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-          >
-            <Edit3 size={12} strokeWidth={1.5} aria-hidden="true" />
-            Direct Input
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === 'upload'}
-            onClick={() => setMode('upload')}
-            className="cr-adm-seg-btn"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-          >
-            <Upload size={12} strokeWidth={1.5} aria-hidden="true" />
-            Upload Files / ZIP
-          </button>
-        </div>
-      </div>
-
-      {mode === 'upload' ? (
-        <TestCaseDropzonePanel
-          isHidden={isHidden}
-          existingCount={cases.length}
-          problemType={problemType}
-          cases={cases}
-          onChange={onChange}
-          onImportDone={() => setMode('manual')}
-        />
-      ) : (
-        <div>
-          {cases.length === 0 ? (
-            <div style={{ padding: '20px 16px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-              No {isHidden ? 'hidden' : 'sample'} test cases added yet.
-            </div>
-          ) : (
-            <div className="cr-adm-tc-list">
-              {cases.map((tc, idx) => (
-                <TestCaseRowEditor
-                  key={tc.id}
-                  tc={tc}
-                  index={idx}
-                  isHidden={isHidden}
-                  problemType={problemType}
-                  canRemove={cases.length > 0}
-                  onUpdate={(patch) =>
-                    onChange(cases.map((c, i) => (i === idx ? { ...c, ...patch } : c)))
-                  }
-                  onRemove={() => onChange(cases.filter((_, i) => i !== idx))}
-                />
-              ))}
-            </div>
-          )}
-
-          <div
-            style={{
-              padding: '10px 16px',
-              borderTop: '1px solid var(--border-subtle)',
-              background: 'var(--bg-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              flexWrap: 'wrap',
-            }}
-          >
-            <button
-              type="button"
-              onClick={addDefaultCase}
-              className="btn-secondary"
-              style={{ fontSize: '12px', padding: '5px 11px' }}
-            >
-              <Plus size={13} strokeWidth={1.6} aria-hidden="true" />
-              Add {isHidden ? 'Hidden' : 'Sample'} Test Case
-            </button>
-
-            <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-              {cases.length} case(s)
-            </span>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
@@ -1058,7 +935,7 @@ export const TestCaseWorkbench: React.FC<TestCaseWorkbenchProps> = ({
     <section id={id} className="cr-adm-section" aria-label="Test cases workbench">
       <div className="cr-adm-section-head">
         <div>
-          <h3 className="cr-adm-section-title">Test Cases &amp; Batch Upload</h3>
+          <h2 className="cr-adm-section-title">Test Cases &amp; Batch Upload</h2>
           <p className="cr-adm-section-subtitle">
             {isHidden
               ? 'Hidden cases run exclusively during Submit grading and are never exposed to contestants.'
@@ -1093,25 +970,29 @@ export const TestCaseWorkbench: React.FC<TestCaseWorkbenchProps> = ({
           <button
             type="button"
             role="tab"
+            id="tc-tab-sample"
+            aria-controls="tc-pool-panel"
             aria-selected={activePool === 'sample'}
             onClick={() => setActivePool('sample')}
             className="cr-adm-tab"
           >
-            <Unlock size={13} strokeWidth={1.6} aria-hidden="true" />
+            <Unlock size={13} strokeWidth={1.5} aria-hidden="true" />
             <span>Sample Cases</span>
-            <span className="cr-adm-tab-count">{sampleCases.length}</span>
+            <span className="cr-adm-tab-count cr-tabular">{sampleCases.length}</span>
           </button>
 
           <button
             type="button"
             role="tab"
+            id="tc-tab-hidden"
+            aria-controls="tc-pool-panel"
             aria-selected={activePool === 'hidden'}
             onClick={() => setActivePool('hidden')}
             className="cr-adm-tab"
           >
-            <Lock size={13} strokeWidth={1.6} aria-hidden="true" />
+            <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
             <span>Hidden Cases</span>
-            <span className="cr-adm-tab-count">{hiddenCases.length}</span>
+            <span className="cr-adm-tab-count cr-tabular">{hiddenCases.length}</span>
           </button>
         </div>
 
@@ -1140,17 +1021,19 @@ export const TestCaseWorkbench: React.FC<TestCaseWorkbenchProps> = ({
       </div>
 
       {inputMode === 'upload' ? (
-        <TestCaseDropzonePanel
-          key={activePool}
-          isHidden={isHidden}
-          existingCount={activeCases.length}
-          problemType={problemType}
-          cases={activeCases}
-          onChange={setActiveCases}
-          onImportDone={() => setInputMode('manual')}
-        />
+        <div id="tc-pool-panel" role="tabpanel" aria-labelledby={activePool === 'sample' ? 'tc-tab-sample' : 'tc-tab-hidden'}>
+          <TestCaseDropzonePanel
+            key={activePool}
+            isHidden={isHidden}
+            existingCount={activeCases.length}
+            problemType={problemType}
+            cases={activeCases}
+            onChange={setActiveCases}
+            onImportDone={() => setInputMode('manual')}
+          />
+        </div>
       ) : (
-        <div>
+        <div id="tc-pool-panel" role="tabpanel" aria-labelledby={activePool === 'sample' ? 'tc-tab-sample' : 'tc-tab-hidden'}>
           {activeCases.length === 0 ? (
             <div
               style={{
@@ -1181,7 +1064,7 @@ export const TestCaseWorkbench: React.FC<TestCaseWorkbenchProps> = ({
                   className="btn-primary"
                   style={{ fontSize: '12px', padding: '5px 11px' }}
                 >
-                  <Plus size={13} strokeWidth={1.6} aria-hidden="true" />
+                  <Plus size={13} strokeWidth={1.5} aria-hidden="true" />
                   Add {isHidden ? 'Hidden' : 'Sample'} Case
                 </button>
               </div>
@@ -1225,7 +1108,7 @@ export const TestCaseWorkbench: React.FC<TestCaseWorkbenchProps> = ({
                   className="btn-secondary"
                   style={{ fontSize: '12px', padding: '5px 11px' }}
                 >
-                  <Plus size={13} strokeWidth={1.6} aria-hidden="true" />
+                  <Plus size={13} strokeWidth={1.5} aria-hidden="true" />
                   Add {isHidden ? 'Hidden' : 'Sample'} Test Case
                 </button>
 

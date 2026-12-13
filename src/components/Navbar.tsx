@@ -347,7 +347,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                   <span
                     style={{
                       fontWeight: 600,
-                      color: currentUser.role === 'owner' ? 'var(--accent-amber)' : 'var(--text-primary)',
+                      color: currentUser.role === 'owner' ? 'var(--accent-amber-text)' : 'var(--text-primary)',
                     }}
                   >
                     {roleLabel}
@@ -392,7 +392,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                               style={{
                                 fontWeight: 600,
                                 fontSize: '12.5px',
-                                color: active ? 'var(--accent-amber)' : 'var(--text-primary)',
+                                color: active ? 'var(--accent-amber-text)' : 'var(--text-primary)',
                               }}
                             >
                               {item.label}
@@ -429,6 +429,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                   <img
                     src={currentUser.avatar}
                     alt=""
+                    width={24}
+                    height={24}
+                    loading="lazy"
                     style={{
                       width: '24px',
                       height: '24px',
@@ -521,6 +524,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                               <img
                                 src={u.avatar}
                                 alt=""
+                                width={22}
+                                height={22}
+                                loading="lazy"
                                 style={{ width: '22px', height: '22px', borderRadius: '6px', objectFit: 'cover', flexShrink: 0 }}
                               />
                               <span style={{ flex: 1, minWidth: 0 }}>
@@ -581,6 +587,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                 <img
                   src={currentUser.avatar}
                   alt=""
+                  width={20}
+                  height={20}
+                  loading="lazy"
                   style={{ width: '20px', height: '20px', borderRadius: '5px', objectFit: 'cover' }}
                 />
                 <Menu size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -619,6 +628,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                 <img
                   src={currentUser.avatar}
                   alt=""
+                  width={32}
+                  height={32}
+                  loading="lazy"
                   style={{ width: '32px', height: '32px', borderRadius: '7px', objectFit: 'cover' }}
                 />
                 <div style={{ minWidth: 0 }}>
@@ -748,6 +760,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab }) => 
                       <img
                         src={u.avatar}
                         alt=""
+                        width={20}
+                        height={20}
+                        loading="lazy"
                         style={{ width: '20px', height: '20px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
                       />
                       <span style={{ flex: 1, fontSize: '12.5px', fontWeight: 600 }}>{u.username}</span>

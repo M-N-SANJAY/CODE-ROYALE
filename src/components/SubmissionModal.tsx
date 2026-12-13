@@ -122,48 +122,25 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
 
   return (
     <div
-      className="cr-modal-backdrop"
+      className="cr-modal-overlay"
       onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'var(--bg-overlay)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 2000,
-        padding: '16px',
-      }}
     >
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Submission result for ${problem.title}`}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="cr-modal-panel"
+        className="cr-modal-dialog"
         style={{
-          background: 'var(--bg-secondary)',
           border: `1px solid ${meta.border}`,
-          borderRadius: '12px',
-          width: '100%',
-          maxWidth: '720px',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: 'var(--shadow-lg)',
-          overflow: 'hidden',
         }}
       >
         {/* Header */}
         <div
+          className="cr-modal-head"
           style={{
-            padding: '14px 18px',
-            borderBottom: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
             background: meta.bg,
           }}
         >
@@ -179,14 +156,14 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
             type="button"
             aria-label="Close submission result"
             onClick={onClose}
-            className="cr-ws-icon-btn"
+            className="cr-modal-close"
           >
-            <X size={18} aria-hidden="true" />
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
         {/* Body */}
-        <div style={{ padding: '16px 18px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div className="cr-modal-body">
           {/* Military Radio Transmission Banner */}
           <div
             style={{
@@ -208,7 +185,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                 marginBottom: '4px',
               }}
             >
-              <Radio size={13} aria-hidden="true" />
+              <Radio size={13} strokeWidth={1.5} aria-hidden="true" />
               <span>COMMS : {dispatch.callsign} — {dispatch.headline}</span>
             </div>
             <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
@@ -281,7 +258,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '12px', marginBottom: '4px' }}>
-                <Clock size={14} color="var(--accent-amber)" aria-hidden="true" />
+                <Clock size={14} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
                 <span>Max Case Runtime</span>
               </div>
               <div className="cr-tabular" style={{ fontSize: '20px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
@@ -301,7 +278,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '12px', marginBottom: '4px' }}>
-                <Cpu size={14} color="var(--text-secondary)" aria-hidden="true" />
+                <Cpu size={14} strokeWidth={1.5} color="var(--text-secondary)" aria-hidden="true" />
                 <span>Memory Limit</span>
               </div>
               <div className="cr-tabular" style={{ fontSize: '20px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
@@ -332,8 +309,8 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-amber)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <Sparkles size={14} aria-hidden="true" /> Complexity Intelligence Report
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-amber-text)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" /> Complexity Intelligence Report
                 </span>
                 <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                   Engine: {result.complexityAnalysis.engine === 'llm' ? 'AI Analyzer' : 'Static Complexity Engine'}
@@ -345,7 +322,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                   style={{
                     background: 'var(--accent-amber-bg)',
                     border: '1px solid var(--accent-amber-border)',
-                    color: 'var(--accent-amber)',
+                    color: 'var(--accent-amber-text)',
                     padding: '8px 10px',
                     borderRadius: '6px',
                     fontSize: '12px',
@@ -355,7 +332,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                     gap: '7px',
                   }}
                 >
-                  <Zap size={14} aria-hidden="true" />
+                  <Zap size={14} strokeWidth={1.5} aria-hidden="true" />
                   <span>
                     Hybrid Judge Override: Code hit strict TLE, but its {result.complexityAnalysis.timeComplexity} complexity satisfies threshold ({result.complexityAnalysis.thresholdLabel}) → Accepted.
                   </span>
@@ -384,7 +361,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                     style={{
                       marginLeft: '6px',
                       fontFamily: 'var(--font-mono)',
-                      color: result.complexityAnalysis.meetsConstraint ? 'var(--verdict-ac)' : 'var(--verdict-wa)',
+                      color: result.complexityAnalysis.meetsConstraint ? 'var(--verdict-ac-text)' : 'var(--verdict-wa-text)',
                       fontWeight: 600,
                     }}
                   >
@@ -410,7 +387,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                 color: 'var(--text-secondary)',
               }}
             >
-              <Lock size={15} color="var(--accent-amber)" aria-hidden="true" />
+              <Lock size={15} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
               <span className="cr-tabular">
                 Failed on <strong>Hidden Test Case #{result.failedTestCase.caseNumber}</strong> ({result.failedTestCase.verdict?.replace(/_/g, ' ')}). Hidden test inputs and outputs are protected; try testing edge cases in the custom Testcase tab.
               </span>
@@ -431,7 +408,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
               }}
             >
               <div className="cr-tabular" style={{ color: meta.color, fontWeight: 700, fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <AlertCircle size={15} aria-hidden="true" />
+                <AlertCircle size={15} strokeWidth={1.5} aria-hidden="true" />
                 Failed on Sample Test Case #{result.failedTestCase.caseNumber || 1}
               </div>
 
@@ -448,7 +425,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
 
               {result.failedTestCase.userStdout && (
                 <div>
-                  <div style={{ color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>
+                  <div style={{ color: 'var(--accent-amber-text)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>
                     Stdout (Your Debug Logs)
                   </div>
                   <pre className="cr-ws-code-block" style={{ borderColor: 'var(--accent-amber-border)' }}>
@@ -461,7 +438,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                 result.failedTestCase.matchAnyLine ? (
                   <div className="cr-grid-2">
                     <div>
-                      <div style={{ color: 'var(--verdict-wa)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>
+                      <div style={{ color: 'var(--verdict-wa-text)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>
                         Your Output
                       </div>
                       <pre className="cr-ws-code-block">
@@ -469,10 +446,10 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                       </pre>
                     </div>
                     <div>
-                      <div style={{ color: 'var(--verdict-ac)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>
+                      <div style={{ color: 'var(--verdict-ac-text)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>
                         Accepted Answers (Any Line)
                       </div>
-                      <pre className="cr-ws-code-block" style={{ color: 'var(--verdict-ac)' }}>
+                      <pre className="cr-ws-code-block" style={{ color: 'var(--verdict-ac-text)' }}>
                         {result.failedTestCase.expected}
                       </pre>
                     </div>
@@ -512,8 +489,8 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ShieldCheck size={15} aria-hidden="true" />
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-amber-text)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ShieldCheck size={15} strokeWidth={1.5} aria-hidden="true" />
                   {campaignNav.nextMission
                     ? 'OPERATION CLEARED — Move forward to next mission?'
                     : campaignNav.sectorJustConquered
@@ -528,7 +505,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
               {campaignNav.nextMission && (
                 <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                   Next Target:{' '}
-                  <strong style={{ color: campaignNav.nextMission.isBoss ? 'var(--verdict-wa)' : 'var(--accent-amber)' }}>
+                  <strong style={{ color: campaignNav.nextMission.isBoss ? 'var(--verdict-wa-text)' : 'var(--accent-amber-text)' }}>
                     {campaignNav.nextMission.isBoss ? 'BOSS RAID: ' : ''}
                     {campaignNav.nextMission.title}
                   </strong>
@@ -547,7 +524,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                       className="btn-secondary"
                       style={{ padding: '7px 12px', fontSize: '12px' }}
                     >
-                      <ArrowLeft size={13} aria-hidden="true" /> Previous Mission
+                      <ArrowLeft size={13} strokeWidth={1.5} aria-hidden="true" /> Previous Mission
                     </button>
                   )}
                   {campaignNav.onReturnToMap && (
@@ -560,7 +537,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                       className="btn-secondary"
                       style={{ padding: '7px 12px', fontSize: '12px' }}
                     >
-                      <MapIcon size={13} aria-hidden="true" /> Warfare Map
+                      <MapIcon size={13} strokeWidth={1.5} aria-hidden="true" /> Warfare Map
                     </button>
                   )}
                 </div>
@@ -575,7 +552,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                     className="btn-primary"
                     style={{ padding: '8px 16px', fontSize: '12.5px' }}
                   >
-                    Move Forward to Next Mission <ArrowRight size={14} aria-hidden="true" />
+                    Move Forward to Next Mission <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -595,7 +572,7 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                   className="btn-secondary"
                   style={{ fontSize: '12px' }}
                 >
-                  <ArrowLeft size={13} aria-hidden="true" /> Previous Mission
+                  <ArrowLeft size={13} strokeWidth={1.5} aria-hidden="true" /> Previous Mission
                 </button>
               )}
             </div>
@@ -613,13 +590,13 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                   className="btn-primary"
                 >
                   Next Unsolved
-                  <ArrowRight size={15} aria-hidden="true" />
+                  <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               )}
               {isAccepted && !campaignNav && !onNextUnsolved && (
                 <button type="button" onClick={onClose} className="btn-primary">
                   Continue Practice
-                  <ArrowRight size={15} aria-hidden="true" />
+                  <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               )}
             </div>

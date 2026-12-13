@@ -659,7 +659,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <Skeleton width={240} height={24} />
-            <Skeleton width={360} height={14} />
+            <Skeleton width="min(360px, 100%)" height={14} />
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
             <Skeleton width={132} height={34} borderRadius={8} />
@@ -1044,7 +1044,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           >
             <Compass size={14} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
             Locate Division
-            <span className="cr-wf-kbd cr-kbd-desktop-only">Ctrl+K</span>
+            <kbd className="cr-wf-kbd cr-kbd-desktop-only">Ctrl+K</kbd>
           </button>
 
           <button
@@ -1401,6 +1401,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       ? {
                           background: 'var(--accent-amber-bg)',
                           borderColor: 'var(--accent-amber-border)',
+                          color: 'var(--accent-amber-text)',
                         }
                       : undefined
                   }
@@ -1423,7 +1424,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               return (
                 <div key={group.key} className="cr-wf-rail-group">
                   <div className="cr-wf-rail-group-hdr">
-                    <span>{group.meta.title}</span>
+                    <h3 style={{ margin: 0, font: 'inherit', color: 'inherit' }}>{group.meta.title}</h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <div className="cr-wf-progress-track" style={{ width: '40px', height: '3px' }}>
                         <div className="cr-wf-progress-fill is-success" style={{ width: `${pct}%` }} />
@@ -1460,11 +1461,11 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                             <div className="cr-wf-rail-spine" aria-hidden="true">
                               <span className={`cr-wf-rail-node ${nodeClass}`}>
                                 {isConquered ? (
-                                  <Check size={12} strokeWidth={2} />
+                                  <Check size={12} strokeWidth={1.5} aria-hidden="true" />
                                 ) : isLocked ? (
-                                  <Lock size={11} strokeWidth={1.5} />
+                                  <Lock size={11} strokeWidth={1.5} aria-hidden="true" />
                                 ) : (
-                                  <CircleDot size={11} strokeWidth={1.5} />
+                                  <CircleDot size={11} strokeWidth={1.5} aria-hidden="true" />
                                 )}
                               </span>
                             </div>
@@ -1558,7 +1559,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       style={{ fontSize: '12px', padding: '6px 10px' }}
                     >
                       <ChevronLeft size={14} strokeWidth={1.5} aria-hidden="true" />
-                      {prevSector ? prevSector.code : 'Start'}
+                      <span className="cr-mono cr-tabular">{prevSector ? prevSector.code : 'Start'}</span>
                     </button>
 
                     <button
@@ -1568,7 +1569,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       className="btn-secondary"
                       style={{ fontSize: '12px', padding: '6px 10px' }}
                     >
-                      {nextSector ? nextSector.code : 'End'}
+                      <span className="cr-mono cr-tabular">{nextSector ? nextSector.code : 'End'}</span>
                       <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
                     </button>
                   </div>
@@ -1610,7 +1611,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
             </div>
 
             {actionNotice && (
-              <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-primary)' }}>
+              <div style={{ padding: '10px 18px', background: 'var(--bg-primary)' }}>
                 <InlineNotice variant={actionNotice.variant} onDismiss={() => setActionNotice(null)}>
                   {actionNotice.text}
                 </InlineNotice>
@@ -1749,9 +1750,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       : 0;
                   return (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                      <span className="cr-wf-group-title" style={{ color: 'var(--text-primary)' }}>
+                      <h3 className="cr-wf-group-title" style={{ margin: 0, color: 'var(--text-primary)' }}>
                         Operations Ledger
-                      </span>
+                      </h3>
                       <div
                         role="progressbar"
                         aria-label="Division core operations progress"
@@ -1812,8 +1813,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
 
               if (totalVisible === 0) {
                 return (
-                  <div style={{ padding: '20px' }}>
+                  <div style={{ padding: '16px' }}>
                     <EmptyState
+                      flush
                       icon={<Compass size={18} strokeWidth={1.5} aria-hidden="true" />}
                       title="No matching operations"
                       description="No operations match the active filter in this division."
@@ -1837,7 +1839,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                 return (
                   <div>
                     <div className="cr-wf-group-hdr">
-                      <span className="cr-wf-group-title">Unmarked Live-Fire Drills</span>
+                      <h3 className="cr-wf-group-title" style={{ margin: 0 }}>Unmarked Live-Fire Drills</h3>
                       <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                         {primary.filter((m) => m.status === 'solved').length}/{primary.length} cleared
                       </span>
@@ -1852,9 +1854,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                   {primary.length > 0 && (
                     <div>
                       <div className="cr-wf-group-hdr">
-                        <span className="cr-wf-group-title">
+                        <h3 className="cr-wf-group-title" style={{ margin: 0 }}>
                           Primary Operations{boss.length > 0 ? ' — Required to Decrypt Boss' : ''}
-                        </span>
+                        </h3>
                         <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                           {primary.filter((m) => m.status === 'solved').length}/{primary.length} cleared
                         </span>
@@ -1866,7 +1868,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                   {jointSide.length > 0 && (
                     <div>
                       <div className="cr-wf-group-hdr">
-                        <span className="cr-wf-group-title">Joint &amp; Recon Operations</span>
+                        <h3 className="cr-wf-group-title" style={{ margin: 0 }}>Joint &amp; Recon Operations</h3>
                         <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                           {jointSide.filter((m) => m.status === 'solved').length}/{jointSide.length} cleared
                         </span>
@@ -1878,7 +1880,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                   {boss.length > 0 && (
                     <div>
                       <div className="cr-wf-group-hdr">
-                        <span className="cr-wf-group-title">Division Boss</span>
+                        <h3 className="cr-wf-group-title" style={{ margin: 0 }}>Division Boss</h3>
                         <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                           {boss.filter((m) => m.status === 'solved').length}/{boss.length} cleared
                         </span>
@@ -1966,7 +1968,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                         type="number"
                         value={attachXp}
                         onChange={(e) => setAttachXp(Number(e.target.value))}
-                        min={selectedSector.isStandalone ? 25 : 25}
+                        min={25}
                         max={selectedSector.isStandalone ? 75 : 600}
                         className="cr-mono cr-tabular"
                         style={{ width: '100%', fontSize: '12.5px' }}

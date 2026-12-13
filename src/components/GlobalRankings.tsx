@@ -16,6 +16,7 @@ import { api } from '../services/api';
 import { RankedUser, RatingHistoryEntry } from '../types';
 import { formatRating, getRatingTier, RATING_TIERS } from '../utils/ratingTiers';
 import { EmptyState } from './ui/EmptyState';
+import { InlineNotice } from './ui/InlineNotice';
 import { Skeleton, SkeletonTableRows } from './ui/Skeleton';
 import { getScrollBehavior, useDialogFocusTrap } from './warfare/warfareUtils';
 
@@ -130,7 +131,7 @@ function renderDelta(delta: number | null | undefined): React.ReactNode {
     );
   }
   return (
-    <span className="cr-mono cr-rk-delta-flat" style={{ fontWeight: 600 }}>
+    <span className="cr-mono cr-tabular cr-rk-delta-flat" style={{ fontWeight: 600 }}>
       0
     </span>
   );
@@ -141,6 +142,7 @@ export const GlobalRankings: React.FC = () => {
   const [rankings, setRankings] = useState<RankedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [rankingsError, setRankingsError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
@@ -150,13 +152,18 @@ export const GlobalRankings: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<RankedUser | null>(null);
   const [history, setHistory] = useState<RatingHistoryEntry[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   const selfRowRef = useRef<HTMLTableRowElement | null>(null);
   const modalRef = useRef<HTMLDivElement | null>(null);
+  const historyReqIdRef = useRef(0);
+  const modalBackdropDown = useRef(false);
 
   const closeModal = useCallback(() => {
+    historyReqIdRef.current += 1;
     setSelectedUser(null);
     setHistory([]);
+    setHistoryError(null);
     setLoadingHistory(false);
   }, []);
 
@@ -167,10 +174,15 @@ export const GlobalRankings: React.FC = () => {
     api
       .getGlobalRankings()
       .then((res) => {
-        if (!cancelled) setRankings(res.rankings);
+        if (!cancelled) {
+          setRankings(res.rankings);
+          setRankingsError(null);
+        }
       })
       .catch(() => {
-        // leave current rankings on transient error
+        if (!cancelled) {
+          setRankingsError('Could not load global rankings. Check your connection and retry.');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -182,26 +194,37 @@ export const GlobalRankings: React.FC = () => {
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    setRankingsError(null);
     try {
       const res = await api.getGlobalRankings();
       setRankings(res.rankings);
     } catch {
-      // ignore
+      setRankingsError('Could not refresh rankings right now.');
     } finally {
       setRefreshing(false);
     }
   };
 
   const openUserHistory = async (user: RankedUser) => {
+    const reqId = ++historyReqIdRef.current;
     setSelectedUser(user);
+    setHistory([]);
+    setHistoryError(null);
     setLoadingHistory(true);
     try {
       const res = await api.getUserRatingHistory(user.id);
-      setHistory(res.history);
+      if (historyReqIdRef.current === reqId) {
+        setHistory(res.history);
+      }
     } catch {
-      setHistory([]);
+      if (historyReqIdRef.current === reqId) {
+        setHistory([]);
+        setHistoryError('Could not load rating history for this contestant.');
+      }
     } finally {
-      setLoadingHistory(false);
+      if (historyReqIdRef.current === reqId) {
+        setLoadingHistory(false);
+      }
     }
   };
 
@@ -286,6 +309,9 @@ export const GlobalRankings: React.FC = () => {
     });
 
     const polyline = points.map((p) => `${p.x},${p.y}`).join(' ');
+    const labelStep = points.length > 6 ? Math.ceil(points.length / 6) : 1;
+    const minRating = Math.min(...values);
+    const maxRating = Math.max(...values);
 
     return (
       <svg
@@ -335,29 +361,36 @@ export const GlobalRankings: React.FC = () => {
             points={polyline}
           />
         )}
-        {points.map((p) => (
-          <g key={p.entry.id}>
-            <circle
-              cx={p.x}
-              cy={p.y}
-              r="5"
-              fill={p.tier.dotColor}
-              stroke="var(--bg-secondary)"
-              strokeWidth="2"
-            />
-            <text
-              x={p.x}
-              y={p.y - 10}
-              textAnchor="middle"
-              fill="var(--text-primary)"
-              fontSize="11"
-              fontWeight="700"
-              style={{ fontFamily: 'var(--font-mono)' }}
-            >
-              {p.entry.newRating}
-            </text>
-          </g>
-        ))}
+        {points.map((p, idx) => {
+          const isEndpoint = idx === 0 || idx === points.length - 1;
+          const isExtreme = p.entry.newRating === minRating || p.entry.newRating === maxRating;
+          const showLabel = points.length <= 6 || isEndpoint || isExtreme || idx % labelStep === 0;
+          return (
+            <g key={p.entry.id}>
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r="5"
+                fill={p.tier.dotColor}
+                stroke="var(--bg-secondary)"
+                strokeWidth="2"
+              />
+              {showLabel && (
+                <text
+                  x={p.x}
+                  y={p.y - 10}
+                  textAnchor="middle"
+                  fill="var(--text-primary)"
+                  fontSize="11"
+                  fontWeight="700"
+                  style={{ fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {p.entry.newRating}
+                </text>
+              )}
+            </g>
+          );
+        })}
       </svg>
     );
   };
@@ -393,7 +426,7 @@ export const GlobalRankings: React.FC = () => {
             aria-controls="rk-rating-scale"
             className="btn-secondary"
           >
-            <Info size={14} strokeWidth={1.5} color="var(--accent-amber)" aria-hidden="true" />
+            <Info size={14} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
             {showGuide ? 'Hide Divisions' : 'Rating Scale'}
           </button>
 
@@ -418,7 +451,7 @@ export const GlobalRankings: React.FC = () => {
       <section className="cr-rk-self-bar" aria-label="Your global ranking summary">
         <div className="cr-rk-self-identity">
           <span className="cr-rk-you-tag">Your Standing</span>
-          <span className="cr-rk-self-rank">
+          <span className="cr-rk-self-rank cr-tabular">
             {myRankEntry?.rank ? `#${myRankEntry.rank}` : 'Unrated'}
           </span>
           <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -433,7 +466,7 @@ export const GlobalRankings: React.FC = () => {
           </span>
         </div>
 
-        <div className="cr-rk-self-metrics">
+        <div className="cr-rk-self-metrics cr-tabular">
           <div className="cr-rk-self-metric">
             <span className="cr-rk-self-metric-label">Rating</span>
             <span className="cr-rk-self-metric-val">{formatRating(myDisplayRating)}</span>
@@ -443,7 +476,11 @@ export const GlobalRankings: React.FC = () => {
             <span className="cr-rk-self-metric-val">{myDisplayPeak ?? '—'}</span>
           </div>
           <div className="cr-rk-self-metric">
-            <span className="cr-rk-self-metric-label">Last Δ</span>
+            <span className="cr-rk-self-metric-label">
+              <abbr title="Latest rating change" style={{ textDecoration: 'none' }}>
+                Last Δ
+              </abbr>
+            </span>
             <span className="cr-rk-self-metric-val">{renderDelta(myRankEntry?.recentDelta)}</span>
           </div>
           <div className="cr-rk-self-metric">
@@ -569,7 +606,7 @@ export const GlobalRankings: React.FC = () => {
         </div>
 
         <div className="cr-rk-toolbar-right">
-          <span className="cr-rk-count">
+          <span className="cr-rk-count cr-tabular">
             {filtered.length} / {rankings.length}
           </span>
           {hasActiveFilters && (
@@ -585,6 +622,27 @@ export const GlobalRankings: React.FC = () => {
           )}
         </div>
       </div>
+
+      {rankingsError && (
+        <div style={{ marginBottom: '12px' }}>
+          <InlineNotice
+            variant="error"
+            onDismiss={() => setRankingsError(null)}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span>{rankingsError}</span>
+              <button
+                type="button"
+                onClick={() => void handleRefresh()}
+                disabled={refreshing}
+                className="btn-secondary cr-btn-compact"
+              >
+                Retry
+              </button>
+            </span>
+          </InlineNotice>
+        </div>
+      )}
 
       {/* Rankings Table */}
       {loading && rankings.length === 0 ? (
@@ -621,7 +679,9 @@ export const GlobalRankings: React.FC = () => {
                   Rating
                 </th>
                 <th scope="col" style={{ width: '96px', textAlign: 'right' }}>
-                  Last Δ
+                  <abbr title="Latest rating change" style={{ textDecoration: 'none' }}>
+                    Last Δ
+                  </abbr>
                 </th>
                 <th scope="col" style={{ width: '90px', textAlign: 'right' }}>
                   Peak
@@ -649,7 +709,7 @@ export const GlobalRankings: React.FC = () => {
                     onClick={() => openUserHistory(u)}
                   >
                     <td
-                      className="cr-rk-col-rank cr-mono"
+                      className="cr-rk-col-rank cr-mono cr-tabular"
                       style={{
                         textAlign: 'right',
                         fontWeight: 700,
@@ -664,12 +724,16 @@ export const GlobalRankings: React.FC = () => {
                         <img
                           src={u.avatar}
                           alt=""
+                          width={30}
+                          height={30}
+                          loading="lazy"
                           aria-hidden="true"
                           className="cr-rk-avatar"
                         />
                         <div style={{ minWidth: 0 }}>
                           <button
                             type="button"
+                            aria-haspopup="dialog"
                             onClick={(e) => {
                               e.stopPropagation();
                               openUserHistory(u);
@@ -697,7 +761,7 @@ export const GlobalRankings: React.FC = () => {
                     </td>
 
                     <td
-                      className="cr-mono"
+                      className="cr-mono cr-tabular"
                       style={{
                         textAlign: 'right',
                         fontWeight: 700,
@@ -713,7 +777,7 @@ export const GlobalRankings: React.FC = () => {
                     </td>
 
                     <td
-                      className="cr-mono"
+                      className="cr-mono cr-tabular"
                       style={{
                         textAlign: 'right',
                         fontSize: '12.5px',
@@ -724,7 +788,7 @@ export const GlobalRankings: React.FC = () => {
                     </td>
 
                     <td
-                      className="cr-mono"
+                      className="cr-mono cr-tabular"
                       style={{
                         textAlign: 'right',
                         fontSize: '12.5px',
@@ -739,7 +803,7 @@ export const GlobalRankings: React.FC = () => {
                       title={`Easy ${u.solvedCount.easy} · Medium ${u.solvedCount.medium} · Hard ${u.solvedCount.hard}`}
                     >
                       <span
-                        className="cr-mono"
+                        className="cr-mono cr-tabular"
                         style={{
                           fontWeight: 700,
                           fontSize: '13px',
@@ -748,7 +812,7 @@ export const GlobalRankings: React.FC = () => {
                       >
                         {totalSolved}
                       </span>
-                      <span className="cr-rk-solved-breakdown">{emhSummary}</span>
+                      <span className="cr-rk-solved-breakdown cr-tabular">{emhSummary}</span>
                     </td>
                   </tr>
                 );
@@ -762,10 +826,19 @@ export const GlobalRankings: React.FC = () => {
       {selectedUser && selectedTier && (
         <div
           className="cr-rk-modal-overlay"
-          onClick={closeModal}
+          onMouseDown={(e) => {
+            modalBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (modalBackdropDown.current && e.target === e.currentTarget) {
+              closeModal();
+            }
+            modalBackdropDown.current = false;
+          }}
         >
           <div
             ref={modalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="rk-history-title"
@@ -777,6 +850,9 @@ export const GlobalRankings: React.FC = () => {
                 <img
                   src={selectedUser.avatar}
                   alt=""
+                  width={40}
+                  height={40}
+                  loading="lazy"
                   aria-hidden="true"
                   style={{
                     width: '40px',
@@ -793,7 +869,7 @@ export const GlobalRankings: React.FC = () => {
                       id="rk-history-title"
                       style={{
                         margin: 0,
-                        fontSize: '16.5px',
+                        fontSize: '16px',
                         fontWeight: 700,
                         color: 'var(--text-primary)',
                         textWrap: 'balance',
@@ -807,7 +883,7 @@ export const GlobalRankings: React.FC = () => {
                     </span>
                   </div>
                   <div
-                    className="cr-mono"
+                    className="cr-mono cr-tabular"
                     style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '3px' }}
                   >
                     @{selectedUser.username}
@@ -821,7 +897,7 @@ export const GlobalRankings: React.FC = () => {
                 type="button"
                 aria-label="Close rating history"
                 onClick={closeModal}
-                className="cr-wf-icon-close"
+                className="cr-modal-close"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -830,25 +906,25 @@ export const GlobalRankings: React.FC = () => {
             <div className="cr-rk-modal-kpis">
               <div className="cr-rk-modal-kpi">
                 <span className="cr-rk-self-metric-label">Current</span>
-                <span className="cr-mono" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <span className="cr-mono cr-tabular" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {formatRating(selectedUser.rating)}
                 </span>
               </div>
               <div className="cr-rk-modal-kpi">
                 <span className="cr-rk-self-metric-label">Peak</span>
-                <span className="cr-mono" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <span className="cr-mono cr-tabular" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {selectedUser.maxRating ?? '—'}
                 </span>
               </div>
               <div className="cr-rk-modal-kpi">
                 <span className="cr-rk-self-metric-label">Contests</span>
-                <span className="cr-mono" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <span className="cr-mono cr-tabular" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {selectedUser.contestsParticipated ?? 0}
                 </span>
               </div>
               <div className="cr-rk-modal-kpi">
                 <span className="cr-rk-self-metric-label">Solved</span>
-                <span className="cr-mono" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <span className="cr-mono cr-tabular" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {getTotalSolved(selectedUser)}
                 </span>
               </div>
@@ -861,6 +937,19 @@ export const GlobalRankings: React.FC = () => {
                   <Skeleton width="100%" height={48} borderRadius={8} />
                   <Skeleton width="100%" height={48} borderRadius={8} />
                 </div>
+              ) : historyError ? (
+                <InlineNotice variant="error">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span>{historyError}</span>
+                    <button
+                      type="button"
+                      onClick={() => void openUserHistory(selectedUser)}
+                      className="btn-secondary cr-btn-compact"
+                    >
+                      Retry
+                    </button>
+                  </span>
+                </InlineNotice>
               ) : history.length === 0 ? (
                 <EmptyState
                   icon={<TrendingUp size={18} strokeWidth={1.5} />}
@@ -879,7 +968,7 @@ export const GlobalRankings: React.FC = () => {
                             {h.contestTitle}
                           </div>
                           <div
-                            className="cr-mono"
+                            className="cr-mono cr-tabular"
                             style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}
                           >
                             Rank #{h.rank}/{h.participantsCount} · Perf {h.performanceRating} ·{' '}
@@ -889,7 +978,7 @@ export const GlobalRankings: React.FC = () => {
 
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
                           <div
-                            className="cr-mono"
+                            className="cr-mono cr-tabular"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',

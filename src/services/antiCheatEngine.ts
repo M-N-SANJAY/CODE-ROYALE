@@ -1,4 +1,4 @@
-import { AntiCheatEvent, PlagiarismReport, ViolationType } from '../types';
+import { AntiCheatEvent, PlagiarismReport } from '../types';
 
 /**
  * Tokenizes code by stripping comments, string literals, whitespace,
@@ -19,7 +19,7 @@ export function normalizeCodeForSimilarity(code: string): string[] {
 
   // Tokenize keywords and symbols
   const tokens = cleaned
-    .replace(/[{}()\[\],;+\-*\/%=<>!&|^~?:.]/g, ' $& ')
+    .replace(/[{}()[\],;+\-*/%=<>!&|^~?:.]/g, ' $& ')
     .split(/\s+/)
     .filter(t => t.length > 0);
 

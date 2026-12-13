@@ -20,16 +20,19 @@ import { formatRating } from '../utils/ratingTiers';
 import { VerdictBadge } from './VerdictBadge';
 import { EmptyState } from './ui/EmptyState';
 import { InlineNotice } from './ui/InlineNotice';
+import { SkeletonTableRows } from './ui/Skeleton';
 import { getScrollBehavior, useDialogFocusTrap } from './warfare/warfareUtils';
 
 interface ContestLeaderboardProps {
   contestId?: string;
   onBack?: () => void;
+  embedded?: boolean;
 }
 
 export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
   contestId,
   onBack,
+  embedded = false,
 }) => {
   const {
     contests,
@@ -47,7 +50,11 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
   const [filterMode, setFilterMode] = useState<'ALL' | 'TOP_100' | 'SUSPICIOUS' | 'DISQUALIFIED'>('ALL');
   const [page, setPage] = useState<number>(1);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [initialLoading, setInitialLoading] = useState<boolean>(true);
   const [finalizing, setFinalizing] = useState<boolean>(false);
+  const [confirmFinalizeOpen, setConfirmFinalizeOpen] = useState<boolean>(false);
+  const [confirmDqTarget, setConfirmDqTarget] = useState<{ userId: string; username: string } | null>(null);
+  const [modBusy, setModBusy] = useState<boolean>(false);
   const [ratingResultBanner, setRatingResultBanner] = useState<RatingChangeItem[] | null>(null);
   const [finalizeError, setFinalizeError] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<ContestSubmissionItem[]>([]);
@@ -55,10 +62,17 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
 
   const myRowRef = useRef<HTMLTableRowElement | null>(null);
   const inspectorDialogRef = useRef<HTMLDivElement | null>(null);
+  const confirmFinalizeDialogRef = useRef<HTMLDivElement | null>(null);
+  const confirmDqDialogRef = useRef<HTMLDivElement | null>(null);
+  const inspectorBackdropDown = useRef(false);
+  const finalizeBackdropDown = useRef(false);
+  const dqBackdropDown = useRef(false);
   const scrollTimerRef = useRef<number | null>(null);
   const pageSize = 25;
 
   useDialogFocusTrap(Boolean(inspectedSub), inspectorDialogRef, () => setInspectedSub(null));
+  useDialogFocusTrap(confirmFinalizeOpen, confirmFinalizeDialogRef, () => setConfirmFinalizeOpen(false));
+  useDialogFocusTrap(Boolean(confirmDqTarget), confirmDqDialogRef, () => setConfirmDqTarget(null));
 
   useEffect(() => {
     return () => {
@@ -93,11 +107,15 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
     let active = true;
 
     const pull = async () => {
-      await fetchStandings(effectiveContestId).catch(() => {});
-      const subsRes = await api
-        .getContestSubmissions(effectiveContestId)
-        .catch(() => ({ submissions: [] }));
-      if (active) setSubmissions(subsRes.submissions);
+      try {
+        await fetchStandings(effectiveContestId).catch(() => {});
+        const subsRes = await api
+          .getContestSubmissions(effectiveContestId)
+          .catch(() => ({ submissions: [] }));
+        if (active) setSubmissions(subsRes.submissions);
+      } finally {
+        if (active) setInitialLoading(false);
+      }
     };
 
     void pull();
@@ -126,16 +144,46 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
   };
 
   const handleFinalizeRatings = async () => {
-    if (!currentContest) return;
+    if (!currentContest || finalizing) return;
     setFinalizing(true);
     setFinalizeError(null);
     try {
       const res = await finalizeContestRatings(currentContest.id);
       setRatingResultBanner(res.changes);
+      setConfirmFinalizeOpen(false);
     } catch (err) {
       setFinalizeError((err as Error).message);
+      setConfirmFinalizeOpen(false);
     } finally {
       setFinalizing(false);
+    }
+  };
+
+  const handleConfirmDq = async () => {
+    if (!confirmDqTarget || !effectiveContestId || modBusy) return;
+    setModBusy(true);
+    setFinalizeError(null);
+    try {
+      await disqualifyParticipant(effectiveContestId, confirmDqTarget.userId, 'Flagged by Admin Sentinel');
+      setConfirmDqTarget(null);
+    } catch (err) {
+      setFinalizeError((err as Error).message || 'Could not disqualify participant.');
+      setConfirmDqTarget(null);
+    } finally {
+      setModBusy(false);
+    }
+  };
+
+  const handlePardon = async (userId: string) => {
+    if (!effectiveContestId || modBusy) return;
+    setModBusy(true);
+    setFinalizeError(null);
+    try {
+      await pardonParticipant(effectiveContestId, userId);
+    } catch (err) {
+      setFinalizeError((err as Error).message || 'Could not pardon participant.');
+    } finally {
+      setModBusy(false);
     }
   };
 
@@ -271,7 +319,13 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
           )}
 
           <div>
-            <h1 className="cr-page-title">Contest Standings</h1>
+            {embedded ? (
+              <h2 className="cr-page-title" style={{ fontSize: '18px' }}>
+                Contest Standings
+              </h2>
+            ) : (
+              <h1 className="cr-page-title">Contest Standings</h1>
+            )}
             {currentContest && (
               <div
                 style={{
@@ -333,7 +387,7 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
           {isAdmin && currentContest && currentContest.isRated && !currentContest.ratingsFinalized && (
             <button
               type="button"
-              onClick={handleFinalizeRatings}
+              onClick={() => setConfirmFinalizeOpen(true)}
               disabled={finalizing}
               className="btn-primary"
               title="End contest (if live) and apply Elo-MMR rating updates to participants"
@@ -345,6 +399,7 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
 
           <button
             type="button"
+            disabled={refreshing}
             onClick={() => void handleManualRefresh()}
             className="btn-secondary"
             title="Refresh standings"
@@ -370,6 +425,7 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
 
       {ratingResultBanner && (
         <div
+          role="status"
           style={{
             background: 'var(--verdict-ac-bg)',
             border: '1px solid var(--verdict-ac-border)',
@@ -379,18 +435,29 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
           }}
         >
           <div
-            className="cr-ct-text-live"
+            className="cr-ct-text-live cr-tabular"
             style={{
               display: 'flex',
               alignItems: 'center',
+              justifyContent: 'space-between',
               gap: '8px',
               fontWeight: 700,
               fontSize: '13.5px',
               marginBottom: '8px',
             }}
           >
-            <CheckCircle2 size={15} strokeWidth={1.5} aria-hidden="true" />
-            Elo-MMR Ratings Finalized ({ratingResultBanner.length} contestants updated)
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <CheckCircle2 size={15} strokeWidth={1.5} aria-hidden="true" />
+              Elo-MMR Ratings Finalized ({ratingResultBanner.length} contestants updated)
+            </span>
+            <button
+              type="button"
+              aria-label="Dismiss rating summary"
+              onClick={() => setRatingResultBanner(null)}
+              className="cr-notice-dismiss"
+            >
+              <X size={14} strokeWidth={1.5} aria-hidden="true" />
+            </button>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '12px' }}>
             {ratingResultBanner.map((ch) => (
@@ -467,6 +534,9 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                       <img
                         src={entry.avatar}
                         alt=""
+                        width={28}
+                        height={28}
+                        loading="lazy"
                         style={{ width: '28px', height: '28px', borderRadius: '999px', objectFit: 'cover', flexShrink: 0 }}
                       />
                       <div style={{ minWidth: 0 }}>
@@ -638,19 +708,20 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
             <table className="cr-cs-table">
               <thead>
                 <tr>
-                  <th className="cr-cs-col-rank">Rank</th>
-                  <th className="cr-cs-col-user">Contestant</th>
-                  <th style={{ width: '88px', textAlign: 'right' }}>Score</th>
-                  <th style={{ width: '92px', textAlign: 'right' }}>Penalty</th>
+                  <th scope="col" className="cr-cs-col-rank">Rank</th>
+                  <th scope="col" className="cr-cs-col-user">Contestant</th>
+                  <th scope="col" style={{ width: '88px', textAlign: 'right' }}>Score</th>
+                  <th scope="col" style={{ width: '92px', textAlign: 'right' }}>Penalty</th>
                   {currentContest?.problems.map((cp, i) => {
                     const acCount = acCountByProblem.get(cp.problemId) ?? 0;
                     return (
                       <th
+                        scope="col"
                         key={cp.problemId}
                         title={cp.title}
                         style={{ textAlign: 'center', minWidth: '96px' }}
                       >
-                        <div>
+                        <div className="cr-mono cr-tabular">
                           Q{i + 1}{' '}
                           <span style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>
                             ({cp.points}p)
@@ -665,20 +736,52 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                       </th>
                     );
                   })}
-                  <th style={{ width: '124px' }}>Sentinel</th>
-                  {isAdmin && <th style={{ width: '96px', textAlign: 'right' }}>Actions</th>}
+                  <th scope="col" style={{ width: '124px' }}>Sentinel</th>
+                  {isAdmin && <th scope="col" style={{ width: '96px', textAlign: 'right' }}>Actions</th>}
                 </tr>
               </thead>
               <tbody>
-                {paginatedStandings.length === 0 ? (
+                {initialLoading && Boolean(effectiveContestId) && standings.length === 0 ? (
+                  <tr>
+                    <td colSpan={5 + (currentContest?.problems.length || 0) + (isAdmin ? 1 : 0)} style={{ padding: '16px' }}>
+                      <SkeletonTableRows rows={5} cols={5 + (currentContest?.problems.length || 0) + (isAdmin ? 1 : 0)} />
+                    </td>
+                  </tr>
+                ) : paginatedStandings.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6 + (currentContest?.problems.length || 0) + (isAdmin ? 1 : 0)}
-                      style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}
+                      colSpan={5 + (currentContest?.problems.length || 0) + (isAdmin ? 1 : 0)}
+                      style={{ padding: 0 }}
                     >
-                      {standings.length === 0
-                        ? 'No participants registered in this contest yet.'
-                        : 'No contestants match your active search or filter.'}
+                      <EmptyState
+                        flush
+                        icon={<Trophy size={18} strokeWidth={1.5} />}
+                        title={
+                          standings.length === 0
+                            ? 'No participants registered yet'
+                            : 'No matching contestants'
+                        }
+                        description={
+                          standings.length === 0
+                            ? 'Registered contestants and live standings will populate once participants join or submit.'
+                            : 'Clear your handle search or switch back to All contestants.'
+                        }
+                        action={
+                          standings.length > 0 && (searchTerm || filterMode !== 'ALL') ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchTerm('');
+                                setFilterMode('ALL');
+                                setPage(1);
+                              }}
+                              className="btn-secondary"
+                            >
+                              Reset Filters
+                            </button>
+                          ) : undefined
+                        }
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -704,6 +807,9 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                             <img
                               src={s.avatar}
                               alt=""
+                              width={26}
+                              height={26}
+                              loading="lazy"
                               className="cr-cs-avatar"
                               style={{ width: '26px', height: '26px', borderRadius: '999px', objectFit: 'cover', flexShrink: 0 }}
                             />
@@ -771,7 +877,10 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                                 <div className={`cr-cs-cell-pill ${isFirstBlood ? 'is-first-blood' : 'is-ac'}`}>
                                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontWeight: 700 }}>
                                     {isFirstBlood && (
-                                      <Zap size={11} strokeWidth={1.75} aria-label="First blood" />
+                                      <>
+                                        <Zap size={11} strokeWidth={1.5} aria-hidden="true" />
+                                        <span className="cr-sr-only">First blood: </span>
+                                      </>
                                     )}
                                     +{ps.earnedPoints ?? ps.points}
                                   </span>
@@ -818,8 +927,10 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                             {s.isDisqualified ? (
                               <button
                                 type="button"
-                                onClick={() => pardonParticipant(effectiveContestId, s.userId)}
+                                disabled={modBusy}
+                                onClick={() => void handlePardon(s.userId)}
                                 className="btn-secondary"
+                                aria-label={`Pardon ${s.username}`}
                                 style={{ fontSize: '11.5px', padding: '4px 9px' }}
                               >
                                 Pardon
@@ -827,10 +938,10 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                             ) : (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  disqualifyParticipant(effectiveContestId, s.userId, 'Flagged by Admin Sentinel')
-                                }
+                                disabled={modBusy}
+                                onClick={() => setConfirmDqTarget({ userId: s.userId, username: s.username })}
                                 className="btn-danger"
+                                aria-label={`Disqualify ${s.username}`}
                                 style={{ fontSize: '11.5px', padding: '4px 9px' }}
                               >
                                 DQ
@@ -879,9 +990,11 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
         </>
       ) : (
         /* Submissions & Code Tracker Table */
-        submissions.length === 0 ? (
+        initialLoading && Boolean(effectiveContestId) && submissions.length === 0 ? (
+          <SkeletonTableRows rows={5} cols={8} />
+        ) : submissions.length === 0 ? (
           <EmptyState
-            icon={<Activity size={18} strokeWidth={1.5} aria-hidden="true" />}
+            icon={<Activity size={18} strokeWidth={1.5} />}
             title="No submissions yet"
             description="Contest submissions and code inspections will appear here once participants submit solutions."
           />
@@ -890,14 +1003,14 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
             <table className="cr-table">
               <thead>
                 <tr>
-                  <th>Timestamp</th>
-                  <th>Contestant</th>
-                  <th>Problem</th>
-                  <th>Language</th>
-                  <th>Verdict</th>
-                  <th>Passed / Failed Cases</th>
-                  <th>Points</th>
-                  <th style={{ textAlign: 'right' }}>Code</th>
+                  <th scope="col">Timestamp</th>
+                  <th scope="col">Contestant</th>
+                  <th scope="col">Problem</th>
+                  <th scope="col">Language</th>
+                  <th scope="col">Verdict</th>
+                  <th scope="col">Passed / Failed Cases</th>
+                  <th scope="col">Points</th>
+                  <th scope="col" style={{ textAlign: 'right' }}>Code</th>
                 </tr>
               </thead>
               <tbody>
@@ -967,16 +1080,24 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
 
       {inspectedSub && (
         <div
-          className="cr-wf-modal-backdrop is-centered cr-modal-backdrop"
-          onClick={() => setInspectedSub(null)}
+          className="cr-modal-overlay"
+          onMouseDown={(e) => {
+            inspectorBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (inspectorBackdropDown.current && e.target === e.currentTarget) {
+              setInspectedSub(null);
+            }
+            inspectorBackdropDown.current = false;
+          }}
         >
           <div
             ref={inspectorDialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={`Submitted code by ${inspectedSub.username}`}
+            aria-labelledby="cs-inspector-title"
             tabIndex={-1}
-            className="cr-wf-modal-panel cr-modal-panel"
+            className="cr-wf-modal-panel cr-modal-dialog"
             style={{ maxWidth: '760px', maxHeight: '85vh' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -984,9 +1105,12 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
               <div className="cr-wf-modal-head-row" style={{ alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
                   <VerdictBadge verdict={inspectedSub.verdict} size="sm" />
-                  <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+                  <h2
+                    id="cs-inspector-title"
+                    style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text-primary)', margin: 0 }}
+                  >
                     @{inspectedSub.username} · {inspectedSub.problemTitle}
-                  </span>
+                  </h2>
                   <span className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                     {inspectedSub.passedTestCases}/{inspectedSub.totalTestCases} passed ·{' '}
                     {new Date(inspectedSub.submittedAt).toLocaleString()}
@@ -996,7 +1120,7 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                   type="button"
                   aria-label="Close code inspector"
                   onClick={() => setInspectedSub(null)}
-                  className="cr-wf-icon-close"
+                  className="cr-modal-close"
                 >
                   <X size={16} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -1013,12 +1137,139 @@ export const ContestLeaderboard: React.FC<ContestLeaderboardProps> = ({
                   fontSize: '12.5px',
                   color: 'var(--text-primary)',
                   whiteSpace: 'pre-wrap',
+                  overflowWrap: 'anywhere',
                   overflowX: 'auto',
                   margin: 0,
                 }}
               >
                 {inspectedSub.code || '(empty)'}
               </pre>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmFinalizeOpen && currentContest && (
+        <div
+          className="cr-modal-overlay"
+          onMouseDown={(e) => {
+            finalizeBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (finalizeBackdropDown.current && e.target === e.currentTarget && !finalizing) {
+              setConfirmFinalizeOpen(false);
+            }
+            finalizeBackdropDown.current = false;
+          }}
+        >
+          <div
+            ref={confirmFinalizeDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cs-finalize-title"
+            aria-describedby="cs-finalize-desc"
+            tabIndex={-1}
+            className="cr-modal-dialog"
+            style={{ maxWidth: '440px', padding: '20px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
+              <h2 id="cs-finalize-title" style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Finalize Elo-MMR Ratings
+              </h2>
+              <button
+                type="button"
+                disabled={finalizing}
+                aria-label="Close finalize ratings dialog"
+                onClick={() => setConfirmFinalizeOpen(false)}
+                className="cr-modal-close"
+              >
+                <X size={16} strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            </div>
+            <p id="cs-finalize-desc" style={{ margin: '0 0 18px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              End <strong>{currentContest.title}</strong> (if currently live) and apply permanent Elo-MMR rating deltas across eligible participants?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                disabled={finalizing}
+                onClick={() => setConfirmFinalizeOpen(false)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={finalizing}
+                onClick={() => void handleFinalizeRatings()}
+                className="btn-primary"
+              >
+                {finalizing ? 'Updating Ratings...' : 'Confirm & Finalize'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDqTarget && (
+        <div
+          className="cr-modal-overlay"
+          onMouseDown={(e) => {
+            dqBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (dqBackdropDown.current && e.target === e.currentTarget && !modBusy) {
+              setConfirmDqTarget(null);
+            }
+            dqBackdropDown.current = false;
+          }}
+        >
+          <div
+            ref={confirmDqDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cs-dq-title"
+            aria-describedby="cs-dq-desc"
+            tabIndex={-1}
+            className="cr-modal-dialog"
+            style={{ maxWidth: '420px', padding: '20px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
+              <h2 id="cs-dq-title" style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Disqualify @{confirmDqTarget.username}?
+              </h2>
+              <button
+                type="button"
+                disabled={modBusy}
+                aria-label="Close disqualify dialog"
+                onClick={() => setConfirmDqTarget(null)}
+                className="cr-modal-close"
+              >
+                <X size={16} strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            </div>
+            <p id="cs-dq-desc" style={{ margin: '0 0 18px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              This voids <strong>@{confirmDqTarget.username}</strong>&apos;s standings score for this contest under Sentinel review. You can still pardon them later if needed.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                disabled={modBusy}
+                onClick={() => setConfirmDqTarget(null)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={modBusy}
+                onClick={() => void handleConfirmDq()}
+                className="btn-danger"
+              >
+                {modBusy ? 'Disqualifying...' : 'Confirm DQ'}
+              </button>
             </div>
           </div>
         </div>

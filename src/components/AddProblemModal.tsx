@@ -124,7 +124,10 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setFormError('Please enter a problem title.');
+      return;
+    }
     setSaving(true);
     setFormError(null);
     try {
@@ -183,6 +186,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-prob-modal-title"
+        tabIndex={-1}
         className="cr-rk-modal"
         style={{ maxWidth: '940px', maxHeight: '92vh' }}
         onClick={(e) => e.stopPropagation()}
@@ -204,10 +208,9 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="btn-ghost"
-            style={{ padding: '4px' }}
+            className="cr-modal-close"
           >
-            <X size={17} strokeWidth={1.5} aria-hidden="true" />
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
@@ -297,7 +300,6 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
               problemType={problemType}
               signature={functionSignature}
               onChange={setFunctionSignature}
-              onGenerateTemplates={() => {}}
             />
 
             <div className="cr-adm-divider-row cr-adm-form-grid-3">
@@ -402,7 +404,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
                       }
                     }}
                   >
-                    <Sparkles size={12} strokeWidth={1.6} color="var(--accent-amber)" aria-hidden="true" />
+                    <Sparkles size={12} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
                     {autoRatingBusy ? 'Rating...' : 'Auto-Rate'}
                   </button>
                 </div>
@@ -479,7 +481,7 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
               Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary">
-              <Save size={14} strokeWidth={1.6} aria-hidden="true" />
+              <Save size={14} strokeWidth={1.5} aria-hidden="true" />
               {saving ? 'Saving...' : contestId ? 'Create & Attach' : 'Publish Problem'}
             </button>
           </div>

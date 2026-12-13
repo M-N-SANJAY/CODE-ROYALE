@@ -27,6 +27,7 @@ import {
 } from '../utils/workspaceSemantics';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { EmptyState } from './ui/EmptyState';
+import { InlineNotice } from './ui/InlineNotice';
 import { Skeleton } from './ui/Skeleton';
 import { useDialogFocusTrap } from './warfare/warfareUtils';
 
@@ -185,8 +186,13 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
 
   // Inline 2-step Delete & Clone busy state
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [cloningId, setCloningId] = useState<string | null>(null);
-  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<{
+    variant: 'info' | 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   // Checklist Quick Filters
   const [detailSearch, setDetailSearch] = useState('');
@@ -201,16 +207,22 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
   // Revision Notes State
   const [notes, setNotes] = useState<ProblemNoteSummary[]>([]);
   const [notesLoaded, setNotesLoaded] = useState(false);
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [notesSearch, setNotesSearch] = useState('');
   const [expandedNoteId, setExpandedNoteId] = useState<string | null>(null);
 
   const createModalRef = useRef<HTMLDivElement | null>(null);
   const addModalRef = useRef<HTMLDivElement | null>(null);
+  const createNameInputRef = useRef<HTMLInputElement | null>(null);
+  const pickerSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const createBackdropMouseDown = useRef(false);
+  const addBackdropMouseDown = useRef(false);
 
   const closeCreateModal = useCallback(() => {
     setShowCreateModal(false);
     setNewListName('');
     setNewListDesc('');
+    setCreateError(null);
   }, []);
 
   const closeAddModal = useCallback(() => {
@@ -219,8 +231,8 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
     setPickerDifficulty('All');
   }, []);
 
-  useDialogFocusTrap(showCreateModal, createModalRef, closeCreateModal);
-  useDialogFocusTrap(showAddProblemsModal, addModalRef, closeAddModal);
+  useDialogFocusTrap(showCreateModal, createModalRef, closeCreateModal, createNameInputRef);
+  useDialogFocusTrap(showAddProblemsModal, addModalRef, closeAddModal, pickerSearchInputRef);
 
   useEffect(() => {
     if (tab !== 'notes' || notesLoaded) return;
@@ -228,10 +240,16 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
     api
       .getAllNotes()
       .then((res) => {
-        if (!cancelled) setNotes(res.notes);
+        if (!cancelled) {
+          setNotes(res.notes);
+          setNotesError(null);
+        }
       })
       .catch(() => {
-        if (!cancelled) setNotes([]);
+        if (!cancelled) {
+          setNotes([]);
+          setNotesError('Could not load revision notes. Check your connection and try again.');
+        }
       })
       .finally(() => {
         if (!cancelled) setNotesLoaded(true);
@@ -344,11 +362,14 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
     e.preventDefault();
     if (!newListName.trim() || creatingList) return;
     setCreatingList(true);
+    setCreateError(null);
     try {
       const created = await createProblemList(newListName.trim(), newListDesc.trim());
       closeCreateModal();
       setTab('lists');
       selectList(created.id);
+    } catch {
+      setCreateError('Could not create custom list. Please try again.');
     } finally {
       setCreatingList(false);
     }
@@ -372,9 +393,9 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
       });
       await refreshProblemLists();
       setEditingListId(null);
-      setActionFeedback('List updated.');
+      setActionFeedback({ variant: 'success', message: 'List updated.' });
     } catch {
-      setActionFeedback('Could not save list changes.');
+      setActionFeedback({ variant: 'error', message: 'Could not save list changes.' });
     } finally {
       setSavingEdit(false);
     }
@@ -398,19 +419,29 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
       }
       await refreshProblemLists();
       selectList(created.id);
-      setActionFeedback(`Cloned into "${candidateName}".`);
+      setActionFeedback({ variant: 'success', message: `Cloned into "${candidateName}".` });
     } catch {
-      setActionFeedback('Could not clone list.');
+      setActionFeedback({ variant: 'error', message: 'Could not clone list.' });
     } finally {
       setCloningId(null);
     }
   };
 
   const handleConfirmDelete = async (listId: string) => {
-    await deleteProblemList(listId);
-    setConfirmDeleteId(null);
-    if (selectedListId === listId) {
-      setSelectedListId(null);
+    if (deletingId) return;
+    setDeletingId(listId);
+    setActionFeedback(null);
+    try {
+      await deleteProblemList(listId);
+      setConfirmDeleteId(null);
+      if (selectedListId === listId) {
+        setSelectedListId(null);
+      }
+      setActionFeedback({ variant: 'info', message: 'List deleted.' });
+    } catch {
+      setActionFeedback({ variant: 'error', message: 'Could not delete list.' });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -459,7 +490,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
             {isActive && <span className="cr-ls-active-dot" aria-hidden="true" />}
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{list.name}</span>
           </span>
-          <span className="cr-ls-item-ratio">
+          <span className="cr-ls-item-ratio cr-tabular">
             {stats.solved}/{stats.total}
           </span>
         </div>
@@ -525,7 +556,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
               className="cr-ls-tab"
             >
               <Bookmark size={14} strokeWidth={1.5} aria-hidden="true" />
-              Lists ({allLists.length})
+              Lists (<span className="cr-tabular">{allLists.length}</span>)
             </button>
             <button
               type="button"
@@ -535,7 +566,13 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
               className="cr-ls-tab"
             >
               <StickyNote size={14} strokeWidth={1.5} aria-hidden="true" />
-              Revision Notes{notesLoaded ? ` (${notes.length})` : ''}
+              Revision Notes
+              {notesLoaded && (
+                <>
+                  {' '}
+                  (<span className="cr-tabular">{notes.length}</span>)
+                </>
+              )}
             </button>
           </div>
 
@@ -573,7 +610,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
             <aside className="cr-ls-rail" aria-label="Problem lists directory">
               <div className="cr-ls-section-head">
                 <span>Official Tracks</span>
-                <span className="cr-mono">{curatedLists.length}</span>
+                <span className="cr-mono cr-tabular">{curatedLists.length}</span>
               </div>
               {curatedLists.length > 0 ? (
                 curatedLists.map(renderSidebarItem)
@@ -582,7 +619,9 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
               )}
 
               <div className="cr-ls-section-head is-divided">
-                <span>My Custom Lists ({customLists.length})</span>
+                <span>
+                  My Custom Lists (<span className="cr-tabular">{customLists.length}</span>)
+                </span>
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(true)}
@@ -652,11 +691,6 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                             <Layers size={11} strokeWidth={1.5} aria-hidden="true" />
                             {activeList.isOfficial ? 'Official Track' : 'Custom List'}
                           </span>
-                          {actionFeedback && (
-                            <span style={{ fontSize: '12px', color: 'var(--accent-amber)', fontWeight: 600 }}>
-                              {actionFeedback}
-                            </span>
-                          )}
                         </div>
                         <h2
                           style={{
@@ -670,7 +704,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                         >
                           {activeList.name}
                         </h2>
-                        <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                        <p className="cr-tabular" style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                           {activeList.description || `${activeProblems.length} problem(s) in this list.`}
                         </p>
                       </div>
@@ -731,14 +765,16 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                                 <button
                                   type="button"
+                                  disabled={deletingId === activeList.id}
                                   onClick={() => handleConfirmDelete(activeList.id)}
                                   className="btn-danger"
                                   style={{ fontSize: '12px', padding: '7px 11px' }}
                                 >
-                                  Confirm Delete
+                                  {deletingId === activeList.id ? 'Deleting...' : 'Confirm Delete'}
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={deletingId === activeList.id}
                                   onClick={() => setConfirmDeleteId(null)}
                                   className="btn-secondary"
                                   style={{ fontSize: '12px', padding: '7px 10px' }}
@@ -765,10 +801,21 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                   )}
                 </div>
 
+                {actionFeedback && (
+                  <div style={{ padding: '10px 20px 0' }}>
+                    <InlineNotice
+                      variant={actionFeedback.variant}
+                      onDismiss={() => setActionFeedback(null)}
+                    >
+                      {actionFeedback.message}
+                    </InlineNotice>
+                  </div>
+                )}
+
                 {/* Progress & Difficulty Breakdown Strip */}
                 <div className="cr-ls-telemetry">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 240px', minWidth: 0 }}>
-                    <span className="cr-mono" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                    <span className="cr-mono cr-tabular" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                       {activeStats.solved}/{activeStats.total} solved ({activeStats.pct}%)
                     </span>
                     <div
@@ -789,7 +836,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                     </div>
                   </div>
 
-                  <div className="cr-ls-diff-strip">
+                  <div className="cr-ls-diff-strip cr-tabular">
                     <span className="cr-ls-diff-easy">
                       Easy {activeStats.easySolved}/{activeStats.easyTotal}
                     </span>
@@ -805,7 +852,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                 {/* Quick Search + Status + Difficulty Filter Bar */}
                 {activeProblems.length > 0 && (
                   <div className="cr-ls-filterbar">
-                    <div className="cr-rk-search-wrap" style={{ maxWidth: '280px' }}>
+                    <div className="cr-ls-search-wrap cr-rk-search-wrap">
                       <Search
                         size={14}
                         strokeWidth={1.5}
@@ -887,41 +934,39 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
 
                 {/* High-Density Problem Checklist Table */}
                 {activeProblems.length === 0 ? (
-                  <div style={{ padding: '24px' }}>
-                    <EmptyState
-                      icon={<Bookmark size={18} strokeWidth={1.5} />}
-                      title="This list has no problems yet"
-                      description="Add problems from the Arsenal catalog or bookmark problems directly from the problemset."
-                      action={
-                        !activeList.isOfficial ? (
-                          <button
-                            type="button"
-                            onClick={() => setShowAddProblemsModal(true)}
-                            className="btn-primary"
-                          >
-                            <Plus size={14} strokeWidth={1.5} aria-hidden="true" />
-                            Add Problems
-                          </button>
-                        ) : undefined
-                      }
-                    />
-                  </div>
-                ) : filteredActiveProblems.length === 0 ? (
-                  <div style={{ padding: '24px' }}>
-                    <EmptyState
-                      icon={<Search size={18} strokeWidth={1.5} />}
-                      title="No matching problems in this list"
-                      description="Clear your search text or reset the status/difficulty filters."
-                      action={
-                        <button type="button" onClick={resetDetailFilters} className="btn-secondary">
-                          <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
-                          Reset Filters
+                  <EmptyState
+                    flush
+                    icon={<Bookmark size={18} strokeWidth={1.5} />}
+                    title="This list has no problems yet"
+                    description="Add problems from the Arsenal catalog or bookmark problems directly from the problemset."
+                    action={
+                      !activeList.isOfficial ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowAddProblemsModal(true)}
+                          className="btn-primary"
+                        >
+                          <Plus size={14} strokeWidth={1.5} aria-hidden="true" />
+                          Add Problems
                         </button>
-                      }
-                    />
-                  </div>
+                      ) : undefined
+                    }
+                  />
+                ) : filteredActiveProblems.length === 0 ? (
+                  <EmptyState
+                    flush
+                    icon={<Search size={18} strokeWidth={1.5} />}
+                    title="No matching problems in this list"
+                    description="Clear your search text or reset the status/difficulty filters."
+                    action={
+                      <button type="button" onClick={resetDetailFilters} className="btn-secondary">
+                        <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
+                        Reset Filters
+                      </button>
+                    }
+                  />
                 ) : (
-                  <div style={{ overflowX: 'auto' }}>
+                  <div className="cr-table-wrap-flush">
                     <table className="cr-table cr-pl-table cr-ls-table" aria-label={`${activeList.name} problems`}>
                       <thead>
                         <tr>
@@ -969,14 +1014,14 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                                   </span>
                                 ) : (
                                   <span title="Unsolved" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <Circle size={14} strokeWidth={1.5} color="var(--border-strong)" aria-hidden="true" />
+                                    <Circle size={14} strokeWidth={1.5} color="var(--icon-unsolved)" aria-hidden="true" />
                                     <span className="cr-sr-only">Unsolved</span>
                                   </span>
                                 )}
                               </td>
 
                               <td
-                                className="cr-ls-col-num cr-mono"
+                                className="cr-ls-col-num cr-mono cr-tabular"
                                 style={{ textAlign: 'right', fontSize: '12px', color: 'var(--text-secondary)' }}
                               >
                                 {String(idx + 1).padStart(2, '0')}
@@ -1005,7 +1050,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                                   <span className={`cr-pl-diff-text ${diffStyle.toneClass}`} style={{ fontSize: '11px' }}>
                                     {diffStyle.label}
                                   </span>
-                                  <span className="cr-mono" style={{ color: 'var(--text-secondary)' }}>
+                                  <span className="cr-mono cr-tabular" style={{ color: 'var(--text-secondary)' }}>
                                     {tierStyle.label} {tierStyle.rating}
                                   </span>
                                   {prob.problemType === 'linked_list' && (
@@ -1079,7 +1124,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {notesLoaded && notes.length > 0 && (
             <div className="cr-rk-toolbar">
-              <div className="cr-rk-search-wrap" style={{ maxWidth: '340px' }}>
+              <div className="cr-ls-search-wrap cr-rk-search-wrap">
                 <Search
                   size={14}
                   strokeWidth={1.5}
@@ -1115,10 +1160,28 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                 )}
               </div>
 
-              <span className="cr-rk-count">
+              <span className="cr-rk-count cr-tabular">
                 {filteredNotes.length} / {notes.length} notes
               </span>
             </div>
+          )}
+
+          {notesError && (
+            <InlineNotice variant="error">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <span>{notesError}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotesError(null);
+                    setNotesLoaded(false);
+                  }}
+                  className="btn-secondary cr-btn-compact"
+                >
+                  Retry
+                </button>
+              </span>
+            </InlineNotice>
           )}
 
           {!notesLoaded ? (
@@ -1133,7 +1196,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                 </div>
               ))}
             </div>
-          ) : notes.length === 0 ? (
+          ) : notesError ? null : notes.length === 0 ? (
             <EmptyState
               icon={<StickyNote size={20} strokeWidth={1.5} />}
               title="No Revision Notes Yet"
@@ -1193,11 +1256,12 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <span className="cr-mono" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                        <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                           Updated {new Date(n.updatedAt).toLocaleDateString()}
                         </span>
                         <button
                           type="button"
+                          aria-expanded={isExpanded}
                           onClick={() => setExpandedNoteId(isExpanded ? null : n.problemId)}
                           className="btn-secondary"
                           style={{ padding: '4px 10px', fontSize: '12px' }}
@@ -1230,9 +1294,21 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
 
       {/* Create New Custom List Modal */}
       {showCreateModal && (
-        <div className="cr-rk-modal-overlay" onClick={closeCreateModal}>
+        <div
+          className="cr-rk-modal-overlay"
+          onMouseDown={(e) => {
+            createBackdropMouseDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (createBackdropMouseDown.current && e.target === e.currentTarget) {
+              closeCreateModal();
+            }
+            createBackdropMouseDown.current = false;
+          }}
+        >
           <div
             ref={createModalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="ls-create-title"
@@ -1256,7 +1332,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                 type="button"
                 aria-label="Close create list modal"
                 onClick={closeCreateModal}
-                className="cr-wf-icon-close"
+                className="cr-modal-close"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -1266,15 +1342,22 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
               onSubmit={handleCreateList}
               style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '12px' }}
             >
+              {createError && (
+                <InlineNotice variant="error" onDismiss={() => setCreateError(null)}>
+                  {createError}
+                </InlineNotice>
+              )}
+
               <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                 <label htmlFor="new-list-name" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
                   List Name
                 </label>
                 <input
+                  ref={createNameInputRef}
                   id="new-list-name"
                   name="newListName"
                   type="text"
-                  placeholder="e.g. Blind 75 / Graph Mastery"
+                  placeholder="e.g. Graph Mastery / DP Sprint"
                   value={newListName}
                   onChange={(e) => setNewListName(e.target.value)}
                   required
@@ -1312,9 +1395,21 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
 
       {/* Add Problems to Custom List Modal */}
       {showAddProblemsModal && activeList && !activeList.isOfficial && (
-        <div className="cr-rk-modal-overlay" onClick={closeAddModal}>
+        <div
+          className="cr-rk-modal-overlay"
+          onMouseDown={(e) => {
+            addBackdropMouseDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (addBackdropMouseDown.current && e.target === e.currentTarget) {
+              closeAddModal();
+            }
+            addBackdropMouseDown.current = false;
+          }}
+        >
           <div
             ref={addModalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="ls-add-title"
@@ -1325,11 +1420,11 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
               <div>
                 <h2
                   id="ls-add-title"
-                  style={{ margin: 0, fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)', textWrap: 'balance' }}
+                  style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', textWrap: 'balance' }}
                 >
                   Add Problems to {activeList.name}
                 </h2>
-                <p className="cr-mono" style={{ margin: '3px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                <p className="cr-mono cr-tabular" style={{ margin: '3px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
                   {activeList.problemIds.length} selected
                 </p>
               </div>
@@ -1337,14 +1432,14 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                 type="button"
                 aria-label="Close add problems modal"
                 onClick={closeAddModal}
-                className="cr-wf-icon-close"
+                className="cr-modal-close"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
 
             <div className="cr-ls-filterbar">
-              <div className="cr-rk-search-wrap" style={{ maxWidth: '280px' }}>
+              <div className="cr-ls-picker-search-wrap cr-rk-search-wrap">
                 <Search
                   size={14}
                   strokeWidth={1.5}
@@ -1359,6 +1454,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                   }}
                 />
                 <input
+                  ref={pickerSearchInputRef}
                   id="list-picker-search"
                   name="listPickerSearch"
                   aria-label="Search catalog problems to add"
@@ -1368,6 +1464,16 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                   onChange={(e) => setPickerSearch(e.target.value)}
                   className="cr-rk-search-input"
                 />
+                {pickerSearch && (
+                  <button
+                    type="button"
+                    aria-label="Clear catalog search"
+                    onClick={() => setPickerSearch('')}
+                    className="cr-rk-search-clear"
+                  >
+                    <X size={13} strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               <div className="cr-rk-seg" role="group" aria-label="Filter catalog by difficulty">
@@ -1387,13 +1493,12 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
 
             <div className="cr-ls-picker-list">
               {pickerFiltered.length === 0 ? (
-                <div style={{ padding: '24px' }}>
-                  <EmptyState
-                    icon={<Search size={18} strokeWidth={1.5} />}
-                    title="No catalog problems match"
-                    description="Adjust the search text or difficulty filter."
-                  />
-                </div>
+                <EmptyState
+                  flush
+                  icon={<Search size={18} strokeWidth={1.5} />}
+                  title="No catalog problems match"
+                  description="Adjust the search text or difficulty filter."
+                />
               ) : (
                 pickerFiltered.map((p) => {
                   const inList = activeList.problemIds.includes(p.id);
@@ -1403,6 +1508,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                     <button
                       type="button"
                       key={p.id}
+                      aria-pressed={inList}
                       onClick={() => toggleProblemInList(activeList.id, p.id)}
                       className={`cr-ls-picker-row${inList ? ' is-added' : ''}`}
                     >
@@ -1420,7 +1526,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                         style={{
                           fontSize: '12px',
                           fontWeight: 700,
-                          color: inList ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                          color: inList ? 'var(--accent-amber-text)' : 'var(--text-secondary)',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '5px',
@@ -1429,7 +1535,7 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                       >
                         {inList ? (
                           <>
-                            <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                            <Check size={13} strokeWidth={1.5} aria-hidden="true" />
                             Added
                           </>
                         ) : (
@@ -1443,6 +1549,19 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
                   );
                 })
               )}
+            </div>
+
+            <div
+              style={{
+                padding: '12px 18px',
+                borderTop: '1px solid var(--border-subtle)',
+                display: 'flex',
+                justifyContent: 'flex-end',
+              }}
+            >
+              <button type="button" onClick={closeAddModal} className="btn-primary">
+                Done
+              </button>
             </div>
           </div>
         </div>

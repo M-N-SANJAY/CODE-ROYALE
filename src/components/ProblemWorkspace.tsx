@@ -175,8 +175,8 @@ const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; inp
           <div
             className="cr-tabular"
             style={{
-              fontSize: '10.5px',
-              color: 'var(--accent-amber)',
+              fontSize: '11px',
+              color: 'var(--accent-amber-text)',
               fontWeight: 700,
               letterSpacing: '0.04em',
               marginBottom: '4px',
@@ -185,7 +185,7 @@ const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; inp
             LINKED LIST ({parsed.isEmpty ? 'Empty' : `${parsed.count} nodes`})
           </div>
           {!parsed.isValid ? (
-            <span style={{ color: 'var(--verdict-wa)', fontSize: '11.5px' }}>{parsed.warning}</span>
+            <span style={{ color: 'var(--verdict-wa-text)', fontSize: '11.5px' }}>{parsed.warning}</span>
           ) : parsed.isEmpty ? (
             <span style={{ color: 'var(--text-secondary)' }}>head → null</span>
           ) : (
@@ -196,7 +196,7 @@ const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; inp
                     className="cr-tabular"
                     style={{
                       padding: '1px 7px',
-                      borderRadius: '5px',
+                      borderRadius: '6px',
                       background: 'var(--accent-amber-bg)',
                       border: '1px solid var(--accent-amber-border)',
                       color: 'var(--text-primary)',
@@ -205,7 +205,7 @@ const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; inp
                   >
                     {v}
                   </span>
-                  <span style={{ color: 'var(--text-secondary)' }}>→</span>
+                  <span aria-hidden="true" style={{ color: 'var(--text-secondary)' }}>→</span>
                 </React.Fragment>
               ))}
               <span style={{ color: 'var(--text-secondary)', fontStyle: 'italic' }}>null</span>
@@ -232,8 +232,8 @@ const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; inp
           <div
             className="cr-tabular"
             style={{
-              fontSize: '10.5px',
-              color: 'var(--accent-blue)',
+              fontSize: '11px',
+              color: 'var(--accent-blue-text)',
               fontWeight: 700,
               letterSpacing: '0.04em',
               marginBottom: '4px',
@@ -242,14 +242,14 @@ const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; inp
             BINARY TREE ({parsed.isEmpty ? 'Level 0 · Empty' : `${parsed.levels} level(s)`})
           </div>
           {!parsed.isValid ? (
-            <span style={{ color: 'var(--verdict-wa)', fontSize: '11.5px' }}>{parsed.warning}</span>
+            <span style={{ color: 'var(--verdict-wa-text)', fontSize: '11.5px' }}>{parsed.warning}</span>
           ) : parsed.isEmpty ? (
             <span style={{ color: 'var(--text-secondary)' }}>root = null</span>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               {parsed.nodesByLevel.map((row, lvlIdx) => (
                 <div key={lvlIdx} style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span className="cr-tabular" style={{ fontSize: '10.5px', color: 'var(--text-secondary)', minWidth: '28px' }}>
+                  <span className="cr-tabular" style={{ fontSize: '11px', color: 'var(--text-secondary)', minWidth: '28px' }}>
                     L{lvlIdx + 1}:
                   </span>
                   {row.map((val, nIdx) => (
@@ -258,7 +258,7 @@ const StructurePreviewBadge: React.FC<{ problemType: Problem['problemType']; inp
                       className="cr-tabular"
                       style={{
                         padding: '1px 7px',
-                        borderRadius: '5px',
+                        borderRadius: '6px',
                         background: val === null ? 'transparent' : 'var(--accent-blue-bg)',
                         border: val === null ? '1px dashed var(--border-medium)' : '1px solid var(--accent-blue-border)',
                         color: val === null ? 'var(--text-secondary)' : 'var(--text-primary)',
@@ -403,13 +403,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const [noteSavedAt, setNoteSavedAt] = useState<string | null>(null);
   const [noteError, setNoteError] = useState<string | null>(null);
   const [noteLoadedForId, setNoteLoadedForId] = useState<string | null>(null);
+  const currentUserId = currentUser?.id;
 
   useEffect(() => {
     let active = true;
     setNoteLoadedForId(null);
     setNoteSavedAt(null);
     setNoteError(null);
-    if (!currentUser) {
+    if (!currentUserId) {
       setNoteContent('');
       setNoteLoadedForId(problem.id);
       return;
@@ -431,10 +432,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     return () => {
       active = false;
     };
-  }, [problem.id, currentUser?.id]);
+  }, [problem.id, currentUserId]);
 
   const handleSaveNote = async (contentOverride?: string) => {
-    if (!currentUser) return;
+    if (!currentUserId) return;
     setNoteSaving(true);
     setNoteError(null);
     try {
@@ -448,7 +449,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   };
 
   useEffect(() => {
-    if (!currentUser || noteLoadedForId !== problem.id) return;
+    if (!currentUserId || noteLoadedForId !== problem.id) return;
     const timer = setTimeout(() => {
       api
         .saveProblemNote(problem.id, noteContent)
@@ -461,7 +462,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         });
     }, 900);
     return () => clearTimeout(timer);
-  }, [noteContent, problem.id, currentUser?.id, noteLoadedForId]);
+  }, [noteContent, problem.id, currentUserId, noteLoadedForId]);
 
   const problemInAnyList = useMemo(
     () => problemLists.some((l) => l.problemIds.includes(problem.id)),
@@ -506,11 +507,18 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     setTabSize(selectedLanguage === 'javascript' ? 2 : 4);
   }, [selectedLanguage]);
 
-  // Close editor settings popover on Escape or outside click
+  // Close editor settings popover on Escape or outside click & manage focus
   useEffect(() => {
     if (!showEditorSettings) return;
+    const focusTimer = window.setTimeout(() => {
+      const firstCtrl = settingsRef.current?.querySelector<HTMLElement>('button, select, input');
+      firstCtrl?.focus();
+    }, 0);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowEditorSettings(false);
+      if (e.key === 'Escape') {
+        setShowEditorSettings(false);
+        settingsBtnRef.current?.focus();
+      }
     };
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node | null;
@@ -521,6 +529,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onPointerDown);
     return () => {
+      window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPointerDown);
     };
@@ -983,22 +992,38 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
       : null;
 
   const leftTabsOrder: Array<'description' | 'submissions' | 'notes'> = ['description', 'submissions', 'notes'];
-  const handleLeftTabKeyDown = (e: React.KeyboardEvent, current: 'description' | 'submissions' | 'notes') => {
+  const handleLeftTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: 'description' | 'submissions' | 'notes') => {
     const idx = leftTabsOrder.indexOf(current);
-    if (e.key === 'ArrowRight') {
+    let nextTab: 'description' | 'submissions' | 'notes' | null = null;
+    if (e.key === 'ArrowRight') nextTab = leftTabsOrder[(idx + 1) % leftTabsOrder.length];
+    else if (e.key === 'ArrowLeft') nextTab = leftTabsOrder[(idx - 1 + leftTabsOrder.length) % leftTabsOrder.length];
+    else if (e.key === 'Home') nextTab = leftTabsOrder[0];
+    else if (e.key === 'End') nextTab = leftTabsOrder[leftTabsOrder.length - 1];
+    if (nextTab) {
       e.preventDefault();
-      setLeftTab(leftTabsOrder[(idx + 1) % leftTabsOrder.length]);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      setLeftTab(leftTabsOrder[(idx - 1 + leftTabsOrder.length) % leftTabsOrder.length]);
+      setLeftTab(nextTab);
+      window.requestAnimationFrame(() => {
+        document.getElementById(`ws-tab-${nextTab}`)?.focus();
+      });
     }
   };
 
-  const handleConsoleTabKeyDown = (e: React.KeyboardEvent, current: 'testcase' | 'result') => {
+  const handleConsoleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: 'testcase' | 'result') => {
+    let nextTab: 'testcase' | 'result' | null = null;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      nextTab = current === 'testcase' ? 'result' : 'testcase';
+    } else if (e.key === 'Home') {
+      nextTab = 'testcase';
+    } else if (e.key === 'End') {
+      nextTab = 'result';
+    }
+    if (nextTab) {
       e.preventDefault();
-      setConsoleTab(current === 'testcase' ? 'result' : 'testcase');
+      setConsoleTab(nextTab);
       setIsConsoleCollapsed(false);
+      window.requestAnimationFrame(() => {
+        document.getElementById(`ws-console-tab-${nextTab}`)?.focus();
+      });
     }
   };
 
@@ -1036,10 +1061,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="btn-secondary"
-              style={{ padding: '4px 10px', fontSize: '12px', height: '30px', flexShrink: 0 }}
+              className="btn-secondary cr-btn-compact"
+              style={{ flexShrink: 0 }}
             >
-              <ChevronLeft size={14} aria-hidden="true" />
+              <ChevronLeft size={14} strokeWidth={1.5} aria-hidden="true" />
               {campSector ? 'Warfare Map' : 'Problems'}
             </button>
           )}
@@ -1050,11 +1075,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 type="button"
                 disabled={!prevCampMission?.problemId}
                 onClick={() => prevCampMission?.problemId && onSelectCampaignProblem(prevCampMission.problemId)}
-                className="btn-secondary"
+                className="btn-secondary cr-btn-compact"
                 title={prevCampMission ? `Previous: ${prevCampMission.codename}` : 'No previous mission'}
-                style={{ padding: '4px 8px', fontSize: '11.5px', height: '30px' }}
               >
-                <ChevronLeft size={13} aria-hidden="true" /> Prev
+                <ChevronLeft size={13} strokeWidth={1.5} aria-hidden="true" /> Prev
               </button>
 
               <select
@@ -1063,7 +1087,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 onChange={(e) => e.target.value && onSelectCampaignProblem(e.target.value)}
                 title="Jump between operations in this division"
                 style={{
-                  height: '30px',
+                  minHeight: '28px',
                   fontSize: '12px',
                   fontWeight: 500,
                   padding: '2px 8px',
@@ -1097,21 +1121,19 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 type="button"
                 disabled={!nextCampMission?.problemId}
                 onClick={() => nextCampMission?.problemId && onSelectCampaignProblem(nextCampMission.problemId)}
-                className="btn-secondary"
+                className="btn-secondary cr-btn-compact"
                 title={nextCampMission ? `Next: ${nextCampMission.codename}` : 'No next unlocked mission'}
-                style={{ padding: '4px 8px', fontSize: '11.5px', height: '30px' }}
               >
-                Next <ChevronRight size={13} aria-hidden="true" />
+                Next <ChevronRight size={13} strokeWidth={1.5} aria-hidden="true" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowCaseFileModal(true)}
-                className="btn-secondary"
+                className="btn-secondary cr-btn-compact"
                 title={`View Case File: ${campSector.agentName}`}
-                style={{ padding: '4px 9px', fontSize: '11.5px', height: '30px' }}
               >
-                <FolderKanban size={13} color="var(--accent-amber)" aria-hidden="true" />
+                <FolderKanban size={13} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
                 <span>Case File</span>
               </button>
             </div>
@@ -1130,23 +1152,23 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 padding: '2px 8px',
                 borderRadius: '6px',
                 fontSize: '11px',
-                color: 'var(--accent-amber)',
+                color: 'var(--accent-amber-text)',
                 fontWeight: 600,
                 flexShrink: 0,
               }}
             >
-              <Shield size={12} aria-hidden="true" />
+              <Shield size={12} strokeWidth={1.5} aria-hidden="true" />
               Sentinel Active
               {tabSwitchCount > 0 && (
                 <span
                   className="cr-tabular"
                   style={{
                     background: 'var(--verdict-wa-solid)',
-                    color: '#ffffff',
+                    color: 'var(--text-on-danger)',
                     padding: '0 5px',
-                    borderRadius: '4px',
+                    borderRadius: '6px',
                     fontFamily: 'var(--font-mono)',
-                    fontSize: '10px',
+                    fontSize: '11px',
                     fontWeight: 700,
                   }}
                 >
@@ -1163,26 +1185,24 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
             type="button"
             onClick={handleRunCode}
             disabled={isRunning || isSubmitting}
-            className="btn-secondary"
+            className="btn-secondary cr-btn-compact"
             title="Run Sample Tests (Ctrl+Enter)"
-            style={{ height: '30px', fontSize: '12.5px', padding: '0 12px' }}
           >
-            <Play size={13} color="var(--accent-amber)" aria-hidden="true" />
+            <Play size={13} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
             <span>{isRunning ? 'Running...' : 'Run'}</span>
-            <kbd className="cr-ws-kbd cr-kbd-desktop-only">Ctrl+↵</kbd>
+            <kbd aria-hidden="true" className="cr-ws-kbd cr-kbd-desktop-only">Ctrl+↵</kbd>
           </button>
 
           <button
             type="button"
             onClick={handleSubmitCode}
             disabled={isRunning || isSubmitting}
-            className="btn-primary"
+            className="btn-primary cr-btn-compact"
             title="Submit Solution (Ctrl+Shift+Enter)"
-            style={{ height: '30px', fontSize: '12.5px', padding: '0 14px' }}
           >
-            <Send size={13} aria-hidden="true" />
+            <Send size={13} strokeWidth={1.5} aria-hidden="true" />
             <span>{isSubmitting ? 'Judging...' : 'Submit'}</span>
-            <kbd className="cr-ws-kbd cr-kbd-desktop-only">Ctrl+⇧+↵</kbd>
+            <kbd aria-hidden="true" className="cr-ws-kbd cr-kbd-desktop-only">Ctrl+⇧+↵</kbd>
           </button>
 
           {currentUser && (
@@ -1194,17 +1214,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                 aria-expanded={showListMenu}
                 aria-haspopup="dialog"
                 onClick={() => setShowListMenu((prev) => !prev)}
-                className="btn-secondary"
+                className="btn-secondary cr-btn-compact"
                 style={{
-                  height: '30px',
-                  padding: '0 10px',
-                  fontSize: '12px',
                   borderColor: problemInAnyList ? 'var(--accent-amber-border)' : undefined,
-                  color: problemInAnyList ? 'var(--accent-amber)' : undefined,
+                  color: problemInAnyList ? 'var(--accent-amber-text)' : undefined,
                 }}
                 title="Save problem to a custom list"
               >
-                <Bookmark size={13} fill={problemInAnyList ? 'currentColor' : 'none'} aria-hidden="true" />
+                <Bookmark size={13} strokeWidth={1.5} fill={problemInAnyList ? 'currentColor' : 'none'} aria-hidden="true" />
                 Save
               </button>
             </>
@@ -1214,10 +1231,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
             <button
               type="button"
               onClick={requestContestFullscreen}
-              className="btn-secondary"
-              style={{ height: '30px', fontSize: '12px', padding: '0 10px', color: 'var(--accent-amber)' }}
+              className="btn-secondary cr-btn-compact"
+              style={{ color: 'var(--accent-amber-text)' }}
             >
-              <Maximize2 size={13} aria-hidden="true" />
+              <Maximize2 size={13} strokeWidth={1.5} aria-hidden="true" />
               Fullscreen
             </button>
           )}
@@ -1226,30 +1243,15 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
       {/* Proctoring Warning Banner */}
       {showCheatWarning && (
-        <div
-          role="alert"
-          style={{
-            background: 'var(--verdict-wa-solid)',
-            color: '#ffffff',
-            padding: '8px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            flexShrink: 0,
-          }}
-        >
+        <div role="alert" className="cr-ws-proctor-banner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <AlertTriangle size={15} aria-hidden="true" />
+            <AlertTriangle size={15} strokeWidth={1.5} aria-hidden="true" />
             <span>{cheatWarningMsg}</span>
           </div>
           <button
             type="button"
             onClick={() => setShowCheatWarning(false)}
-            className="btn-ghost"
-            style={{ color: '#ffffff', padding: '2px 8px', fontSize: '12px' }}
+            className="cr-ws-proctor-dismiss"
           >
             Dismiss
           </button>
@@ -1266,50 +1268,24 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
             setIsEditorExpanded(false);
             setMobilePane('description');
           }}
-          style={{
-            flex: 1,
-            minHeight: '36px',
-            padding: '6px 12px',
-            borderRadius: '7px',
-            border: `1px solid ${mobilePane === 'description' ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
-            background: mobilePane === 'description' ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
-            color: mobilePane === 'description' ? 'var(--accent-amber)' : 'var(--text-secondary)',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-          }}
+          className="cr-ws-mobile-switch-btn"
         >
-          <FileText size={13} aria-hidden="true" /> Problem
+          <FileText size={13} strokeWidth={1.5} aria-hidden="true" /> Problem
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={mobilePane === 'editor'}
           onClick={() => setMobilePane('editor')}
-          style={{
-            flex: 1,
-            minHeight: '36px',
-            padding: '6px 12px',
-            borderRadius: '7px',
-            border: `1px solid ${mobilePane === 'editor' ? 'var(--accent-amber-border)' : 'var(--border-subtle)'}`,
-            background: mobilePane === 'editor' ? 'var(--accent-amber-bg)' : 'var(--bg-primary)',
-            color: mobilePane === 'editor' ? 'var(--accent-amber)' : 'var(--text-secondary)',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-          }}
+          className="cr-ws-mobile-switch-btn"
         >
-          <Code2 size={13} aria-hidden="true" /> Editor &amp; Console
+          <Code2 size={13} strokeWidth={1.5} aria-hidden="true" /> Editor &amp; Console
         </button>
       </div>
+
+      {(isEditorExpanded || leftTab !== 'description') && (
+        <h1 className="cr-sr-only">{displayProblemTitle}</h1>
+      )}
 
       {/* Full-Bleed Split-Pane Workspace with 1px Hairline Dividers */}
       <div ref={containerRef} className="cr-ws-split cr-workspace-split">
@@ -1334,7 +1310,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                     className="cr-ws-tab"
                   >
                     <span className="cr-ws-tab-icon">
-                      <FileText size={13} aria-hidden="true" />
+                      <FileText size={13} strokeWidth={1.5} aria-hidden="true" />
                     </span>
                     Description
                   </button>
@@ -1349,7 +1325,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                     className="cr-ws-tab"
                   >
                     <span className="cr-ws-tab-icon">
-                      <History size={13} aria-hidden="true" />
+                      <History size={13} strokeWidth={1.5} aria-hidden="true" />
                     </span>
                     <span>Submissions</span>
                     <span className="cr-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-secondary)' }}>
@@ -1367,19 +1343,22 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                     className="cr-ws-tab"
                   >
                     <span className="cr-ws-tab-icon">
-                      <StickyNote size={13} aria-hidden="true" />
+                      <StickyNote size={13} strokeWidth={1.5} aria-hidden="true" />
                     </span>
                     <span>Notes</span>
                     {noteContent.trim() && (
-                      <span
-                        aria-label="Has saved note"
-                        style={{
-                          width: '5px',
-                          height: '5px',
-                          borderRadius: '50%',
-                          background: 'var(--accent-amber)',
-                        }}
-                      />
+                      <>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: '5px',
+                            height: '5px',
+                            borderRadius: '50%',
+                            background: 'var(--accent-amber)',
+                          }}
+                        />
+                        <span className="cr-sr-only"> (has saved note)</span>
+                      </>
                     )}
                   </button>
                 </div>
@@ -1440,14 +1419,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '5px',
-                              color: 'var(--accent-amber)',
+                              color: 'var(--accent-amber-text)',
                               fontWeight: 700,
-                              fontSize: '10.5px',
+                              fontSize: '11px',
                               letterSpacing: '0.05em',
                               textTransform: 'uppercase',
                             }}
                           >
-                            <Sparkles size={11} aria-hidden="true" />
+                            <Sparkles size={11} strokeWidth={1.5} aria-hidden="true" />
                             Hidden I/O Driver Active · Implement Function
                           </span>
                           {problem.complexityConstraint && (
@@ -1456,7 +1435,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                               style={{
                                 fontSize: '11px',
                                 fontFamily: 'var(--font-mono)',
-                                color: 'var(--accent-amber)',
+                                color: 'var(--accent-amber-text)',
                                 fontWeight: 600,
                               }}
                             >
@@ -1541,7 +1520,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                 marginBottom: '8px',
                               }}
                             >
-                              <span className="cr-tabular" style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--accent-amber)' }}>
+                              <span className="cr-tabular" style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--accent-amber-text)' }}>
                                 Example {i + 1}
                               </span>
                               <button
@@ -1553,12 +1532,12 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                   setTimeout(() => setCopiedExampleIdx(null), 1500);
                                 }}
                                 className="cr-ws-icon-btn"
-                                style={{ padding: '2px 7px', minHeight: '24px' }}
+                                style={{ padding: '2px 7px' }}
                               >
                                 {copiedExampleIdx === i ? (
-                                  <Check size={12} color="var(--verdict-ac)" aria-hidden="true" />
+                                  <Check size={12} strokeWidth={1.5} color="var(--verdict-ac-text)" aria-hidden="true" />
                                 ) : (
-                                  <Copy size={12} aria-hidden="true" />
+                                  <Copy size={12} strokeWidth={1.5} aria-hidden="true" />
                                 )}
                                 <span>{copiedExampleIdx === i ? 'Copied' : 'Copy'}</span>
                               </button>
@@ -1618,17 +1597,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                         {problem.hints.map((h, i) => (
                           <details
                             key={i}
+                            className="cr-ws-hint-details"
                             style={{
-                              background: 'var(--bg-secondary)',
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: '8px',
-                              padding: '9px 12px',
                               marginBottom: '8px',
                               fontSize: '13px',
                               cursor: 'pointer',
                             }}
                           >
-                            <summary className="cr-tabular" style={{ fontWeight: 600, color: 'var(--accent-amber)' }}>
+                            <summary className="cr-tabular" style={{ fontWeight: 600, color: 'var(--accent-amber-text)' }}>
                               Hint {i + 1}
                             </summary>
                             <p style={{ marginTop: '8px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>{h}</p>
@@ -1639,9 +1615,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   </div>
                 ) : leftTab === 'submissions' ? (
                   <div>
-                    <h1 className="cr-ws-h1" style={{ fontSize: '18px', marginBottom: '12px' }}>
+                    <h2 className="cr-ws-h2" style={{ fontSize: '18px', marginBottom: '12px' }}>
                       Submission History
-                    </h1>
+                    </h2>
 
                     {loadedCodeBackup && (
                       <div style={{ marginBottom: '12px' }}>
@@ -1651,15 +1627,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             <button
                               type="button"
                               onClick={handleUndoLoadCode}
-                              style={{
-                                background: 'transparent',
-                                border: 'none',
-                                color: 'inherit',
-                                fontWeight: 700,
-                                textDecoration: 'underline',
-                                cursor: 'pointer',
-                                padding: 0,
-                              }}
+                              className="cr-ws-undo-btn"
                             >
                               Undo
                             </button>
@@ -1670,7 +1638,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                     {problemSubmissions.length === 0 ? (
                       <EmptyState
-                        icon={<History size={20} />}
+                        icon={<History size={20} strokeWidth={1.5} aria-hidden="true" />}
                         title="No submissions yet"
                         description="Submit a solution when ready to record verdicts, runtime, and complexity analysis here."
                         action={
@@ -1709,7 +1677,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                       borderRadius: '6px',
                                       background: 'var(--bg-secondary)',
                                       border: '1px solid var(--border-subtle)',
-                                      color: 'var(--accent-amber)',
+                                      color: 'var(--accent-amber-text)',
                                     }}
                                   >
                                     {sub.timeComplexity} / {sub.spaceComplexity || 'O(1)'}
@@ -1718,10 +1686,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                 {sub.hybridOverride && (
                                   <span
                                     style={{
-                                      fontSize: '10.5px',
+                                      fontSize: '11px',
                                       fontWeight: 700,
                                       fontFamily: 'var(--font-mono)',
-                                      color: 'var(--verdict-ac)',
+                                      color: 'var(--verdict-ac-text)',
                                     }}
                                   >
                                     HYBRID
@@ -1739,8 +1707,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             <button
                               type="button"
                               onClick={() => handleLoadSubmissionCode(sub.code, sub.language)}
-                              className="btn-secondary"
-                              style={{ padding: '4px 10px', fontSize: '11.5px', flexShrink: 0 }}
+                              className="btn-secondary cr-btn-compact"
+                              style={{ flexShrink: 0 }}
                             >
                               Load Code
                             </button>
@@ -1753,9 +1721,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
                       <div>
-                        <h1 className="cr-ws-h1" style={{ fontSize: '18px', marginBottom: '2px' }}>
+                        <h2 className="cr-ws-h2" style={{ fontSize: '18px', marginBottom: '2px' }}>
                           Personal Revision Notes
-                        </h1>
+                        </h2>
                         <p className="cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)', margin: 0 }}>
                           {currentUser
                             ? noteSaving
@@ -1776,8 +1744,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                 : `## Approach & Intuition\n- \n\n## Edge Cases\n- \n\n## Complexity\n- Time: O()\n- Space: O()\n`
                             )
                           }
-                          className="btn-secondary"
-                          style={{ padding: '4px 9px', fontSize: '11.5px' }}
+                          className="btn-secondary cr-btn-compact"
                         >
                           Template
                         </button>
@@ -1785,19 +1752,17 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                           type="button"
                           aria-pressed={notePreview}
                           onClick={() => setNotePreview((p) => !p)}
-                          className="btn-secondary"
-                          style={{ padding: '4px 9px', fontSize: '11.5px' }}
+                          className="btn-secondary cr-btn-compact"
                         >
-                          {notePreview ? <Edit3 size={12} aria-hidden="true" /> : <Eye size={12} aria-hidden="true" />}
+                          {notePreview ? <Edit3 size={12} strokeWidth={1.5} aria-hidden="true" /> : <Eye size={12} strokeWidth={1.5} aria-hidden="true" />}
                           {notePreview ? 'Edit' : 'Preview'}
                         </button>
                         {currentUser && (
                           <button
                             type="button"
                             onClick={() => handleSaveNote()}
-                            className="btn-primary"
+                            className="btn-primary cr-btn-compact"
                             disabled={noteSaving}
-                            style={{ padding: '4px 10px', fontSize: '11.5px' }}
                           >
                             {noteSaving ? 'Saving...' : 'Save'}
                           </button>
@@ -1847,7 +1812,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                         </div>
                       ) : (
                         <EmptyState
-                          icon={<StickyNote size={20} />}
+                          icon={<StickyNote size={20} strokeWidth={1.5} aria-hidden="true" />}
                           title="No notes written yet"
                           description="Switch to Edit mode or insert the revision template to record approach and edge cases."
                           action={
@@ -1977,7 +1942,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       alignItems: 'center',
                       gap: '5px',
                       fontSize: '11px',
-                      color: selectedLangRuntime.available ? 'var(--verdict-ac)' : 'var(--verdict-tle)',
+                      color: selectedLangRuntime.available ? 'var(--verdict-ac-text)' : 'var(--verdict-tle-text)',
                       background: selectedLangRuntime.available ? 'var(--verdict-ac-bg)' : 'var(--verdict-tle-bg)',
                       border: `1px solid ${selectedLangRuntime.available ? 'var(--verdict-ac-border)' : 'var(--verdict-tle-border)'}`,
                       padding: '2px 7px',
@@ -2010,7 +1975,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   className="cr-ws-icon-btn"
                   title="Editor settings"
                 >
-                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <SlidersHorizontal size={14} strokeWidth={1.5} aria-hidden="true" />
                   <span className="cr-kbd-desktop-only">Settings</span>
                 </button>
 
@@ -2028,11 +1993,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       <button
                         type="button"
                         aria-label="Close editor settings"
-                        onClick={() => setShowEditorSettings(false)}
+                        onClick={() => {
+                          setShowEditorSettings(false);
+                          settingsBtnRef.current?.focus();
+                        }}
                         className="cr-ws-icon-btn"
-                        style={{ minWidth: '24px', minHeight: '24px', padding: '2px' }}
+                        style={{ padding: '2px' }}
                       >
-                        <X size={13} aria-hidden="true" />
+                        <X size={13} strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </div>
 
@@ -2052,8 +2020,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             return next;
                           });
                         }}
-                        className="cr-pl-filter-toggle"
-                        style={{ height: '26px', padding: '0 9px', fontSize: '11.5px' }}
+                        className="cr-pl-filter-toggle cr-btn-compact"
+                        style={{ height: 'auto', fontSize: '11.5px' }}
                       >
                         {autocompleteEnabled ? 'Enabled' : 'Off'}
                       </button>
@@ -2065,8 +2033,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                         type="button"
                         aria-pressed={wordWrap === 'on'}
                         onClick={() => setWordWrap((w) => (w === 'on' ? 'off' : 'on'))}
-                        className="cr-pl-filter-toggle"
-                        style={{ height: '26px', padding: '0 9px', fontSize: '11.5px' }}
+                        className="cr-pl-filter-toggle cr-btn-compact"
+                        style={{ height: 'auto', fontSize: '11.5px' }}
                       >
                         {wordWrap === 'on' ? 'On' : 'Off'}
                       </button>
@@ -2081,7 +2049,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                         aria-label="Indentation width"
                         value={tabSize}
                         onChange={(e) => setTabSize(Number(e.target.value))}
-                        style={{ height: '26px', fontSize: '11.5px', padding: '0 6px' }}
+                        style={{ minHeight: '28px', fontSize: '11.5px', padding: '0 6px' }}
                       >
                         <option value={2}>2 spaces</option>
                         <option value={4}>4 spaces</option>
@@ -2097,7 +2065,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                         aria-label="Editor font size"
                         value={fontSize}
                         onChange={(e) => setFontSize(Number(e.target.value))}
-                        style={{ height: '26px', fontSize: '11.5px', padding: '0 6px' }}
+                        style={{ minHeight: '28px', fontSize: '11.5px', padding: '0 6px' }}
                       >
                         {[12, 13, 14, 15, 16, 18].map((sz) => (
                           <option key={sz} value={sz}>
@@ -2117,9 +2085,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   className="cr-ws-icon-btn"
                 >
                   {copiedCode ? (
-                    <Check size={14} color="var(--verdict-ac)" aria-hidden="true" />
+                    <Check size={14} strokeWidth={1.5} color="var(--verdict-ac-text)" aria-hidden="true" />
                   ) : (
-                    <Copy size={14} aria-hidden="true" />
+                    <Copy size={14} strokeWidth={1.5} aria-hidden="true" />
                   )}
                 </button>
 
@@ -2128,16 +2096,16 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={performResetCode}
-                      className="btn-danger"
-                      style={{ height: '26px', padding: '0 8px', fontSize: '11px' }}
+                      className="btn-danger cr-btn-compact"
+                      style={{ fontSize: '11.5px' }}
                     >
                       Confirm Reset
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmingReset(false)}
-                      className="btn-ghost"
-                      style={{ height: '26px', padding: '0 7px', fontSize: '11px' }}
+                      className="btn-ghost cr-btn-compact"
+                      style={{ fontSize: '11.5px' }}
                     >
                       Cancel
                     </button>
@@ -2150,7 +2118,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                     title="Reset to starter code"
                     className="cr-ws-icon-btn"
                   >
-                    <RotateCcw size={14} aria-hidden="true" />
+                    <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 )}
 
@@ -2162,7 +2130,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   title={isEditorExpanded ? 'Restore split view' : 'Expand code editor'}
                   className="cr-ws-icon-btn"
                 >
-                  {isEditorExpanded ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
+                  {isEditorExpanded ? <Minimize2 size={14} strokeWidth={1.5} aria-hidden="true" /> : <Maximize2 size={14} strokeWidth={1.5} aria-hidden="true" />}
                 </button>
               </div>
             </div>
@@ -2249,7 +2217,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   className="cr-ws-tab"
                 >
                   <span className="cr-ws-tab-icon">
-                    <TerminalIcon size={13} aria-hidden="true" />
+                    <TerminalIcon size={13} strokeWidth={1.5} aria-hidden="true" />
                   </span>
                   Testcase
                 </button>
@@ -2267,7 +2235,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   className="cr-ws-tab"
                 >
                   <span className="cr-ws-tab-icon">
-                    <CheckCircle2 size={13} aria-hidden="true" />
+                    <CheckCircle2 size={13} strokeWidth={1.5} aria-hidden="true" />
                   </span>
                   Test Result
                 </button>
@@ -2302,7 +2270,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   title={isConsoleCollapsed ? 'Expand console' : 'Collapse console'}
                   className="cr-ws-icon-btn"
                 >
-                  {isConsoleCollapsed ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+                  {isConsoleCollapsed ? <ChevronUp size={15} strokeWidth={1.5} aria-hidden="true" /> : <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" />}
                 </button>
               </div>
             </div>
@@ -2323,15 +2291,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             <button
                               type="button"
                               onClick={handleUndoRemoveCase}
-                              style={{
-                                background: 'transparent',
-                                border: 'none',
-                                color: 'inherit',
-                                fontWeight: 700,
-                                textDecoration: 'underline',
-                                cursor: 'pointer',
-                                padding: 0,
-                              }}
+                              className="cr-ws-undo-btn"
                             >
                               Undo
                             </button>
@@ -2345,7 +2305,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                         <div key={tc.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                           <button
                             type="button"
-                            aria-selected={activeTestCaseIndex === idx}
+                            aria-pressed={activeTestCaseIndex === idx}
                             onClick={() => setActiveTestCaseIndex(idx)}
                             className="cr-ws-case-pill"
                           >
@@ -2353,12 +2313,12 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             {tc.matchAnyLine && (
                               <span
                                 style={{
-                                  fontSize: '9.5px',
+                                  fontSize: '11px',
                                   fontFamily: 'var(--font-mono)',
                                   background: 'var(--accent-amber-bg)',
-                                  color: 'var(--accent-amber)',
+                                  color: 'var(--accent-amber-text)',
                                   padding: '0 4px',
-                                  borderRadius: '4px',
+                                  borderRadius: '6px',
                                   fontWeight: 700,
                                 }}
                               >
@@ -2373,9 +2333,9 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                               onClick={() => handleRemoveCustomCase(idx)}
                               title={`Remove Case ${idx + 1}`}
                               className="cr-ws-icon-btn"
-                              style={{ minWidth: '24px', minHeight: '24px', padding: '2px' }}
+                              style={{ padding: '2px' }}
                             >
-                              <Trash2 size={12} aria-hidden="true" />
+                              <Trash2 size={12} strokeWidth={1.5} aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -2384,10 +2344,10 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={handleAddCustomCase}
-                        className="btn-secondary"
-                        style={{ height: '28px', padding: '0 9px', fontSize: '11.5px' }}
+                        className="btn-secondary cr-btn-compact"
+                        style={{ fontSize: '11.5px' }}
                       >
-                        <Plus size={12} aria-hidden="true" /> Custom
+                        <Plus size={12} strokeWidth={1.5} aria-hidden="true" /> Custom
                       </button>
                     </div>
 
@@ -2408,7 +2368,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                           >
                             <label
                               htmlFor="ws-quick-list"
-                              style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-amber)' }}
+                              style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-amber-text)' }}
                             >
                               Quick List:
                             </label>
@@ -2423,8 +2383,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             />
                             <button
                               type="button"
-                              className="btn-secondary"
-                              style={{ height: '28px', padding: '0 9px', fontSize: '11.5px' }}
+                              className="btn-secondary cr-btn-compact"
+                              style={{ fontSize: '11.5px' }}
                               onClick={() => {
                                 const formatted = formatLinkedListInput(quickListStr);
                                 setCustomTestCases((prev) =>
@@ -2452,19 +2412,21 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                           >
                             <label
                               htmlFor="ws-quick-tree-vals"
-                              style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-blue)' }}
+                              style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent-blue-text)' }}
                             >
                               Quick Tree:
                             </label>
                             <input
+                              id="ws-quick-tree-levels"
                               type="number"
-                              aria-label="Binary tree levels"
+                              aria-label="Tree depth levels"
                               min={0}
                               max={10}
                               value={quickTreeLevels}
                               onChange={(e) => setQuickTreeLevels(Number(e.target.value))}
                               title="Levels (0 for empty)"
-                              style={{ width: '58px', height: '28px', fontSize: '12px', textAlign: 'center', fontFamily: 'var(--font-mono)' }}
+                              className="cr-mono cr-tabular"
+                              style={{ width: '58px', height: '28px', fontSize: '12px', textAlign: 'center' }}
                             />
                             <input
                               id="ws-quick-tree-vals"
@@ -2477,8 +2439,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             />
                             <button
                               type="button"
-                              className="btn-secondary"
-                              style={{ height: '28px', padding: '0 9px', fontSize: '11.5px' }}
+                              className="btn-secondary cr-btn-compact"
+                              style={{ fontSize: '11.5px' }}
                               onClick={() => {
                                 const formatted = formatBinaryTreeInput(quickTreeLevels, quickTreeStr);
                                 setCustomTestCases((prev) =>
@@ -2605,12 +2567,12 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                     {!isRunning && !isSubmitting && !runResult && !runError && (
                       <EmptyState
-                        icon={<TerminalIcon size={18} />}
+                        icon={<TerminalIcon size={18} strokeWidth={1.5} aria-hidden="true" />}
                         title="No test run output yet"
                         description="Run your code against the sample cases (Ctrl+Enter) to inspect stdout, output diffs, and runtime."
                         action={
                           <button type="button" onClick={handleRunCode} className="btn-secondary">
-                            <Play size={13} color="var(--accent-amber)" aria-hidden="true" />
+                            <Play size={13} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
                             Run Sample Tests
                           </button>
                         }
@@ -2655,7 +2617,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             });
                             return (
                               <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <Radio size={12} color={getVerdictMeta(runResult.verdict).color} aria-hidden="true" />
+                                <Radio size={12} strokeWidth={1.5} color={getVerdictMeta(runResult.verdict).color} aria-hidden="true" />
                                 <span>
                                   <strong style={{ color: 'var(--text-primary)' }}>[{comms.callsign}]</strong> {comms.headline}
                                 </span>
@@ -2684,14 +2646,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                 <button
                                   key={r.id}
                                   type="button"
-                                  aria-selected={activeResultCaseIndex === idx}
+                                  aria-pressed={activeResultCaseIndex === idx}
                                   onClick={() => setActiveResultCaseIndex(idx)}
                                   className="cr-ws-case-pill"
                                 >
                                   {r.passed ? (
-                                    <Check size={12} color="var(--verdict-ac)" aria-hidden="true" />
+                                    <Check size={12} strokeWidth={1.5} color="var(--verdict-ac-text)" aria-hidden="true" />
                                   ) : (
-                                    <X size={12} color="var(--verdict-wa)" aria-hidden="true" />
+                                    <X size={12} strokeWidth={1.5} color="var(--verdict-wa-text)" aria-hidden="true" />
                                   )}
                                   <span className="cr-tabular">Case {r.index}</span>
                                   <span className="cr-sr-only">{r.passed ? 'Passed' : 'Failed'}</span>
@@ -2725,7 +2687,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                                 {activeResultCase.userStdout && (
                                   <div>
-                                    <div style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--accent-amber-text)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                                       Stdout (Your Debug Logs)
                                     </div>
                                     <pre className="cr-ws-code-block" style={{ borderColor: 'var(--accent-amber-border)' }}>
@@ -2757,7 +2719,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                                         <div style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                                           {activeResultCase.matchAnyLine ? 'Accepted Answers (Any Line)' : 'Expected Output'}
                                         </div>
-                                        <pre className="cr-ws-code-block" style={{ color: 'var(--verdict-ac)' }}>
+                                        <pre className="cr-ws-code-block" style={{ color: 'var(--verdict-ac-text)' }}>
                                           {activeResultCase.expectedOutput}
                                         </pre>
                                       </div>
@@ -2767,7 +2729,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
 
                                 {(activeResultCase.stderr || activeResultCase.errorMessage) && (
                                   <div>
-                                    <div style={{ fontSize: '11px', color: 'var(--verdict-re)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--verdict-re-text)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                                       Stderr / Error
                                     </div>
                                     <pre

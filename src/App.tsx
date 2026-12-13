@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { CodeRoyaleProvider, useCodeRoyale } from './context/CodeRoyaleContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { Compass } from 'lucide-react';
 import { Navbar } from './components/Navbar';
+import { EmptyState } from './components/ui/EmptyState';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { AppShellSkeleton } from './components/ui/Skeleton';
 import { ProblemList } from './components/ProblemList';
 import { ProblemListsPage } from './components/ProblemListsPage';
@@ -89,6 +92,20 @@ const MainApp: React.FC = () => {
     setActiveLeaderboardContestId(contestId);
     setCurrentTab('leaderboard');
   };
+
+  const isKnownTab =
+    effectiveTab === 'login' ||
+    effectiveTab === 'warfare' ||
+    effectiveTab === 'problems' ||
+    effectiveTab === 'lists' ||
+    effectiveTab === 'problem-workspace' ||
+    effectiveTab === 'contests' ||
+    effectiveTab === 'contest-arena' ||
+    effectiveTab === 'rankings' ||
+    effectiveTab === 'leaderboard' ||
+    effectiveTab === 'admin-studio' ||
+    effectiveTab === 'sentinel-hub' ||
+    effectiveTab === 'owner-panel';
 
   if (isLoading) {
     return <AppShellSkeleton />;
@@ -196,6 +213,21 @@ const MainApp: React.FC = () => {
             <OwnerSuperPanel />
           </div>
         )}
+
+        {isAuthenticated && !isKnownTab && (
+          <div key="tab-not-found" className="cr-container cr-page-enter">
+            <EmptyState
+              icon={<Compass size={20} strokeWidth={1.5} aria-hidden="true" />}
+              title="View Not Found"
+              description="The requested workspace view is unavailable or no longer exists."
+              action={
+                <button type="button" onClick={() => setCurrentTab('warfare')} className="btn-primary">
+                  Return to Warfare Campaign
+                </button>
+              }
+            />
+          </div>
+        )}
       </main>
     </div>
   );
@@ -204,9 +236,11 @@ const MainApp: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <ThemeProvider>
-      <CodeRoyaleProvider>
-        <MainApp />
-      </CodeRoyaleProvider>
+      <ErrorBoundary>
+        <CodeRoyaleProvider>
+          <MainApp />
+        </CodeRoyaleProvider>
+      </ErrorBoundary>
     </ThemeProvider>
   );
 };

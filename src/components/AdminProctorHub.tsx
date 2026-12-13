@@ -153,9 +153,13 @@ export const AdminProctorHub: React.FC = () => {
   const [dqReason, setDqReason] = useState<string>('');
   const [dqSubmitting, setDqSubmitting] = useState<boolean>(false);
   const [dqError, setDqError] = useState<string | null>(null);
+  const [collusionConfirmReport, setCollusionConfirmReport] = useState<PlagiarismReport | null>(null);
 
   const dqModalRef = useRef<HTMLDivElement | null>(null);
   const dqInputRef = useRef<HTMLInputElement | null>(null);
+  const dqBackdropDown = useRef(false);
+  const collusionConfirmRef = useRef<HTMLDivElement | null>(null);
+  const collusionBackdropDown = useRef(false);
 
   const closeDqModal = useCallback(() => {
     if (dqSubmitting) return;
@@ -164,7 +168,13 @@ export const AdminProctorHub: React.FC = () => {
     setDqError(null);
   }, [dqSubmitting]);
 
+  const closeCollusionConfirm = useCallback(() => {
+    if (busyKey?.startsWith('plag-dq:')) return;
+    setCollusionConfirmReport(null);
+  }, [busyKey]);
+
   useDialogFocusTrap(Boolean(dqTarget), dqModalRef, closeDqModal, dqInputRef);
+  useDialogFocusTrap(Boolean(collusionConfirmReport), collusionConfirmRef, closeCollusionConfirm);
 
   const effectiveContestId = useMemo(() => {
     if (selectedContestId && contests.some((c) => c.id === selectedContestId)) {
@@ -464,11 +474,13 @@ export const AdminProctorHub: React.FC = () => {
       await disqualifyParticipant(report.contestId, report.user1.userId, 'Code Collusion');
       await disqualifyParticipant(report.contestId, report.user2.userId, 'Code Collusion');
       await updatePlagiarismStatus(report.id, 'CONFIRMED_COLLUSION');
+      setCollusionConfirmReport(null);
       setActionFeedback({
         variant: 'success',
         message: `Confirmed collusion and disqualified @${report.user1.username} & @${report.user2.username}.`,
       });
     } catch (err) {
+      setCollusionConfirmReport(null);
       setActionFeedback({
         variant: 'error',
         message: (err as Error).message || 'Failed to confirm collusion.',
@@ -559,7 +571,7 @@ export const AdminProctorHub: React.FC = () => {
           >
             {copiedPane === pane ? (
               <>
-                <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                <Check size={13} strokeWidth={1.5} aria-hidden="true" />
                 Copied
               </>
             ) : (
@@ -675,15 +687,19 @@ export const AdminProctorHub: React.FC = () => {
             )}
           </div>
 
-          <div className="cr-sn-sync-stamp">
-            {lastSyncedAt ? `Synced ${formatTimestamp(lastSyncedAt)}` : 'Syncing telemetry...'}
+          <div className="cr-sn-sync-stamp cr-tabular">
+            {lastSyncedAt
+              ? `Synced ${formatTimestamp(lastSyncedAt)}`
+              : fetchError
+              ? 'Sync failed'
+              : 'Syncing telemetry...'}
           </div>
         </div>
 
         <div className="cr-sn-metrics">
           <div className="cr-sn-metric">
             <span className="cr-sn-metric-label">Telemetry Events</span>
-            <span className="cr-sn-metric-val">{scopedEvents.length}</span>
+            <span className="cr-sn-metric-val cr-tabular">{scopedEvents.length}</span>
             <span className="cr-sn-metric-sub">
               {contestScope === 'SELECTED' && selectedContest ? 'Selected contest' : 'All contests'}
             </span>
@@ -691,33 +707,33 @@ export const AdminProctorHub: React.FC = () => {
 
           <div className="cr-sn-metric">
             <span className="cr-sn-metric-label">Critical &amp; High</span>
-            <span className={`cr-sn-metric-val ${criticalOrHighCount > 0 ? 'is-critical' : 'is-ok'}`}>
+            <span className={`cr-sn-metric-val cr-tabular ${criticalOrHighCount > 0 ? 'is-critical' : 'is-ok'}`}>
               {criticalOrHighCount}
             </span>
-            <span className="cr-sn-metric-sub">{criticalEventCount} critical</span>
+            <span className="cr-sn-metric-sub cr-tabular">{criticalEventCount} critical</span>
           </div>
 
           <div className="cr-sn-metric">
             <span className="cr-sn-metric-label">Flagged Roster</span>
-            <span className={`cr-sn-metric-val ${flaggedRoster.length > 0 ? 'is-warning' : ''}`}>
+            <span className={`cr-sn-metric-val cr-tabular ${flaggedRoster.length > 0 ? 'is-warning' : ''}`}>
               {flaggedRoster.length}
             </span>
-            <span className="cr-sn-metric-sub">
+            <span className="cr-sn-metric-sub cr-tabular">
               {selectedContest ? `of ${standings.length} registered` : 'No contest'}
             </span>
           </div>
 
           <div className="cr-sn-metric">
             <span className="cr-sn-metric-label">Similarity Queue</span>
-            <span className={`cr-sn-metric-val ${pendingPlagCount > 0 ? 'is-warning' : ''}`}>
+            <span className={`cr-sn-metric-val cr-tabular ${pendingPlagCount > 0 ? 'is-warning' : ''}`}>
               {pendingPlagCount}
             </span>
-            <span className="cr-sn-metric-sub">{scopedReports.length} total pairs</span>
+            <span className="cr-sn-metric-sub cr-tabular">{scopedReports.length} total pairs</span>
           </div>
 
           <div className="cr-sn-metric">
             <span className="cr-sn-metric-label">Disqualified</span>
-            <span className={`cr-sn-metric-val ${disqualifiedCount > 0 ? 'is-critical' : ''}`}>
+            <span className={`cr-sn-metric-val cr-tabular ${disqualifiedCount > 0 ? 'is-critical' : ''}`}>
               {disqualifiedCount}
             </span>
             <span className="cr-sn-metric-sub">
@@ -735,8 +751,7 @@ export const AdminProctorHub: React.FC = () => {
             <button
               type="button"
               onClick={() => syncAllProctoring(true)}
-              className="btn-secondary"
-              style={{ fontSize: '11.5px', padding: '3px 9px' }}
+              className="btn-secondary cr-btn-compact"
             >
               Retry
             </button>
@@ -991,6 +1006,7 @@ export const AdminProctorHub: React.FC = () => {
                             <button
                               type="button"
                               disabled={busyKey === pardonKey}
+                              aria-label={`Pardon @${evt.username}`}
                               onClick={() => handlePardon(evt.contestId, evt.userId, evt.username)}
                               className="btn-success"
                               style={{ fontSize: '11.5px', padding: '4px 9px' }}
@@ -1001,6 +1017,7 @@ export const AdminProctorHub: React.FC = () => {
                           ) : (
                             <button
                               type="button"
+                              aria-label={`Disqualify @${evt.username}`}
                               onClick={() =>
                                 openDisqualifyModal({
                                   contestId: evt.contestId,
@@ -1044,8 +1061,7 @@ export const AdminProctorHub: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => fetchStandings(effectiveContestId).catch(() => {})}
-                    className="btn-secondary"
-                    style={{ fontSize: '11.5px', padding: '3px 9px' }}
+                    className="btn-secondary cr-btn-compact"
                   >
                     Retry
                   </button>
@@ -1097,7 +1113,7 @@ export const AdminProctorHub: React.FC = () => {
                   type="button"
                   aria-pressed={riskFilter === 'FLAGGED'}
                   onClick={() => setRiskFilter('FLAGGED')}
-                  className="cr-sn-seg-btn"
+                  className="cr-sn-seg-btn cr-tabular"
                 >
                   Flagged ({flaggedRoster.length})
                 </button>
@@ -1105,7 +1121,7 @@ export const AdminProctorHub: React.FC = () => {
                   type="button"
                   aria-pressed={riskFilter === 'DISQUALIFIED'}
                   onClick={() => setRiskFilter('DISQUALIFIED')}
-                  className="cr-sn-seg-btn"
+                  className="cr-sn-seg-btn cr-tabular"
                 >
                   Disqualified ({disqualifiedCount})
                 </button>
@@ -1113,7 +1129,7 @@ export const AdminProctorHub: React.FC = () => {
                   type="button"
                   aria-pressed={riskFilter === 'ALL'}
                   onClick={() => setRiskFilter('ALL')}
-                  className="cr-sn-seg-btn"
+                  className="cr-sn-seg-btn cr-tabular"
                 >
                   All Roster ({standings.length})
                 </button>
@@ -1121,7 +1137,7 @@ export const AdminProctorHub: React.FC = () => {
             </div>
 
             <div className="cr-sn-toolbar-right">
-              <span className="cr-sn-count">
+              <span className="cr-sn-count cr-tabular">
                 {filteredRiskRows.length} / {standings.length}
               </span>
               {hasRiskFilters && (
@@ -1170,7 +1186,7 @@ export const AdminProctorHub: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setRiskFilter('ALL')}
-                    className="btn-secondary"
+                    className="btn-secondary cr-tabular"
                   >
                     View All {standings.length} Contestants
                   </button>
@@ -1216,7 +1232,7 @@ export const AdminProctorHub: React.FC = () => {
 
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                            <img src={sp.avatar} alt="" aria-hidden="true" className="cr-sn-avatar" />
+                            <img src={sp.avatar} alt="" width={26} height={26} loading="lazy" aria-hidden="true" className="cr-sn-avatar" />
                             <div style={{ minWidth: 0 }}>
                               <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
                                 @{sp.username}
@@ -1270,6 +1286,7 @@ export const AdminProctorHub: React.FC = () => {
                             <button
                               type="button"
                               disabled={busyKey === pardonKey}
+                              aria-label={`Pardon @${sp.username}`}
                               onClick={() => handlePardon(effectiveContestId, sp.userId, sp.username)}
                               className="btn-success"
                               style={{ fontSize: '11.5px', padding: '4px 9px' }}
@@ -1280,6 +1297,7 @@ export const AdminProctorHub: React.FC = () => {
                           ) : (
                             <button
                               type="button"
+                              aria-label={`Disqualify @${sp.username}`}
                               onClick={() =>
                                 openDisqualifyModal({
                                   contestId: effectiveContestId,
@@ -1484,7 +1502,7 @@ export const AdminProctorHub: React.FC = () => {
                   <div className="cr-sn-plag-head">
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <h2 style={{ fontSize: '15.5px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                        <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                           @{selectedPlagiarism.user1.username} vs @{selectedPlagiarism.user2.username}
                         </h2>
                         <span className={`cr-sn-badge ${getPlagiarismBadgeMeta(selectedPlagiarism.status).className}`}>
@@ -1509,7 +1527,7 @@ export const AdminProctorHub: React.FC = () => {
                       <button
                         type="button"
                         disabled={busyKey === `plag-dq:${selectedPlagiarism.id}`}
-                        onClick={() => handleConfirmCollusionAndDq(selectedPlagiarism)}
+                        onClick={() => setCollusionConfirmReport(selectedPlagiarism)}
                         className="btn-danger"
                         style={{ fontSize: '12px' }}
                       >
@@ -1551,15 +1569,96 @@ export const AdminProctorHub: React.FC = () => {
         </section>
       )}
 
+      {/* Collusion Dual-DQ Confirmation Modal */}
+      {collusionConfirmReport && (
+        <div
+          className="cr-modal-overlay"
+          onMouseDown={(e) => {
+            collusionBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (collusionBackdropDown.current && e.target === e.currentTarget) {
+              closeCollusionConfirm();
+            }
+            collusionBackdropDown.current = false;
+          }}
+        >
+          <div
+            ref={collusionConfirmRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sn-collusion-title"
+            aria-describedby="sn-collusion-desc"
+            className="cr-modal-dialog"
+            style={{ maxWidth: '460px', padding: '20px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
+              <h2 id="sn-collusion-title" style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Confirm Collusion &amp; Disqualify Both?
+              </h2>
+              <button
+                type="button"
+                aria-label="Close confirmation dialog"
+                onClick={closeCollusionConfirm}
+                disabled={busyKey === `plag-dq:${collusionConfirmReport.id}`}
+                className="cr-modal-close"
+              >
+                <X size={16} strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            </div>
+            <p id="sn-collusion-desc" style={{ margin: '0 0 18px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              Disqualify both <strong>@{collusionConfirmReport.user1.username}</strong> and{' '}
+              <strong>@{collusionConfirmReport.user2.username}</strong> from{' '}
+              <strong>{collusionConfirmReport.problemTitle}</strong> (<span className="cr-mono cr-tabular">{collusionConfirmReport.similarityPercentage}%</span>{' '}
+              token similarity) and mark report <span className="cr-mono">{collusionConfirmReport.id}</span> as Confirmed Collusion?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={closeCollusionConfirm}
+                disabled={busyKey === `plag-dq:${collusionConfirmReport.id}`}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyKey === `plag-dq:${collusionConfirmReport.id}`}
+                onClick={() => void handleConfirmCollusionAndDq(collusionConfirmReport)}
+                className="btn-danger"
+              >
+                <UserX size={14} strokeWidth={1.5} aria-hidden="true" />
+                {busyKey === `plag-dq:${collusionConfirmReport.id}` ? 'Disqualifying Both...' : 'Confirm & DQ Both'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Accessible Disqualify Confirmation Modal */}
       {dqTarget && (
-        <div className="cr-rk-modal-overlay" onClick={closeDqModal}>
+        <div
+          className="cr-modal-overlay"
+          onMouseDown={(e) => {
+            dqBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (dqBackdropDown.current && e.target === e.currentTarget) {
+              closeDqModal();
+            }
+            dqBackdropDown.current = false;
+          }}
+        >
           <div
             ref={dqModalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="sn-dq-title"
-            className="cr-rk-modal"
+            aria-describedby="sn-dq-desc"
+            className="cr-modal-dialog"
             style={{ maxWidth: '480px' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1568,7 +1667,7 @@ export const AdminProctorHub: React.FC = () => {
                 <h2 id="sn-dq-title" style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   Disqualify @{dqTarget.username}
                 </h2>
-                <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                <p id="sn-dq-desc" style={{ margin: '3px 0 0', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
                   {dqTarget.contextLabel || 'Contest moderation'} · Zeroes contest score and logs an audit entry.
                 </p>
               </div>
@@ -1577,8 +1676,7 @@ export const AdminProctorHub: React.FC = () => {
                 aria-label="Close modal"
                 onClick={closeDqModal}
                 disabled={dqSubmitting}
-                className="btn-ghost"
-                style={{ padding: '4px' }}
+                className="cr-modal-close"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>

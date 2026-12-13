@@ -11,7 +11,7 @@ interface VerdictMeta {
   color: string;
   bg: string;
   border: string;
-  Icon: React.FC<{ size?: number; color?: string; className?: string; 'aria-hidden'?: boolean }>;
+  Icon: React.FC<{ size?: number; strokeWidth?: number; color?: string; className?: string; 'aria-hidden'?: boolean }>;
   spin?: boolean;
 }
 
@@ -122,7 +122,7 @@ export const VerdictBadge: React.FC<VerdictBadgeProps> = ({
 
   return (
     <span className={`cr-verdict cr-verdict-${size} ${meta.toneClass}`}>
-      <Icon size={iconSize} className={meta.spin ? 'cr-spin' : undefined} aria-hidden={true} />
+      <Icon size={iconSize} strokeWidth={1.5} className={meta.spin ? 'cr-spin' : undefined} aria-hidden={true} />
       <span className="cr-verdict-code">{meta.code}</span>
       {!compact && displayLabel !== meta.code && (
         <span>{displayLabel}</span>

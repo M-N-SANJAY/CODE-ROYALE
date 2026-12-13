@@ -240,6 +240,13 @@ export function getMilitaryVerdictMessage(
 ): MilitaryDispatch {
   const idxSeed = hashSeed(opts?.seed || String(Date.now()));
 
+  if (verdict === 'EXECUTED') {
+    return {
+      callsign: 'RANGE CONTROL',
+      headline: 'DRY RUN EXECUTED',
+      body: 'Code ran cleanly against your sample or custom input. Review stdout and return values, then submit when ready.',
+    };
+  }
   if (verdict === 'ACCEPTED') {
     if (opts?.hybridOverride) {
       return HYBRID_OVERRIDE_DISPATCHES[idxSeed % HYBRID_OVERRIDE_DISPATCHES.length];

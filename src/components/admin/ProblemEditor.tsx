@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import {
   ArrowLeft,
+  ChevronDown,
   Edit3,
   Eye,
   Play,
@@ -134,10 +135,12 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
       regenerateTemplates('function', getDefaultSignatureForType('function'));
       return;
     }
+    let active = true;
     setLoading(true);
     api
       .getProblem(initialProblemId)
       .then(({ problem: p }) => {
+        if (!active) return;
         setTitle(p.title);
         setDifficulty(p.difficulty);
         setCategory(p.category);
@@ -179,8 +182,15 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         setSampleCases(p.sampleTestCases.length > 0 ? p.sampleTestCases : []);
         setHiddenCases(p.hiddenTestCases || []);
       })
-      .catch((err) => setError((err as Error).message))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (active) setError((err as Error).message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [initialProblemId]);
 
   const handleProblemTypeChange = async (nextType: ProblemType) => {
@@ -411,7 +421,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
       <div className="cr-adm-editor-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <button type="button" onClick={onCancel} className="btn-secondary">
-            <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
+            <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" />
             Back to Problems
           </button>
 
@@ -435,7 +445,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         </div>
 
         <button type="submit" disabled={saving} className="btn-primary">
-          <Save size={14} strokeWidth={1.6} aria-hidden="true" />
+          <Save size={14} strokeWidth={1.5} aria-hidden="true" />
           {saving ? 'Saving...' : isEditMode ? 'Save Problem Changes' : 'Publish Problem'}
         </button>
       </div>
@@ -572,19 +582,21 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
 
           <div className="cr-adm-divider-row cr-adm-form-grid-2">
             <div className="cr-adm-field">
-              <label htmlFor="prob-complexity" className="cr-adm-label">
-                <span>Complexity Threshold (Hybrid Judge)</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <label htmlFor="prob-complexity" className="cr-adm-label">
+                  Complexity Threshold (Hybrid Judge)
+                </label>
                 {complexityConstraint && (
                   <button
                     type="button"
                     onClick={() => setComplexityConstraint('')}
                     className="btn-ghost"
-                    style={{ padding: '1px 6px', fontSize: '11px' }}
+                    style={{ padding: '2px 8px', fontSize: '11px', minHeight: '24px' }}
                   >
                     Clear
                   </button>
                 )}
-              </label>
+              </div>
               <input
                 id="prob-complexity"
                 type="text"
@@ -637,14 +649,14 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
                     borderColor: 'var(--accent-amber-border)',
                   }}
                 >
-                  <Sparkles size={13} strokeWidth={1.6} color="var(--accent-amber)" aria-hidden="true" />
+                  <Sparkles size={13} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
                   {autoRatingBusy ? 'Rating...' : 'Auto-Rate'}
                 </button>
               </div>
               {autoRatingReason ? (
-                <div className="cr-adm-help">{autoRatingReason}</div>
+                <div className="cr-adm-help cr-tabular">{autoRatingReason}</div>
               ) : (
-                <div className="cr-adm-help">
+                <div className="cr-adm-help cr-tabular">
                   Range 800 (Recruit) to 3500 (Mythic). Auto-Rate infers tier from statement &amp; constraints.
                 </div>
               )}
@@ -837,6 +849,8 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
                     key={lang}
                     type="button"
                     role="tab"
+                    id={`prob-lang-tab-${lang}`}
+                    aria-controls="prob-lang-panel"
                     aria-selected={activeLangTab === lang}
                     onClick={() => setActiveLangTab(lang)}
                     className="cr-adm-tab"
@@ -865,7 +879,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
                 className="btn-secondary"
                 style={{ fontSize: '12px', padding: '5px 11px' }}
               >
-                <RotateCcw size={12} strokeWidth={1.6} aria-hidden="true" />
+                <RotateCcw size={12} strokeWidth={1.5} aria-hidden="true" />
                 Clear {LANGUAGE_LABELS[activeLangTab]} Override
               </button>
             ) : (
@@ -881,7 +895,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
                 className="btn-secondary"
                 style={{ fontSize: '12px', padding: '5px 11px' }}
               >
-                <RotateCcw size={12} strokeWidth={1.6} aria-hidden="true" />
+                <RotateCcw size={12} strokeWidth={1.5} aria-hidden="true" />
                 {generatingTemplates ? 'Regenerating...' : 'Regenerate All Starters'}
               </button>
             )}
@@ -896,7 +910,12 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
             </div>
           )}
 
-          <div className="cr-adm-monaco-wrap">
+          <div
+            id="prob-lang-panel"
+            role="tabpanel"
+            aria-labelledby={`prob-lang-tab-${activeLangTab}`}
+            className="cr-adm-monaco-wrap"
+          >
             <Editor
               key={`${codeMode}-${activeLangTab}-${templateVersion}`}
               height="100%"
@@ -952,9 +971,12 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
               sample and hidden test cases before publishing.
             </p>
           </div>
-          <span className="cr-adm-badge is-neutral cr-mono cr-tabular">
-            {sampleCases.length + hiddenCases.length} cases
-          </span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span className="cr-adm-badge is-neutral cr-mono cr-tabular">
+              {sampleCases.length + hiddenCases.length} cases
+            </span>
+            <ChevronDown size={14} strokeWidth={1.5} style={{ color: 'var(--text-secondary)' }} aria-hidden="true" />
+          </div>
         </summary>
 
         <div className="cr-adm-section-body">
@@ -983,9 +1005,9 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
               type="button"
               onClick={handleVerifyReference}
               disabled={verifying}
-              className="btn-success"
+              className="btn-success cr-tabular"
             >
-              <Play size={14} strokeWidth={1.6} aria-hidden="true" />
+              <Play size={14} strokeWidth={1.5} aria-hidden="true" />
               {verifying
                 ? 'Verifying...'
                 : `Run Against ${sampleCases.length + hiddenCases.length} Cases`}
@@ -1085,7 +1107,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
             Cancel
           </button>
           <button type="submit" disabled={saving} className="btn-primary">
-            <Save size={14} strokeWidth={1.6} aria-hidden="true" />
+            <Save size={14} strokeWidth={1.5} aria-hidden="true" />
             {saving ? 'Saving...' : isEditMode ? 'Save Problem Changes' : 'Publish Problem'}
           </button>
         </div>

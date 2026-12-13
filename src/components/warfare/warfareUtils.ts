@@ -126,6 +126,9 @@ function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
   );
 }
 
+let activeModalLocks = 0;
+let savedBodyOverflow: string | null = null;
+
 /**
  * Traps keyboard focus inside an open modal dialog, locks document body scroll,
  * dismisses on Escape, and restores focus to the opener on close.
@@ -146,8 +149,11 @@ export function useDialogFocusTrap(
 
     const previousActive =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (activeModalLocks === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    activeModalLocks += 1;
 
     const rafId = window.requestAnimationFrame(() => {
       const container = containerRef.current;
@@ -202,7 +208,11 @@ export function useDialogFocusTrap(
     return () => {
       window.cancelAnimationFrame(rafId);
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      activeModalLocks = Math.max(0, activeModalLocks - 1);
+      if (activeModalLocks === 0) {
+        document.body.style.overflow = savedBodyOverflow ?? '';
+        savedBodyOverflow = null;
+      }
       if (previousActive && previousActive.isConnected) {
         previousActive.focus();
       }

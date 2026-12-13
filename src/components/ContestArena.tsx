@@ -22,6 +22,7 @@ import { ContestLeaderboard } from './ContestLeaderboard';
 import { ProblemWorkspace } from './ProblemWorkspace';
 import { VerdictBadge } from './VerdictBadge';
 import { EmptyState } from './ui/EmptyState';
+import { SkeletonTableRows } from './ui/Skeleton';
 import { useDialogFocusTrap } from './warfare/warfareUtils';
 
 interface ContestArenaProps {
@@ -38,12 +39,13 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
 
   const [contestSubs, setContestSubs] = useState<ContestSubmissionItem[]>([]);
-  const [loadingSubs, setLoadingSubs] = useState<boolean>(false);
+  const [loadingSubs, setLoadingSubs] = useState<boolean>(true);
   const [inspectedSub, setInspectedSub] = useState<ContestSubmissionItem | null>(null);
   const [subFilterUser, setSubFilterUser] = useState('');
   const [subFilterVerdict, setSubFilterVerdict] = useState('ALL');
 
   const inspectorDialogRef = useRef<HTMLDivElement | null>(null);
+  const inspectorBackdropMouseDown = useRef(false);
   useDialogFocusTrap(Boolean(inspectedSub), inspectorDialogRef, () => setInspectedSub(null));
 
   const isAdmin = currentUser.role === 'admin' || currentUser.role === 'owner';
@@ -76,9 +78,13 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
     Promise.all([
       api.getContestSubmissions(contest.id).catch(() => ({ submissions: [] })),
       fetchStandings(contest.id).catch(() => []),
-    ]).then(([subsRes]) => {
-      if (active) setContestSubs(subsRes.submissions);
-    });
+    ])
+      .then(([subsRes]) => {
+        if (active) setContestSubs(subsRes.submissions);
+      })
+      .finally(() => {
+        if (active) setLoadingSubs(false);
+      });
     return () => {
       active = false;
     };
@@ -141,9 +147,11 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
   });
 
   const renderSubmissionTable = (rows: ContestSubmissionItem[], showUserCol: boolean) =>
-    rows.length === 0 ? (
+    loadingSubs && contestSubs.length === 0 ? (
+      <SkeletonTableRows rows={5} cols={showUserCol ? 9 : 8} />
+    ) : rows.length === 0 ? (
       <EmptyState
-        icon={<Activity size={18} strokeWidth={1.5} aria-hidden="true" />}
+        icon={<Activity size={18} strokeWidth={1.5} />}
         title="No submissions recorded yet"
         description="Submissions made during this contest will appear here with testcase breakdown and timestamps."
       />
@@ -152,15 +160,15 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
         <table className="cr-table">
           <thead>
             <tr>
-              <th>Timestamp</th>
-              {showUserCol && <th>Contestant</th>}
-              <th>Problem</th>
-              <th>Language</th>
-              <th>Verdict</th>
-              <th>Testcases (Pass / Fail)</th>
-              <th>Points</th>
-              <th>Runtime</th>
-              <th style={{ textAlign: 'right' }}>Code</th>
+              <th scope="col">Timestamp</th>
+              {showUserCol && <th scope="col">Contestant</th>}
+              <th scope="col">Problem</th>
+              <th scope="col">Language</th>
+              <th scope="col">Verdict</th>
+              <th scope="col">Testcases (Pass / Fail)</th>
+              <th scope="col">Points</th>
+              <th scope="col">Runtime</th>
+              <th scope="col" style={{ textAlign: 'right' }}>Code</th>
             </tr>
           </thead>
           <tbody>
@@ -237,7 +245,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
     );
 
   return (
-    <div className="cr-ca-root cr-ca-root">
+    <div className="cr-ca-root">
       {/* Contest Top Status Bar */}
       <div className="cr-ca-topbar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
@@ -251,9 +259,15 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
             Exit
           </button>
 
-          <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
-            {contest.title}
-          </span>
+          {arenaView === 'solve' ? (
+            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+              {contest.title}
+            </span>
+          ) : (
+            <h1 style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', margin: 0 }}>
+              {contest.title}
+            </h1>
+          )}
 
           <span className="cr-ct-badge is-amber cr-mono cr-tabular">
             SCORE {totalPointsEarned} / {totalPossiblePoints}
@@ -307,7 +321,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                 type="button"
                 onClick={() => setShowAddModal(true)}
                 className="cr-ca-prob-btn cr-ct-text-amber"
-                style={{ borderStyle: 'dashed', borderColor: 'var(--accent-amber-border)' }}
+                style={{ borderColor: 'var(--accent-amber-border)' }}
               >
                 <Plus size={12} strokeWidth={1.5} aria-hidden="true" />
                 Add
@@ -337,7 +351,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                     setArenaView(tab.id as typeof arenaView);
                     if (tab.id !== 'solve') void loadContestTelemetry();
                   }}
-                  className="cr-ca-seg-btn"
+                  className="cr-ca-seg-btn cr-tabular"
                 >
                   <Icon size={13} strokeWidth={1.5} aria-hidden="true" />
                   {tab.label}
@@ -347,6 +361,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
           </div>
 
           <div
+            role="timer"
             className={`cr-ca-timer${secondsRemaining < 300 ? ' is-urgent' : ''}`}
             aria-label="Time remaining"
           >
@@ -388,11 +403,17 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                   Contest Progress &amp; Submissions
                 </h2>
                 <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                  Testcase pass/fail breakdown and penalty rules ({contest.penaltyMinutes}m per wrong try ·{' '}
+                  Testcase pass/fail breakdown and penalty rules (
+                  <span className="cr-mono cr-tabular">{contest.penaltyMinutes}m</span> per wrong try ·{' '}
                   {contest.allowPartialScoring ? 'Partial Marking ON' : 'All-or-Nothing'}).
                 </p>
               </div>
-              <button type="button" onClick={() => void loadContestTelemetry()} className="btn-secondary">
+              <button
+                type="button"
+                disabled={loadingSubs}
+                onClick={() => void loadContestTelemetry()}
+                className="btn-secondary"
+              >
                 <RefreshCw
                   size={14}
                   strokeWidth={1.5}
@@ -408,12 +429,12 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
               <table className="cr-table">
                 <thead>
                   <tr>
-                    <th style={{ width: '64px' }}>Slot</th>
-                    <th>Problem</th>
-                    <th style={{ width: '120px' }}>Score</th>
-                    <th style={{ width: '190px' }}>Best Testcases</th>
-                    <th style={{ width: '100px' }}>Attempts</th>
-                    <th style={{ width: '100px', textAlign: 'right' }}>Action</th>
+                    <th scope="col" style={{ width: '64px' }}>Slot</th>
+                    <th scope="col">Problem</th>
+                    <th scope="col" style={{ width: '120px' }}>Score</th>
+                    <th scope="col" style={{ width: '190px' }}>Best Testcases</th>
+                    <th scope="col" style={{ width: '100px' }}>Attempts</th>
+                    <th scope="col" style={{ width: '100px', textAlign: 'right' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -442,7 +463,15 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                         </td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div className="cr-ct-progress-track" style={{ width: '84px' }}>
+                            <div
+                              role="progressbar"
+                              aria-label={`${cp.problem.title} testcase progress`}
+                              aria-valuenow={passed}
+                              aria-valuemin={0}
+                              aria-valuemax={Math.max(1, total)}
+                              className="cr-ct-progress-track"
+                              style={{ width: '84px' }}
+                            >
                               <div
                                 className={`cr-ct-progress-fill${!pScore?.isSolved ? ' is-amber' : ''}`}
                                 style={{ width: `${pct}%` }}
@@ -497,7 +526,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
 
       {arenaView === 'standings' && (
         <div style={{ flex: 1, overflowY: 'auto' }}>
-          <ContestLeaderboard contestId={contest.id} />
+          <ContestLeaderboard contestId={contest.id} embedded />
         </div>
       )}
 
@@ -522,7 +551,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                   placeholder="Filter username or problem..."
                   value={subFilterUser}
                   onChange={(e) => setSubFilterUser(e.target.value)}
-                  style={{ height: '34px', fontSize: '12.5px', width: '220px' }}
+                  style={{ height: '34px', fontSize: '12.5px', width: '100%', maxWidth: '220px', flex: '1 1 160px' }}
                 />
                 <select
                   id="arena-subs-verdict"
@@ -541,6 +570,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                 </select>
                 <button
                   type="button"
+                  disabled={loadingSubs}
                   aria-label="Refresh submissions"
                   onClick={() => void loadContestTelemetry()}
                   className="btn-secondary"
@@ -560,26 +590,36 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
         </div>
       )}
 
-      <AddProblemModal
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        contestId={contest.id}
-        onProblemCreated={() => setActiveProblemIndex(contestProblems.length)}
-      />
+      {showAddModal && (
+        <AddProblemModal
+          isOpen={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          contestId={contest.id}
+          onProblemCreated={() => setActiveProblemIndex(contestProblems.length)}
+        />
+      )}
 
       {/* Code Inspector Modal */}
       {inspectedSub && (
         <div
-          className="cr-wf-modal-backdrop is-centered cr-modal-backdrop"
-          onClick={() => setInspectedSub(null)}
+          className="cr-modal-overlay"
+          onMouseDown={(e) => {
+            inspectorBackdropMouseDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (inspectorBackdropMouseDown.current && e.target === e.currentTarget) {
+              setInspectedSub(null);
+            }
+            inspectorBackdropMouseDown.current = false;
+          }}
         >
           <div
             ref={inspectorDialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={`Submitted code by ${inspectedSub.username}`}
+            aria-labelledby="ca-inspector-title"
             tabIndex={-1}
-            className="cr-wf-modal-panel cr-modal-panel"
+            className="cr-wf-modal-panel cr-modal-dialog"
             style={{ maxWidth: '760px', maxHeight: '85vh' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -587,9 +627,12 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
               <div className="cr-wf-modal-head-row" style={{ alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
                   <VerdictBadge verdict={inspectedSub.verdict} size="sm" />
-                  <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+                  <h2
+                    id="ca-inspector-title"
+                    style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text-primary)', margin: 0 }}
+                  >
                     @{inspectedSub.username} · {inspectedSub.problemTitle}
-                  </span>
+                  </h2>
                   <span className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                     {inspectedSub.passedTestCases}/{inspectedSub.totalTestCases} passed ·{' '}
                     {new Date(inspectedSub.submittedAt).toLocaleString()}
@@ -599,7 +642,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                   type="button"
                   aria-label="Close code inspector"
                   onClick={() => setInspectedSub(null)}
-                  className="cr-wf-icon-close"
+                  className="cr-modal-close"
                 >
                   <X size={16} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -616,6 +659,7 @@ export const ContestArena: React.FC<ContestArenaProps> = ({ contest, onExit }) =
                   fontSize: '12.5px',
                   color: 'var(--text-primary)',
                   whiteSpace: 'pre-wrap',
+                  overflowWrap: 'anywhere',
                   overflowX: 'auto',
                   margin: 0,
                 }}
