@@ -170,10 +170,13 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N03', 3, 'MAIN', 'OP: ENERGY COUNT', 'Target Energy Count', 'LT. ARIA: "The supply grid flickers with sudden negative drops along the power log. Count how many unbroken stretches add up to our exact target K so we can trace Kane\'s tap."', {
     problemId: 'wf-subarray-sum-k', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Prefix Sum', 'Hash Table'],
   }),
-  m('N03', 4, 'SIDE', 'RECON: FIRST CLEAN', 'First Real Letter', 'SGT. KNOX: "Side intercept from the shredder tray—Kane\'s decoy bots repeat every fake symbol twice or more. Find the spot of the very first character that never shows up again."', {
+  m('N03', 4, 'MAIN', 'OP: RADAR CHAIN', 'Radar Timestamp Chain', 'LT. ARIA: "We traced Kane\'s power tap straight to an encrypted intercept log—every radar timestamp is scrambled out of order. Reconstruct the longest unbroken consecutive streak before Red Dam seals!"', {
+    problemId: 'wf-longest-consec-seq', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Hash Table', 'Array'],
+  }),
+  m('N03', 5, 'SIDE', 'RECON: FIRST CLEAN', 'First Real Letter', 'SGT. KNOX: "Side intercept from the shredder tray—Kane\'s decoy bots repeat every fake symbol twice or more. Find the spot of the very first character that never shows up again."', {
     problemId: 'wf-first-unique-char', xpReward: 120, estimatedDifficulty: 'Easy', recommendedTags: ['Hash Table'],
   }),
-  m('N03', 5, 'BOSS', 'BOSS: EVEN SIGNAL', 'Balanced Binary Lock', 'VIKTOR KANE [INTERCEPT]: "Let\'s see your precious scouts read through my wall of zeros and ones, Ghost-7! Find the longest unbroken slice holding equal zeros and ones, or Red Dam stays sealed."', {
+  m('N03', 6, 'BOSS', 'BOSS: EVEN SIGNAL', 'Balanced Binary Lock', 'VIKTOR KANE [INTERCEPT]: "Let\'s see your precious scouts read through my wall of zeros and ones, Ghost-7! Find the longest unbroken slice holding equal zeros and ones, or Red Dam stays sealed."', {
     problemId: 'wf-contiguous-binary-subarray', isBossHidden: true, xpReward: 330, estimatedDifficulty: 'Medium', recommendedTags: ['Prefix Sum', 'Hash Table'],
   }),
 
@@ -201,10 +204,13 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N05', 2, 'MAIN', 'OP: SIGNAL SWAP', 'Channel Override Stretch', 'CPT. VANCE: "Our handheld jammer only has enough battery to overwrite at most K letters on the fly. Build the longest possible unbroken run of one matching letter before Kane traces us."', {
     problemId: 'wf-char-replacement', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Sliding Window'],
   }),
-  m('N05', 3, 'GATED', 'JOINT: RIDGE SWEEP', 'Moving Ridge Peak', 'CPT. VANCE: "Joint op—Sentinel\'s ridge deck is locked onto your feed! As our K-wide radar frame shifts across the ridge step by step, log the highest threat number inside every view."', {
+  m('N05', 3, 'MAIN', 'OP: CIPHER SCAN', 'Kill-Switch Cipher Window', 'LT. ARIA: "Our carrier is back up, but Kane just started blasting a hidden kill-switch down the ridge radio stream! Scan the feed for any unbroken slice carrying the scrambled letters of his signature."', {
+    problemId: 'wf-permutation-in-string', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Sliding Window', 'String'],
+  }),
+  m('N05', 4, 'GATED', 'JOINT: RIDGE SWEEP', 'Moving Ridge Peak', 'CPT. VANCE: "Joint op—Sentinel\'s ridge deck is locked onto your feed! As our K-wide radar frame shifts across the ridge step by step, log the highest threat number inside every view."', {
     problemId: 'wf-sliding-window-max', requiredSectors: ['N06'], xpReward: 255, estimatedDifficulty: 'Hard', recommendedTags: ['Sliding Window', 'Monotonic Deque'],
   }),
-  m('N05', 4, 'BOSS', 'BOSS: SHORTEST CATCH', 'Tightest Code Catch', 'VIKTOR KANE [INTERCEPT]: "Every letter of your ridge override key is buried inside my broadcast, Ghost-7. Carve out the shortest unbroken slice holding them all, or Watchtower Ridge fries your comms!"', {
+  m('N05', 5, 'BOSS', 'BOSS: SHORTEST CATCH', 'Tightest Code Catch', 'VIKTOR KANE [INTERCEPT]: "Every letter of your ridge override key is buried inside my broadcast, Ghost-7. Carve out the shortest unbroken slice holding them all, or Watchtower Ridge fries your comms!"', {
     problemId: 'wf-min-window-sub', isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Sliding Window', 'Hash Map'],
   }),
 
@@ -294,10 +300,13 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N11', 2, 'MAIN', 'OP: TRUCK LOAD', 'Armored Truck Capacity', 'SGT. KNOX: "Batteries are dry, now move the armored convoy! Crates must roll out in exact order over D days—find the smallest truck weight limit that hauls every load on schedule."', {
     problemId: 'wf-ship-capacity', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search on Answer'],
   }),
-  m('N11', 3, 'SIDE', 'RECON: FIRING TABLE', 'Giant Firing Table', 'LT. ARIA: "Side intel off an artillery console—this giant m-by-n firing multiplication grid is far too massive to build in memory. Pull out its Kth smallest number fast before logs purge."', {
+  m('N11', 3, 'MAIN', 'OP: BEACON GAP', 'Ridge Beacon Spacing', 'CPT. VANCE: "Convoy trucks are loaded, Ghost-7—now deploy our M signal beacons along the ridge line above the bay! Space them out to make the closest gap between any two beacons as wide as possible."', {
+    problemId: 'wf-ridge-beacon-spacing', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Search on Answer', 'Sorting'],
+  }),
+  m('N11', 4, 'SIDE', 'RECON: FIRING TABLE', 'Giant Firing Table', 'LT. ARIA: "Side intel off an artillery console—this giant m-by-n firing multiplication grid is far too massive to build in memory. Pull out its Kth smallest number fast before logs purge."', {
     problemId: 'wf-kth-mult-table', xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Parametric Search'],
   }),
-  m('N11', 4, 'BOSS', 'BOSS: CONVOY SPLIT', 'Heaviest Squad Cap', 'VIKTOR KANE [INTERCEPT]: "My blast gates just trapped your convoy inside IronCore, Ghost-7! Split your supply line into K side-by-side groups—how low can you hold the heaviest group\'s total weight?"', {
+  m('N11', 5, 'BOSS', 'BOSS: CONVOY SPLIT', 'Heaviest Squad Cap', 'VIKTOR KANE [INTERCEPT]: "My blast gates just trapped your convoy inside IronCore, Ghost-7! Split your supply line into K side-by-side groups—how low can you hold the heaviest group\'s total weight?"', {
     problemId: 'wf-split-array-largest', isBossHidden: true, xpReward: 400, estimatedDifficulty: 'Hard', recommendedTags: ['Parametric Search'],
   }),
 
@@ -330,13 +339,16 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N14', 1, 'MAIN', 'OP: CHARGE MIX', 'Breach Charge Mix', 'SGT. KNOX: "Lasers are dead, and IronCore\'s inner vault door stands wide in front of us! Each breach charge can only be used once—count how many pack combinations hit our exact blast weight."', {
     problemId: 'wf-count-subsets-target', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking'],
   }),
-  m('N14', 2, 'MAIN', 'OP: OPEN ARMORY', 'Reusable Pack Combos', 'CPT. VANCE: "Found an unlocked ammo locker on this deck where we can reuse pack sizes freely! Count every unique load combination that sums up to our exact demolition target."', {
+  m('N14', 2, 'MAIN', 'OP: SQUAD ORDER', 'Squad Extraction Orders', 'CPT. VANCE: "Blast door is down, but the laser corridor beyond only accepts one operative callsign at a time! Map out every valid extraction order for our squad so every soldier deploys exactly once."', {
+    problemId: 'wf-squad-permutations', xpReward: 135, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking', 'Permutations'],
+  }),
+  m('N14', 3, 'MAIN', 'OP: OPEN ARMORY', 'Reusable Pack Combos', 'CPT. VANCE: "Found an unlocked ammo locker on this deck where we can reuse pack sizes freely! Count every unique load combination that sums up to our exact demolition target."', {
     problemId: 'wf-combination-sum-ways', xpReward: 140, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking'],
   }),
-  m('N14', 3, 'SIDE', 'RECON: FLOOR CODE', 'Bunker Floor Password', 'LT. ARIA: "Side trap under our boots—the bunker floor tiles hide our bypass code! Trace a path across neighboring tiles spelling the full password, without ever stepping on the same tile twice."', {
+  m('N14', 4, 'SIDE', 'RECON: FLOOR CODE', 'Bunker Floor Password', 'LT. ARIA: "Side trap under our boots—the bunker floor tiles hide our bypass code! Trace a path across neighboring tiles spelling the full password, without ever stepping on the same tile twice."', {
     problemId: 'wf-word-search-grid', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Backtracking', 'Grid DFS'],
   }),
-  m('N14', 4, 'BOSS', 'BOSS: TURRET GRID', 'Crossfire Turret Board', 'VIKTOR KANE [INTERCEPT]: "Step onto my N-by-N turret deck and pray, Ghost-7! Place N sentry guns so none share a row, column, or diagonal line of fire—how many safe layouts exist?"', {
+  m('N14', 5, 'BOSS', 'BOSS: TURRET GRID', 'Crossfire Turret Board', 'VIKTOR KANE [INTERCEPT]: "Step onto my N-by-N turret deck and pray, Ghost-7! Place N sentry guns so none share a row, column, or diagonal line of fire—how many safe layouts exist?"', {
     problemId: 'wf-n-queens-count', isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Backtracking', 'Pruning'],
   }),
 
@@ -381,7 +393,10 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N17', 3, 'SIDE', 'RECON: NEAR TARGETS', 'Closest Enemy Radar', 'SGT. KNOX: "Side warning—enemy scout drones are swarming in from every corner of the cavern! Give me the squared distance from our deck to the Kth closest incoming contact."', {
     problemId: 'wf-k-closest-dist', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['Heap'],
   }),
-  m('N17', 4, 'BOSS', 'BOSS: TURRET COOL', 'Turret Cooldown Schedule', 'CPT. VANCE: "Heavy waves incoming, and every turret type needs N turns of cooldown before firing again! Plan the firing order that clears every target in the fewest total turns."', {
+  m('N17', 4, 'SIDE', 'RECON: LIVE MEDIAN', 'Live Threat Median Stream', 'LT. ARIA: "Side telemetry alert—artillery threat scores are streaming live into fire control! Track the exact middle threat reading on demand before Kane\'s heavy wave slams our bridge."', {
+    problemId: 'wf-stream-median', xpReward: 185, estimatedDifficulty: 'Hard', recommendedTags: ['Two Heaps', 'Streaming'],
+  }),
+  m('N17', 5, 'BOSS', 'BOSS: TURRET COOL', 'Turret Cooldown Schedule', 'CPT. VANCE: "Heavy waves incoming, and every turret type needs N turns of cooldown before firing again! Plan the firing order that clears every target in the fewest total turns."', {
     problemId: 'wf-task-scheduler', isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['Heap', 'Greedy'],
   }),
 

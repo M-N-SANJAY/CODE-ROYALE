@@ -218,6 +218,64 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
     ],
   },
   {
+    id: 'wf-ridge-beacon-spacing',
+    title: 'Ridge Beacon Spacing',
+    slug: 'wf-ridge-beacon-spacing',
+    difficulty: 'Medium',
+    problemRating: 1520,
+    complexityConstraint: '<= O(n * log R)',
+    category: 'Parametric Binary Search',
+    tags: ['Binary Search', 'Sorting'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'maxMinBeaconDistance',
+      params: [
+        { name: 'positions', type: 'int[]' },
+        { name: 'm', type: 'int' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'With armored crates secured inside IronCore\'s convoy bay, Sgt. Knox hauls relay beacons onto the jagged ridge catwalk overhead. Too close, and sweepers lock onto our signal.\n\n' +
+      'Lt. Aria marks every valid anchor coordinate in an unsorted list and hands Ghost-7 the squad\'s beacon count. Spread the beacons so the smallest gap between any two is as wide as possible.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an unsorted array `positions` of distinct integer coordinates along a straight ridge line and an integer `m` (`2 <= m <= positions.length`). Deploy `m` relay beacons at `m` different coordinates chosen from `positions`.\n\n' +
+      'The distance between beacons at coordinates `x` and `y` is `|x - y|`. Return the **maximum possible value** of the **minimum distance** between any two deployed beacons.',
+    inputFormat: 'An unsorted integer array `positions` of distinct coordinates and an integer `m`.',
+    outputFormat: 'Return the largest achievable minimum distance between any two deployed beacons.',
+    examples: [
+      {
+        input: '[1,2,3,4,7]\n3',
+        output: '3',
+        explanation: 'Placing beacons at 1, 4, and 7 gives consecutive gaps of 3 and 3, so the minimum distance is 3. No 3-beacon placement achieves a minimum distance of 4 or higher.',
+      },
+      {
+        input: '[5,4,3,2,1,1000000000]\n2',
+        output: '999999999',
+        explanation: 'With only 2 beacons, placing them at 1 and 1000000000 gives a gap of 999999999.',
+      },
+    ],
+    constraints: ['2 <= m <= positions.length <= 10^5', '0 <= positions[i] <= 10^9', 'All values in positions are distinct.'],
+    hints: [
+      'Sort positions in ascending order first. If a minimum gap D allows placing at least m beacons, every smaller gap also works; if D fails, no larger gap can work.',
+      'Binary search D in [1, maxPos - minPos]. To test candidate gap D, greedily place the first beacon at positions[0] and place each next beacon at the earliest spot at least D units past the previous beacon.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-rbs-s1', input: '[1,2,3,4,7]\n3', expectedOutput: '3' },
+      { id: 'tc-wf-rbs-s2', input: '[5,4,3,2,1,1000000000]\n2', expectedOutput: '999999999' },
+      { id: 'tc-wf-rbs-s3', input: '[1,2,8,4,9]\n3', expectedOutput: '3' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-rbs-h1', input: '[79,74,57,22]\n4', expectedOutput: '5' },
+      { id: 'tc-wf-rbs-h2', input: '[10,20,30,40,50]\n3', expectedOutput: '20' },
+      { id: 'tc-wf-rbs-h3', input: '[1,100,2,99,50]\n3', expectedOutput: '49' },
+      { id: 'tc-wf-rbs-h4', input: '[0,1000000000,500000000,250000000,750000000]\n4', expectedOutput: '250000000' },
+    ],
+  },
+  {
     id: 'wf-split-array-largest',
     title: 'Minimize Peak Brigade Artillery Load',
     slug: 'wf-split-array-largest-sum',
@@ -526,6 +584,246 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
     hiddenTestCases: [
       { id: 'tc-wf-cst-h1', input: '[2,3,5,6,8,10]\n10', expectedOutput: '3' },
       { id: 'tc-wf-cst-h2', input: '[5]\n4', expectedOutput: '0' },
+    ],
+  },
+  {
+    id: 'wf-squad-permutations',
+    title: 'Squad Extraction Orders',
+    slug: 'wf-squad-extraction-orders',
+    difficulty: 'Medium',
+    problemRating: 1350,
+    complexityConstraint: '<= O(n * n!)',
+    category: 'Backtracking',
+    tags: ['Backtracking', 'Recursion'],
+    timeLimitMs: 1600,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'permute',
+      params: [{ name: 'nums', type: 'int[]' }],
+      returnType: 'int[][]',
+    },
+    driverCode: {
+      javascript: `{{USER_CODE}}
+
+;(function __crRun() {
+  const fs = require('fs');
+  const __raw = fs.readFileSync(0, 'utf8');
+  const __lines = __raw.replace(/\\r\\n/g, '\\n').replace(/\\r/g, '\\n').split('\\n');
+  while (__lines.length > 0 && __lines[__lines.length - 1] === '') __lines.pop();
+  const first = (__lines[0] || '').trim();
+  let nums = [];
+  if (first && first !== '[]') {
+    nums = first.startsWith('[')
+      ? JSON.parse(first).map(Number)
+      : first.split(/[\\s,]+/).filter(Boolean).map(Number);
+  }
+
+  let __fn = null;
+  if (typeof Solution === 'function') {
+    const __sol = new Solution();
+    if (typeof __sol.permute === 'function') __fn = (a) => __sol.permute(a);
+  }
+  if (!__fn && typeof permute === 'function') __fn = permute;
+  if (!__fn) throw new Error('Function "permute" was not found. Keep the starter function signature.');
+
+  const __rawRes = __fn(nums);
+  const __sorted = Array.isArray(__rawRes)
+    ? __rawRes
+        .map((row) => (Array.isArray(row) ? row.map(Number) : []))
+        .sort((a, b) => {
+          const len = Math.min(a.length, b.length);
+          for (let i = 0; i < len; i++) {
+            if (a[i] !== b[i]) return a[i] - b[i];
+          }
+          return a.length - b.length;
+        })
+    : [];
+  process.stdout.write('\\n__CR_RESULT_START__\\n' + JSON.stringify(__sorted) + '\\n__CR_RESULT_END__\\n');
+})();
+`,
+      python: `import sys
+import json
+from typing import List, Optional, Dict, Set, Tuple, Any
+
+{{USER_CODE}}
+
+def __cr_run():
+    raw = sys.stdin.read()
+    lines = raw.replace("\\r\\n", "\\n").replace("\\r", "\\n").split("\\n")
+    while lines and lines[-1] == "":
+        lines.pop()
+    first = lines[0].strip() if lines else ""
+    if not first or first == "[]":
+        nums = []
+    elif first.startswith("["):
+        nums = [int(x) for x in json.loads(first)]
+    else:
+        nums = [int(x) for x in first.replace(",", " ").split() if x]
+
+    if "Solution" in globals() and hasattr(Solution, "permute"):
+        res = Solution().permute(nums)
+    elif "permute" in globals() and callable(globals()["permute"]):
+        res = globals()["permute"](nums)
+    else:
+        raise RuntimeError("Function 'permute' was not found. Keep the starter Solution method signature.")
+
+    sorted_res = sorted([list(row) for row in (res or [])])
+    sys.stdout.write("\\n__CR_RESULT_START__\\n" + json.dumps(sorted_res, separators=(",", ":")) + "\\n__CR_RESULT_END__\\n")
+
+if __name__ == "__main__":
+    __cr_run()
+`,
+      java: `import java.util.*;
+import java.io.*;
+
+{{USER_CODE}}
+
+public class Main {
+    static int[] parseIntArray(String s) {
+        String t = s == null ? "" : s.trim();
+        if (t.isEmpty() || t.equals("[]")) return new int[0];
+        t = t.replace("[", "").replace("]", "").replace(",", " ").trim();
+        if (t.isEmpty()) return new int[0];
+        String[] parts = t.split("\\\\s+");
+        int[] res = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) res[i] = Integer.parseInt(parts[i]);
+        return res;
+    }
+
+    public static void main(String[] args) throws Exception {
+        byte[] allBytes = System.in.readAllBytes();
+        String rawNorm = new String(allBytes, "UTF-8").replace("\\r\\n", "\\n").replace("\\r", "\\n");
+        String first = "";
+        for (String line : rawNorm.split("\\n", -1)) {
+            if (!line.trim().isEmpty()) {
+                first = line.trim();
+                break;
+            }
+        }
+        int[] nums = parseIntArray(first);
+
+        Solution sol = new Solution();
+        int[][] res = sol.permute(nums);
+        if (res == null) res = new int[0][0];
+        Arrays.sort(res, (a, b) -> {
+            int[] x = a == null ? new int[0] : a;
+            int[] y = b == null ? new int[0] : b;
+            int len = Math.min(x.length, y.length);
+            for (int i = 0; i < len; i++) {
+                if (x[i] != y[i]) return Integer.compare(x[i], y[i]);
+            }
+            return Integer.compare(x.length, y.length);
+        });
+
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < res.length; i++) {
+            if (i > 0) sb.append(",");
+            sb.append("[");
+            int[] row = res[i] == null ? new int[0] : res[i];
+            for (int j = 0; j < row.length; j++) {
+                if (j > 0) sb.append(",");
+                sb.append(row[j]);
+            }
+            sb.append("]");
+        }
+        sb.append("]");
+        System.out.print("\\n__CR_RESULT_START__\\n" + sb.toString() + "\\n__CR_RESULT_END__\\n");
+    }
+}
+`,
+      cpp: `#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <algorithm>
+using namespace std;
+
+{{USER_CODE}}
+
+static vector<int> __crParseIntArr(string s) {
+    for (char& c : s) {
+        if (c == '[' || c == ']' || c == ',') c = ' ';
+    }
+    stringstream ss(s);
+    vector<int> res;
+    int x;
+    while (ss >> x) res.push_back(x);
+    return res;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    string line, first;
+    while (getline(cin, line)) {
+        size_t a = line.find_first_not_of(" \\t\\r\\n");
+        if (a != string::npos) {
+            first = line.substr(a);
+            break;
+        }
+    }
+    vector<int> nums = __crParseIntArr(first);
+    Solution __sol;
+    vector<vector<int>> res = __sol.permute(nums);
+    sort(res.begin(), res.end());
+
+    string out = "[";
+    for (size_t i = 0; i < res.size(); i++) {
+        if (i > 0) out += ",";
+        out += "[";
+        for (size_t j = 0; j < res[i].size(); j++) {
+            if (j > 0) out += ",";
+            out += to_string(res[i][j]);
+        }
+        out += "]";
+    }
+    out += "]";
+    cout << "\\n__CR_RESULT_START__\\n" << out << "\\n__CR_RESULT_END__\\n";
+    return 0;
+}
+`,
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'With Knox\'s breach charges clearing IronCore\'s inner vault door, a narrow laser-swept extraction shaft opens ahead. Every operative holds a distinct numeric callsign in a one-at-a-time lock.\n\n' +
+      'Lt. Aria warns that Kane\'s shifting beams could block any single lineup at the last second. Generate every valid full-squad extraction order deploying each callsign once for Capt. Vance.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `nums` of **distinct** operative callsigns. Return all possible **permutations** — every full-length arrangement that includes every number from `nums` **exactly once**.\n\n' +
+      'You may return the permutations in **any order**.',
+    inputFormat: 'An integer array `nums` containing distinct integers.',
+    outputFormat: 'Return a 2D integer array containing all possible permutations of `nums`, in any order.',
+    examples: [
+      {
+        input: '[1,2,3]',
+        output: '[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]',
+        explanation: 'All 6 full-length orderings of [1, 2, 3] are included (any return order is accepted).',
+      },
+      {
+        input: '[0,1]',
+        output: '[[0,1],[1,0]]',
+        explanation: 'The two callsigns can deploy as [0, 1] or [1, 0].',
+      },
+    ],
+    constraints: ['1 <= nums.length <= 6', '-10 <= nums[i] <= 10', 'All integers in nums are unique.'],
+    hints: [
+      'Build one permutation at a time with recursion: either keep a boolean used[] array tracking which positions are currently placed, or swap index start with each candidate i from start to n - 1.',
+      'Whenever the current arrangement reaches length nums.length, append a fresh copy of it to the result list before backtracking.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-perm-s1', input: '[1,2,3]', expectedOutput: '[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]' },
+      { id: 'tc-wf-perm-s2', input: '[0,1]', expectedOutput: '[[0,1],[1,0]]' },
+      { id: 'tc-wf-perm-s3', input: '[7]', expectedOutput: '[[7]]' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-perm-h1', input: '[-1,0,1]', expectedOutput: '[[-1,0,1],[-1,1,0],[0,-1,1],[0,1,-1],[1,-1,0],[1,0,-1]]' },
+      { id: 'tc-wf-perm-h2', input: '[10,2]', expectedOutput: '[[2,10],[10,2]]' },
+      {
+        id: 'tc-wf-perm-h3',
+        input: '[1,2,3,4]',
+        expectedOutput:
+          '[[1,2,3,4],[1,2,4,3],[1,3,2,4],[1,3,4,2],[1,4,2,3],[1,4,3,2],[2,1,3,4],[2,1,4,3],[2,3,1,4],[2,3,4,1],[2,4,1,3],[2,4,3,1],[3,1,2,4],[3,1,4,2],[3,2,1,4],[3,2,4,1],[3,4,1,2],[3,4,2,1],[4,1,2,3],[4,1,3,2],[4,2,1,3],[4,2,3,1],[4,3,1,2],[4,3,2,1]]',
+      },
     ],
   },
   {
@@ -1212,6 +1510,94 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
     hiddenTestCases: [
       { id: 'tc-wf-kcd-h1', input: '[[0,1],[2,0],[1,1]]\n3', expectedOutput: '4' },
       { id: 'tc-wf-kcd-h2', input: '[[5,5]]\n1', expectedOutput: '50' },
+    ],
+  },
+  {
+    id: 'wf-stream-median',
+    title: 'Live Threat Median Stream',
+    slug: 'wf-artillery-stream-median',
+    difficulty: 'Hard',
+    problemRating: 1840,
+    complexityConstraint: '<= O(n log n)',
+    category: 'Heaps & Priority Queues',
+    tags: ['Heap', 'Priority Queue', 'Design'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'runMedianStream',
+      params: [
+        { name: 'ops', type: 'string[]' },
+        { name: 'vals', type: 'int[]' },
+      ],
+      returnType: 'float[]',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'With Knox\'s flare ring armed around IronCore\'s cavern floor, artillery threat scores pour into fire control nonstop. Re-sorting the whole log on every hit will freeze the defense board.\n\n' +
+      'Capt. Vance needs an instant baseline before the rotary cannons open fire. Process the live threat stream and output the exact running median on every fire-control query.\n\n' +
+      '### Your Task\n\n' +
+      'Maintain a live stream of integers and execute each command `ops[i]` with its paired integer `vals[i]` in order:\n' +
+      '- `"addNum"`: Insert `vals[i]` into the active threat stream (produces no output).\n' +
+      '- `"findMedian"`: Record the **median** of all numbers inserted so far (`vals[i]` is unused). If the current count is odd, the median is the exact middle value in sorted order; if even, it is the average of the two middle values (for example, `[2, 3]` has median `2.5`).\n\n' +
+      'Return a floating-point array containing the recorded result of every `"findMedian"` command in order. Assume `"findMedian"` is never called before at least one number is added. Answers within `10^-5` of the exact median are accepted.',
+    inputFormat: 'A command string array `ops` and an integer array `vals` of equal length.',
+    outputFormat: 'Return a floating-point array containing the result of every `"findMedian"` command in order.',
+    examples: [
+      {
+        input: '["addNum","addNum","findMedian","addNum","findMedian"]\n[1,2,0,3,0]',
+        output: '[1.5,2.0]',
+        explanation: 'After inserting 1 and 2, the median is (1 + 2) / 2 = 1.5. After inserting 3, the sorted stream [1, 2, 3] has median 2.0.',
+      },
+      {
+        input: '["addNum","findMedian","addNum","findMedian","addNum","findMedian","addNum","findMedian"]\n[12,0,4,0,5,0,3,0]',
+        output: '[12.0,8.0,5.0,4.5]',
+        explanation: 'Medians are taken for [12], [4,12], [4,5,12], and [3,4,5,12], giving 12.0, 8.0, 5.0, and 4.5.',
+      },
+    ],
+    constraints: [
+      '1 <= ops.length <= 2 * 10^4',
+      'ops.length == vals.length',
+      '-10^5 <= vals[i] <= 10^5',
+      'At least one "addNum" occurs before the first "findMedian".',
+    ],
+    hints: [
+      'Split incoming numbers across two heaps: a Max-Heap storing the smaller half and a Min-Heap storing the larger half.',
+      'Rebalance after every addNum so the Max-Heap holds the same count or 1 more item than the Min-Heap, keeping addNum at O(log n) and findMedian at O(1).',
+    ],
+    sampleTestCases: [
+      {
+        id: 'tc-wf-med-s1',
+        input: '["addNum","addNum","findMedian","addNum","findMedian"]\n[1,2,0,3,0]',
+        expectedOutput: '[1.5,2.0]',
+      },
+      {
+        id: 'tc-wf-med-s2',
+        input: '["addNum","findMedian","addNum","findMedian","addNum","findMedian","addNum","findMedian"]\n[12,0,4,0,5,0,3,0]',
+        expectedOutput: '[12.0,8.0,5.0,4.5]',
+      },
+    ],
+    hiddenTestCases: [
+      {
+        id: 'tc-wf-med-h1',
+        input: '["addNum","findMedian","addNum","findMedian","addNum","findMedian","addNum","findMedian","addNum","findMedian"]\n[-1,0,-2,0,-3,0,-4,0,-5,0]',
+        expectedOutput: '[-1.0,-1.5,-2.0,-2.5,-3.0]',
+      },
+      {
+        id: 'tc-wf-med-h2',
+        input: '["addNum","addNum","addNum","findMedian","addNum","findMedian","addNum","findMedian"]\n[5,5,5,0,-5,0,10,0]',
+        expectedOutput: '[5.0,5.0,5.0]',
+      },
+      {
+        id: 'tc-wf-med-h3',
+        input: '["addNum","addNum","findMedian","addNum","findMedian","addNum","findMedian","addNum","findMedian","addNum","findMedian"]\n[100,-100,0,50,0,-50,0,0,0,1,0]',
+        expectedOutput: '[0.0,50.0,0.0,0.0,0.5]',
+      },
+      {
+        id: 'tc-wf-med-h4',
+        input: '["addNum","findMedian","addNum","findMedian"]\n[100000,0,-100000,0]',
+        expectedOutput: '[100000.0,0.0]',
+      },
     ],
   },
   {

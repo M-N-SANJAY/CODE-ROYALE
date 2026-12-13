@@ -37,6 +37,7 @@ const PARAM_TYPES: ParamType[] = [
   'boolean',
   'string',
   'int[]',
+  'float[]',
   'string[]',
   'int[][]',
   'ListNode',

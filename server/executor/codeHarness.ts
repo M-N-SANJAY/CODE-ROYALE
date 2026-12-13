@@ -22,6 +22,8 @@ function jsParamDoc(type: ParamType): string {
       return 'string';
     case 'int[]':
       return 'number[]';
+    case 'float[]':
+      return 'number[]';
     case 'string[]':
       return 'string[]';
     case 'int[][]':
@@ -50,6 +52,8 @@ function pyTypeHint(type: ParamType | ReturnType): string {
       return 'str';
     case 'int[]':
       return 'List[int]';
+    case 'float[]':
+      return 'List[float]';
     case 'string[]':
       return 'List[str]';
     case 'int[][]':
@@ -77,6 +81,8 @@ function javaType(type: ParamType | ReturnType): string {
       return 'String';
     case 'int[]':
       return 'int[]';
+    case 'float[]':
+      return 'double[]';
     case 'string[]':
       return 'String[]';
     case 'int[][]':
@@ -104,6 +110,8 @@ function cppType(type: ParamType | ReturnType, isParam = false): string {
       return isParam ? 'string' : 'string';
     case 'int[]':
       return isParam ? 'vector<int>&' : 'vector<int>';
+    case 'float[]':
+      return isParam ? 'vector<double>&' : 'vector<double>';
     case 'string[]':
       return isParam ? 'vector<string>&' : 'vector<string>';
     case 'int[][]':
@@ -310,6 +318,13 @@ ${code}
     return t.split(/[\\s,]+/).filter(Boolean).map(Number);
   }
 
+  function __parseFloatArr(s) {
+    const t = (s || '').trim();
+    if (!t || t === '[]') return [];
+    if (t.startsWith('[')) return JSON.parse(t).map(Number);
+    return t.split(/[\\s,]+/).filter(Boolean).map(Number);
+  }
+
   function __parseStrArr(s) {
     const t = (s || '').trim();
     if (!t || t === '[]') return [];
@@ -450,6 +465,8 @@ ${code}
         return __nextLine();
       case 'int[]':
         return __parseIntArr(__nextLine());
+      case 'float[]':
+        return __parseFloatArr(__nextLine());
       case 'string[]':
         return __parseStrArr(__nextLine());
       case 'int[][]':
@@ -467,6 +484,13 @@ ${code}
     if (retType === 'string') return val == null ? '' : String(val);
     if (retType === 'ListNode') return __serializeList(val);
     if (retType === 'TreeNode') return __serializeTree(val);
+    if (retType === 'float[]') {
+      const items = Array.isArray(val) ? val : [];
+      return '[' + items.map((x) => {
+        const n = Math.abs(Number(x)) < 1e-12 ? 0 : Number(x);
+        return Number.isInteger(n) ? n.toFixed(1) : String(n);
+      }).join(',') + ']';
+    }
     if (retType === 'int[]' || retType === 'string[]' || retType === 'int[][]') {
       return JSON.stringify(val ?? []);
     }
@@ -550,6 +574,14 @@ def __cr_run():
         if t.startswith("["):
             return [int(x) for x in json.loads(t)]
         return [int(x) for x in t.replace(",", " ").split() if x]
+
+    def parse_float_arr(s):
+        t = (s or "").strip()
+        if not t or t == "[]":
+            return []
+        if t.startswith("["):
+            return [float(x) for x in json.loads(t)]
+        return [float(x) for x in t.replace(",", " ").split() if x]
 
     def parse_str_arr(s):
         t = (s or "").strip()
@@ -678,6 +710,8 @@ def __cr_run():
             return next_line()
         if ptype == "int[]":
             return parse_int_arr(next_line())
+        if ptype == "float[]":
+            return parse_float_arr(next_line())
         if ptype == "string[]":
             return parse_str_arr(next_line())
         if ptype == "int[][]":
@@ -699,6 +733,13 @@ def __cr_run():
             return serialize_list(val)
         if rtype == "TreeNode":
             return serialize_tree(val)
+        if rtype == "float[]":
+            items = [] if val is None else val
+            parts = []
+            for x in items:
+                n = 0.0 if abs(float(x)) < 1e-12 else float(x)
+                parts.append(f"{n:.1f}" if n.is_integer() else str(n))
+            return "[" + ",".join(parts) + "]"
         if rtype in ("int[]", "string[]", "int[][]"):
             return json.dumps([] if val is None else val, separators=(",", ":"))
         return "" if val is None else str(val)
@@ -765,6 +806,8 @@ function buildJavaWrapper(code: string, sig: FunctionSignature, hasLL: boolean, 
             : `String arg${idx} = nextLine();`;
         case 'int[]':
           return `int[] arg${idx} = parseIntArray(nextLine());`;
+        case 'float[]':
+          return `double[] arg${idx} = parseDoubleArray(nextLine());`;
         case 'string[]':
           return `String[] arg${idx} = parseStrArray(nextLine());`;
         case 'int[][]':
@@ -816,6 +859,17 @@ public class Main {
         String[] parts = t.split("\\\\s+");
         int[] res = new int[parts.length];
         for (int i = 0; i < parts.length; i++) res[i] = Integer.parseInt(parts[i]);
+        return res;
+    }
+
+    static double[] parseDoubleArray(String s) {
+        String t = s == null ? "" : s.trim();
+        if (t.isEmpty() || t.equals("[]")) return new double[0];
+        t = t.replace("[", "").replace("]", "").replace(",", " ").trim();
+        if (t.isEmpty()) return new double[0];
+        String[] parts = t.split("\\\\s+");
+        double[] res = new double[parts.length];
+        for (int i = 0; i < parts.length; i++) res[i] = Double.parseDouble(parts[i]);
         return res;
     }
 
@@ -990,6 +1044,23 @@ public class Main {
         sb.append("]");
         return sb.toString();
     }
+    static String fmtDouble(double x) {
+        double n = Math.abs(x) < 1e-12 ? 0.0 : x;
+        if (n == Math.rint(n) && Math.abs(n) < 1e15) {
+            return String.format(java.util.Locale.US, "%.1f", n);
+        }
+        return String.valueOf(n);
+    }
+    static String serializeOutput(double[] arr) {
+        if (arr == null) return "[]";
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < arr.length; i++) {
+            if (i > 0) sb.append(",");
+            sb.append(fmtDouble(arr[i]));
+        }
+        sb.append("]");
+        return sb.toString();
+    }
     static String serializeOutput(int[][] mat) {
         if (mat == null) return "[]";
         StringBuilder sb = new StringBuilder("[");
@@ -1081,6 +1152,8 @@ function buildCppWrapper(code: string, sig: FunctionSignature, hasLL: boolean, h
             : `string arg${idx} = __crNextLine();`;
         case 'int[]':
           return `vector<int> arg${idx} = __crParseIntArr(__crNextLine());`;
+        case 'float[]':
+          return `vector<double> arg${idx} = __crParseDoubleArr(__crNextLine());`;
         case 'string[]':
           return `vector<string> arg${idx} = __crParseStrArr(__crNextLine());`;
         case 'int[][]':
@@ -1112,6 +1185,7 @@ function buildCppWrapper(code: string, sig: FunctionSignature, hasLL: boolean, h
 #include <algorithm>
 #include <numeric>
 #include <cmath>
+#include <iomanip>
 #include <climits>
 using namespace std;
 
@@ -1146,6 +1220,17 @@ static vector<int> __crParseIntArr(string s) {
     stringstream ss(s);
     vector<int> res;
     int x;
+    while (ss >> x) res.push_back(x);
+    return res;
+}
+
+static vector<double> __crParseDoubleArr(string s) {
+    for (char& c : s) {
+        if (c == '[' || c == ']' || c == ',') c = ' ';
+    }
+    stringstream ss(s);
+    vector<double> res;
+    double x;
     while (ss >> x) res.push_back(x);
     return res;
 }
@@ -1319,6 +1404,24 @@ static string __crSerialize(const vector<int>& v) {
     for (size_t i = 0; i < v.size(); i++) {
         if (i > 0) s += ",";
         s += to_string(v[i]);
+    }
+    return s + "]";
+}
+static string __crFmtDouble(double x) {
+    if (fabs(x) < 1e-12) x = 0.0;
+    ostringstream oss;
+    if (fabs(x - round(x)) < 1e-12 && fabs(x) < 1e15) {
+        oss << fixed << setprecision(1) << x;
+    } else {
+        oss << x;
+    }
+    return oss.str();
+}
+static string __crSerialize(const vector<double>& v) {
+    string s = "[";
+    for (size_t i = 0; i < v.size(); i++) {
+        if (i > 0) s += ",";
+        s += __crFmtDouble(v[i]);
     }
     return s + "]";
 }

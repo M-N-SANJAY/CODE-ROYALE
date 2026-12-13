@@ -35,6 +35,23 @@ function canonicalizeSequence(value: string): string | null {
   return `[${tokens.join(',')}]`;
 }
 
+function parseFloatSequence(value: string): number[] | null {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === '[]' || trimmed.toLowerCase() === 'null' || trimmed.toLowerCase() === 'none') {
+    return [];
+  }
+  const stripped = trimmed.replace(/^\[/, '').replace(/\]$/, '').trim();
+  if (!stripped) return [];
+  const tokens = stripped.split(/[\s,]+/).filter(Boolean);
+  const nums: number[] = [];
+  for (const t of tokens) {
+    const n = Number(t);
+    if (!Number.isFinite(n)) return null;
+    nums.push(n);
+  }
+  return nums;
+}
+
 function singleMatch(actual: string, expected: string, returnType?: ReturnType): boolean {
   const normA = normalizeOutput(actual);
   const normE = normalizeOutput(expected);
@@ -44,6 +61,22 @@ function singleMatch(actual: string, expected: string, returnType?: ReturnType):
     const canA = canonicalizeSequence(normA);
     const canE = canonicalizeSequence(normE);
     if (canA !== null && canE !== null && canA === canE) return true;
+  }
+
+  if (returnType === 'float') {
+    const a = Number(normA.trim());
+    const e = Number(normE.trim());
+    if (normA.trim() !== '' && normE.trim() !== '' && Number.isFinite(a) && Number.isFinite(e)) {
+      return Math.abs(a - e) <= 1e-5;
+    }
+  }
+
+  if (returnType === 'float[]') {
+    const seqA = parseFloatSequence(normA);
+    const seqE = parseFloatSequence(normE);
+    if (seqA !== null && seqE !== null && seqA.length === seqE.length) {
+      return seqA.every((val, idx) => Math.abs(val - seqE[idx]) <= 1e-5);
+    }
   }
 
   return false;

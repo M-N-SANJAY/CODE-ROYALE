@@ -10,6 +10,7 @@ export type ParamType =
   | 'boolean'
   | 'string'
   | 'int[]'
+  | 'float[]'
   | 'string[]'
   | 'int[][]'
   | 'ListNode'

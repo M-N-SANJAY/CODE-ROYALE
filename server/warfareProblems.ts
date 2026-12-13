@@ -371,6 +371,61 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     ],
   },
   {
+    id: 'wf-longest-consec-seq',
+    title: 'Radar Timestamp Chain',
+    slug: 'wf-radar-timestamp-streak',
+    difficulty: 'Medium',
+    problemRating: 1440,
+    complexityConstraint: '<= O(n)',
+    category: 'Hashing & Prefix',
+    tags: ['Hash Table', 'Array'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'longestConsecutive',
+      params: [{ name: 'timestamps', type: 'int[]' }],
+      returnType: 'int',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'With Bunker One\'s power tap exposed, Lt. Aria pulls a scrambled intercept dump off the archive terminal. Enemy radar timestamps landed out of order with repeated echoes and missing gaps.\n\n' +
+      'Sgt. Knox tracks Viktor Kane\'s lockout timer ticking toward Red Dam. Reconstruct the longest unbroken consecutive streak in one fast pass so Capt. Vance can pin down the patrol window.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an unsorted integer array `timestamps` (which may be empty, contain duplicates, or include negative values). Find and return the length of the longest sequence of **consecutive integers** (`x, x + 1, x + 2, ...`) whose values all appear anywhere in `timestamps`.\n\n' +
+      'The matching values do **not** need to sit next to each other in `timestamps`, duplicate entries do not add extra length, and an empty array returns `0`. Aim for `O(n)` time (`O(n log n)` sorting is slower than needed).',
+    inputFormat: 'An unsorted integer array `timestamps` (may be empty or contain duplicates).',
+    outputFormat: 'Return the length of the longest consecutive integer sequence.',
+    examples: [
+      {
+        input: '[100,4,200,1,3,2]',
+        output: '4',
+        explanation: 'The values 1, 2, 3, and 4 form a consecutive chain of length 4.',
+      },
+      {
+        input: '[0,3,7,2,5,8,4,6,0,1]',
+        output: '9',
+        explanation: 'The values 0 through 8 all appear in the log, forming a consecutive chain of length 9.',
+      },
+    ],
+    constraints: ['0 <= timestamps.length <= 10^5', '-10^9 <= timestamps[i] <= 10^9'],
+    hints: [
+      'Load every timestamp into a hash set so membership checks run in O(1) average time without sorting.',
+      'Only start counting upward from a value t when (t - 1) is NOT in the set—this guarantees each consecutive chain is walked at most once, achieving O(n) total time.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-lcsq-s1', input: '[100,4,200,1,3,2]', expectedOutput: '4' },
+      { id: 'tc-wf-lcsq-s2', input: '[0,3,7,2,5,8,4,6,0,1]', expectedOutput: '9' },
+      { id: 'tc-wf-lcsq-s3', input: '[]', expectedOutput: '0' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-lcsq-h1', input: '[-3,-2,-1,0,1,50,51]', expectedOutput: '5' },
+      { id: 'tc-wf-lcsq-h2', input: '[9,9,9,9]', expectedOutput: '1' },
+      { id: 'tc-wf-lcsq-h3', input: '[10,30,20,40]', expectedOutput: '1' },
+      { id: 'tc-wf-lcsq-h4', input: '[12,11,10,14,13,15,2,1,3,16,17]', expectedOutput: '8' },
+    ],
+  },
+  {
     id: 'wf-majority-elem',
     title: 'Command Consensus (Majority Element)',
     slug: 'wf-command-consensus-majority-element',
@@ -2528,6 +2583,65 @@ int main() {
     hiddenTestCases: [
       { id: 'tc-wf-cr-h1', input: 'AAAA\n0', expectedOutput: '4' },
       { id: 'tc-wf-cr-h2', input: 'ABCDE\n1', expectedOutput: '2' },
+    ],
+  },
+  {
+    id: 'wf-permutation-in-string',
+    title: 'Kill-Switch Cipher Window',
+    slug: 'wf-kill-switch-cipher-window',
+    difficulty: 'Medium',
+    problemRating: 1450,
+    complexityConstraint: '<= O(n)',
+    category: 'Sliding Window',
+    tags: ['Sliding Window', 'String', 'Hash Table'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'checkInclusion',
+      params: [
+        { name: 's1', type: 'string' },
+        { name: 's2', type: 'string' },
+      ],
+      returnType: 'boolean',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'Moments after stabilizing Watchtower Ridge\'s override carrier, Lt. Aria intercepts an armed kill-switch humming beneath the static. Kane scrambled the signature letters so exact scanners miss it.\n\n' +
+      'Sgt. Knox braces beside the ridge antennas while Capt. Vance monitors the broadcast. Detect whether any unbroken stretch of the live radio stream holds an exact rearrangement of the signature.\n\n' +
+      '### Your Task\n\n' +
+      'You are given two lowercase English strings `s1` (the kill-switch signature) and `s2` (the continuous radio stream). Return `true` if `s2` contains a **continuous substring** that is a **permutation** (exact rearrangement with the same letters and identical counts in any order, no extra characters in between) of `s1`, or `false` otherwise.\n\n' +
+      'If `s1` is longer than `s2`, no valid substring can exist, so return `false`.',
+    inputFormat: 'Line 1: signature string `s1`.\nLine 2: live stream string `s2`.',
+    outputFormat: 'Return `true` if `s2` contains a continuous permutation of `s1`, or `false` otherwise.',
+    examples: [
+      {
+        input: 'ab\neidbaooo',
+        output: 'true',
+        explanation: 'The substring "ba" inside "eidbaooo" contains one "b" and one "a", matching "ab".',
+      },
+      {
+        input: 'ab\neidboaoo',
+        output: 'false',
+        explanation: 'No two neighboring letters in "eidboaoo" consist of one "a" and one "b".',
+      },
+    ],
+    constraints: ['1 <= s1.length, s2.length <= 10^4', 's1 and s2 consist of lowercase English letters a-z.'],
+    hints: [
+      'Any permutation of s1 must have the exact same length as s1 and identical counts for all 26 lowercase letters.',
+      'Slide a fixed-length window of size s1.length across s2, adding the incoming right letter and removing the outgoing left letter in O(1) per step while tracking how many of the 26 letter counts match.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-pis-s1', input: 'ab\neidbaooo', expectedOutput: 'true' },
+      { id: 'tc-wf-pis-s2', input: 'ab\neidboaoo', expectedOutput: 'false' },
+      { id: 'tc-wf-pis-s3', input: 'adc\ndcda', expectedOutput: 'true' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-pis-h1', input: 'hello\nooolleoooleh', expectedOutput: 'false' },
+      { id: 'tc-wf-pis-h2', input: 'abcd\nabc', expectedOutput: 'false' },
+      { id: 'tc-wf-pis-h3', input: 'a\na', expectedOutput: 'true' },
+      { id: 'tc-wf-pis-h4', input: 'aab\ncbbaabz', expectedOutput: 'true' },
+      { id: 'tc-wf-pis-h5', input: 'xyz\nabcdefghizyx', expectedOutput: 'true' },
     ],
   },
   {
