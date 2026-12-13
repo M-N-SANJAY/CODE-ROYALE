@@ -42,6 +42,7 @@ const PARAM_TYPES: ParamType[] = [
   'int[][]',
   'ListNode',
   'TreeNode',
+  'Node',
 ];
 
 const RETURN_TYPES: ReturnType[] = [...PARAM_TYPES, 'void'];

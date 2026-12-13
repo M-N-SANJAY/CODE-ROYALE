@@ -2248,3 +2248,71 @@ export function syncWarfareIronHorizonV20(
     new Date().toISOString()
   );
 }
+
+export function syncWarfareIronHorizonV21(
+  coreSeedProblems: Array<{
+    id: string;
+    description: string;
+    inputFormat: string;
+    outputFormat: string;
+    examples: Array<{ input: string; output: string; explanation?: string }>;
+    hints: string[];
+  }> = []
+): void {
+  const db = getDb();
+  const migrationId = 'v21_ironhorizon_final_curriculum_expansion';
+  const applied = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationId);
+  if (applied) return;
+
+  runWarfareCatalogSync('v21_ironhorizon_final_curriculum_catalog', true);
+
+  const updateProblemCopy = db.prepare(
+    `UPDATE problems
+     SET description = ?, input_format = ?, output_format = ?, examples_json = ?, hints_json = ?
+     WHERE id = ?`
+  );
+
+  for (const p of [...CAMPAIGN_PROBLEMS, ...WARFARE_PLAYABLE_PROBLEMS, ...coreSeedProblems]) {
+    updateProblemCopy.run(
+      p.description,
+      p.inputFormat,
+      p.outputFormat,
+      JSON.stringify(p.examples),
+      JSON.stringify(p.hints),
+      p.id
+    );
+  }
+
+  const sectorById = new Map(WARFARE_SECTORS.map((s) => [s.id, s]));
+  const readProb = db.prepare('SELECT description FROM problems WHERE id = ?');
+  const updateDesc = db.prepare('UPDATE problems SET description = ? WHERE id = ?');
+  const updateTitleAndDesc = db.prepare('UPDATE problems SET title = ?, description = ? WHERE id = ?');
+
+  for (const mission of WARFARE_MISSIONS) {
+    const row = readProb.get(mission.problemId) as { description: string } | undefined;
+    if (!row) continue;
+    const sector = sectorById.get(mission.sectorId);
+    const sceneLine = sector ? sector.storyBrief.split('\n')[0] || '' : '';
+    const briefed = composeStoryMissionBrief(
+      row.description,
+      sector?.agentName || mission.sectorId,
+      sceneLine,
+      mission.plannedTitle,
+      mission.storyHook
+    );
+    if (
+      mission.problemId.startsWith('wf-') ||
+      mission.problemId.startsWith('ars-') ||
+      mission.problemId.startsWith('camp-')
+    ) {
+      updateTitleAndDesc.run(mission.plannedTitle, briefed, mission.problemId);
+    } else {
+      updateDesc.run(briefed, mission.problemId);
+    }
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationId,
+    new Date().toISOString()
+  );
+}

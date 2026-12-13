@@ -1913,6 +1913,531 @@ int main() {
     ],
   },
   {
+    id: 'wf-clone-graph',
+    title: 'Decoy Relay Mirror',
+    slug: 'wf-decoy-relay-mirror',
+    difficulty: 'Medium',
+    problemRating: 1450,
+    complexityConstraint: '<= O(V + E)',
+    category: 'Graphs I (DFS & BFS)',
+    tags: ['Graph', 'DFS', 'BFS', 'Hash Table'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'cloneGraph',
+      params: [{ name: 'node', type: 'Node' }],
+      returnType: 'Node',
+    },
+    driverCode: {
+      javascript: `function Node(val, neighbors) {
+  this.val = val === undefined ? 0 : val;
+  this.neighbors = neighbors === undefined ? [] : neighbors;
+}
+
+{{USER_CODE}}
+
+;(function __crRun() {
+  const fs = require('fs');
+  const __raw = fs.readFileSync(0, 'utf8').trim();
+  const adj = !__raw || __raw === '[]' ? [] : JSON.parse(__raw);
+  const n = adj.length;
+  const origNodes = Array.from({ length: n }, (_, i) => new Node(i + 1, []));
+  const origSet = new Set(origNodes);
+  for (let i = 0; i < n; i++) {
+    origNodes[i].neighbors = (adj[i] || []).map((nbrVal) => origNodes[nbrVal - 1]);
+  }
+  const startNode = n > 0 ? origNodes[0] : null;
+
+  let __fn = null;
+  if (typeof Solution === 'function') {
+    const __sol = new Solution();
+    if (typeof __sol.cloneGraph === 'function') __fn = (x) => __sol.cloneGraph(x);
+  }
+  if (!__fn && typeof cloneGraph === 'function') __fn = cloneGraph;
+  if (!__fn) throw new Error('Function "cloneGraph" was not found. Keep the starter function signature.');
+
+  const cloned = __fn(startNode);
+  let outStr = '';
+  if (n === 0) {
+    outStr = cloned === null || cloned === undefined ? '[]' : 'ERROR: expected null for empty graph';
+  } else if (!cloned || typeof cloned !== 'object') {
+    outStr = 'ERROR: expected cloned Node for non-empty graph';
+  } else {
+    const byVal = new Map();
+    const seen = new Set();
+    const q = [cloned];
+    let err = null;
+    while (q.length > 0 && !err) {
+      const cur = q.shift();
+      if (seen.has(cur)) continue;
+      if (origSet.has(cur)) {
+        err = 'ERROR: shallow copy detected (reused original node)';
+        break;
+      }
+      if (typeof cur.val !== 'number' || cur.val < 1 || cur.val > n) {
+        err = 'ERROR: invalid node value ' + cur.val;
+        break;
+      }
+      if (byVal.has(cur.val)) {
+        err = 'ERROR: duplicate cloned node for value ' + cur.val;
+        break;
+      }
+      seen.add(cur);
+      byVal.set(cur.val, cur);
+      const nbrs = Array.isArray(cur.neighbors) ? cur.neighbors : [];
+      for (const nb of nbrs) {
+        if (!nb || typeof nb !== 'object') {
+          err = 'ERROR: null neighbor in cloned graph';
+          break;
+        }
+        if (origSet.has(nb)) {
+          err = 'ERROR: shallow copy detected in neighbors';
+          break;
+        }
+        if (!seen.has(nb)) q.push(nb);
+      }
+    }
+    if (err) {
+      outStr = err;
+    } else if (byVal.size !== n) {
+      outStr = 'ERROR: cloned graph missing nodes';
+    } else {
+      const res = [];
+      for (let v = 1; v <= n; v++) {
+        const nodeObj = byVal.get(v);
+        const vals = (nodeObj.neighbors || []).map((x) => x.val).sort((a, b) => a - b);
+        res.push(vals);
+      }
+      outStr = JSON.stringify(res);
+    }
+  }
+  process.stdout.write('\\n__CR_RESULT_START__\\n' + outStr + '\\n__CR_RESULT_END__\\n');
+})();
+`,
+      python: `import sys
+import json
+from collections import deque
+from typing import List, Optional, Dict, Set, Tuple, Any
+
+class Node:
+    def __init__(self, val=0, neighbors=None):
+        self.val = val
+        self.neighbors = neighbors if neighbors is not None else []
+
+{{USER_CODE}}
+
+def __cr_run():
+    raw = sys.stdin.read().strip()
+    adj = [] if (not raw or raw == "[]") else json.loads(raw)
+    n = len(adj)
+    orig_nodes = [Node(i + 1) for i in range(n)]
+    orig_ids = {id(nd) for nd in orig_nodes}
+    for i in range(n):
+        orig_nodes[i].neighbors = [orig_nodes[nbr - 1] for nbr in adj[i]]
+    start_node = orig_nodes[0] if n > 0 else None
+
+    if "Solution" in globals() and hasattr(Solution, "cloneGraph"):
+        cloned = Solution().cloneGraph(start_node)
+    elif "cloneGraph" in globals() and callable(globals()["cloneGraph"]):
+        cloned = globals()["cloneGraph"](start_node)
+    else:
+        raise RuntimeError("Function 'cloneGraph' was not found. Keep the starter Solution method signature.")
+
+    if n == 0:
+        out_str = "[]" if cloned is None else "ERROR: expected None for empty graph"
+    elif cloned is None:
+        out_str = "ERROR: expected cloned Node for non-empty graph"
+    else:
+        by_val = {}
+        seen = set()
+        q = deque([cloned])
+        err = None
+        while q and not err:
+            cur = q.popleft()
+            if id(cur) in seen:
+                continue
+            if id(cur) in orig_ids:
+                err = "ERROR: shallow copy detected (reused original node)"
+                break
+            if not isinstance(cur.val, int) or cur.val < 1 or cur.val > n:
+                err = f"ERROR: invalid node value {cur.val}"
+                break
+            if cur.val in by_val:
+                err = f"ERROR: duplicate cloned node for value {cur.val}"
+                break
+            seen.add(id(cur))
+            by_val[cur.val] = cur
+            for nb in (cur.neighbors or []):
+                if nb is None:
+                    err = "ERROR: None neighbor in cloned graph"
+                    break
+                if id(nb) in orig_ids:
+                    err = "ERROR: shallow copy detected in neighbors"
+                    break
+                if id(nb) not in seen:
+                    q.append(nb)
+        if err:
+            out_str = err
+        elif len(by_val) != n:
+            out_str = "ERROR: cloned graph missing nodes"
+        else:
+            res = []
+            for v in range(1, n + 1):
+                vals = sorted(nb.val for nb in (by_val[v].neighbors or []))
+                res.append(vals)
+            out_str = json.dumps(res, separators=(",", ":"))
+
+    sys.stdout.write("\\n__CR_RESULT_START__\\n" + out_str + "\\n__CR_RESULT_END__\\n")
+
+if __name__ == "__main__":
+    __cr_run()
+`,
+      java: `import java.util.*;
+import java.io.*;
+
+class Node {
+    public int val;
+    public List<Node> neighbors;
+    public Node() {
+        val = 0;
+        neighbors = new ArrayList<Node>();
+    }
+    public Node(int _val) {
+        val = _val;
+        neighbors = new ArrayList<Node>();
+    }
+    public Node(int _val, List<Node> _neighbors) {
+        val = _val;
+        neighbors = _neighbors == null ? new ArrayList<Node>() : _neighbors;
+    }
+}
+
+{{USER_CODE}}
+
+public class Main {
+    static List<List<Integer>> parseAdj(String s) {
+        List<List<Integer>> res = new ArrayList<>();
+        String t = s == null ? "" : s.trim();
+        if (t.isEmpty() || t.equals("[]")) return res;
+        t = t.substring(1, t.length() - 1).trim();
+        if (t.isEmpty()) return res;
+        int depth = 0, start = -1;
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (c == '[') {
+                if (depth == 0) start = i;
+                depth++;
+            } else if (c == ']') {
+                depth--;
+                if (depth == 0 && start >= 0) {
+                    String inner = t.substring(start + 1, i).trim();
+                    List<Integer> row = new ArrayList<>();
+                    if (!inner.isEmpty()) {
+                        for (String part : inner.split(",")) {
+                            String p = part.trim();
+                            if (!p.isEmpty()) row.add(Integer.parseInt(p));
+                        }
+                    }
+                    res.add(row);
+                    start = -1;
+                }
+            }
+        }
+        return res;
+    }
+
+    public static void main(String[] args) throws Exception {
+        byte[] allBytes = System.in.readAllBytes();
+        String raw = new String(allBytes, "UTF-8").trim();
+        List<List<Integer>> adj = parseAdj(raw);
+        int n = adj.size();
+        Node[] origNodes = new Node[n];
+        Set<Node> origSet = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int i = 0; i < n; i++) {
+            origNodes[i] = new Node(i + 1);
+            origSet.add(origNodes[i]);
+        }
+        for (int i = 0; i < n; i++) {
+            for (int nbVal : adj.get(i)) {
+                origNodes[i].neighbors.add(origNodes[nbVal - 1]);
+            }
+        }
+        Node startNode = n > 0 ? origNodes[0] : null;
+        Solution sol = new Solution();
+        Node cloned = sol.cloneGraph(startNode);
+
+        String outStr;
+        if (n == 0) {
+            outStr = cloned == null ? "[]" : "ERROR: expected null for empty graph";
+        } else if (cloned == null) {
+            outStr = "ERROR: expected cloned Node for non-empty graph";
+        } else {
+            Map<Integer, Node> byVal = new HashMap<>();
+            Set<Node> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            Queue<Node> q = new LinkedList<>();
+            q.add(cloned);
+            String err = null;
+            while (!q.isEmpty() && err == null) {
+                Node cur = q.poll();
+                if (seen.contains(cur)) continue;
+                if (origSet.contains(cur)) {
+                    err = "ERROR: shallow copy detected (reused original node)";
+                    break;
+                }
+                if (cur.val < 1 || cur.val > n) {
+                    err = "ERROR: invalid node value " + cur.val;
+                    break;
+                }
+                if (byVal.containsKey(cur.val)) {
+                    err = "ERROR: duplicate cloned node for value " + cur.val;
+                    break;
+                }
+                seen.add(cur);
+                byVal.put(cur.val, cur);
+                if (cur.neighbors != null) {
+                    for (Node nb : cur.neighbors) {
+                        if (nb == null) {
+                            err = "ERROR: null neighbor in cloned graph";
+                            break;
+                        }
+                        if (origSet.contains(nb)) {
+                            err = "ERROR: shallow copy detected in neighbors";
+                            break;
+                        }
+                        if (!seen.contains(nb)) q.add(nb);
+                    }
+                }
+            }
+            if (err != null) {
+                outStr = err;
+            } else if (byVal.size() != n) {
+                outStr = "ERROR: cloned graph missing nodes";
+            } else {
+                StringBuilder sb = new StringBuilder("[");
+                for (int v = 1; v <= n; v++) {
+                    if (v > 1) sb.append(",");
+                    sb.append("[");
+                    List<Integer> vals = new ArrayList<>();
+                    Node nd = byVal.get(v);
+                    if (nd.neighbors != null) {
+                        for (Node nb : nd.neighbors) vals.add(nb.val);
+                    }
+                    Collections.sort(vals);
+                    for (int j = 0; j < vals.size(); j++) {
+                        if (j > 0) sb.append(",");
+                        sb.append(vals.get(j));
+                    }
+                    sb.append("]");
+                }
+                sb.append("]");
+                outStr = sb.toString();
+            }
+        }
+        System.out.print("\\n__CR_RESULT_START__\\n" + outStr + "\\n__CR_RESULT_END__\\n");
+    }
+}
+`,
+      cpp: `#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <unordered_map>
+#include <unordered_set>
+#include <queue>
+#include <stack>
+#include <algorithm>
+#include <cctype>
+using namespace std;
+
+class Node {
+public:
+    int val;
+    vector<Node*> neighbors;
+    Node() {
+        val = 0;
+        neighbors = vector<Node*>();
+    }
+    Node(int _val) {
+        val = _val;
+        neighbors = vector<Node*>();
+    }
+    Node(int _val, vector<Node*> _neighbors) {
+        val = _val;
+        neighbors = _neighbors;
+    }
+};
+
+{{USER_CODE}}
+
+static vector<vector<int>> __crParseAdj(const string& s) {
+    string t = s;
+    while (!t.empty() && isspace((unsigned char)t.back())) t.pop_back();
+    size_t a = 0;
+    while (a < t.size() && isspace((unsigned char)t[a])) a++;
+    t = t.substr(a);
+    if (t.size() < 2 || t == "[]") return {};
+    t = t.substr(1, t.size() - 2);
+    vector<vector<int>> res;
+    int depth = 0, start = -1;
+    for (int i = 0; i < (int)t.size(); i++) {
+        if (t[i] == '[') {
+            if (depth == 0) start = i;
+            depth++;
+        } else if (t[i] == ']') {
+            depth--;
+            if (depth == 0 && start >= 0) {
+                string inner = t.substr(start + 1, i - start - 1);
+                for (char& c : inner) if (c == ',') c = ' ';
+                stringstream ss(inner);
+                vector<int> row;
+                int x;
+                while (ss >> x) row.push_back(x);
+                res.push_back(row);
+                start = -1;
+            }
+        }
+    }
+    return res;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    string raw((istreambuf_iterator<char>(cin)), istreambuf_iterator<char>());
+    vector<vector<int>> adj = __crParseAdj(raw);
+    int n = (int)adj.size();
+    vector<Node*> origNodes(n, nullptr);
+    unordered_set<Node*> origSet;
+    for (int i = 0; i < n; i++) {
+        origNodes[i] = new Node(i + 1);
+        origSet.insert(origNodes[i]);
+    }
+    for (int i = 0; i < n; i++) {
+        for (int nbVal : adj[i]) {
+            origNodes[i]->neighbors.push_back(origNodes[nbVal - 1]);
+        }
+    }
+    Node* startNode = n > 0 ? origNodes[0] : nullptr;
+    Solution __sol;
+    Node* cloned = __sol.cloneGraph(startNode);
+
+    string outStr;
+    if (n == 0) {
+        outStr = (cloned == nullptr) ? "[]" : "ERROR: expected nullptr for empty graph";
+    } else if (cloned == nullptr) {
+        outStr = "ERROR: expected cloned Node for non-empty graph";
+    } else {
+        unordered_map<int, Node*> byVal;
+        unordered_set<Node*> seen;
+        queue<Node*> q;
+        q.push(cloned);
+        string err;
+        while (!q.empty() && err.empty()) {
+            Node* cur = q.front();
+            q.pop();
+            if (seen.count(cur)) continue;
+            if (origSet.count(cur)) {
+                err = "ERROR: shallow copy detected (reused original node)";
+                break;
+            }
+            if (cur->val < 1 || cur->val > n) {
+                err = "ERROR: invalid node value";
+                break;
+            }
+            if (byVal.count(cur->val)) {
+                err = "ERROR: duplicate cloned node";
+                break;
+            }
+            seen.insert(cur);
+            byVal[cur->val] = cur;
+            for (Node* nb : cur->neighbors) {
+                if (nb == nullptr) {
+                    err = "ERROR: null neighbor in cloned graph";
+                    break;
+                }
+                if (origSet.count(nb)) {
+                    err = "ERROR: shallow copy detected in neighbors";
+                    break;
+                }
+                if (!seen.count(nb)) q.push(nb);
+            }
+        }
+        if (!err.empty()) {
+            outStr = err;
+        } else if ((int)byVal.size() != n) {
+            outStr = "ERROR: cloned graph missing nodes";
+        } else {
+            outStr = "[";
+            for (int v = 1; v <= n; v++) {
+                if (v > 1) outStr += ",";
+                outStr += "[";
+                vector<int> vals;
+                for (Node* nb : byVal[v]->neighbors) vals.push_back(nb->val);
+                sort(vals.begin(), vals.end());
+                for (size_t j = 0; j < vals.size(); j++) {
+                    if (j > 0) outStr += ",";
+                    outStr += to_string(vals[j]);
+                }
+                outStr += "]";
+            }
+            outStr += "]";
+        }
+    }
+    cout << "\\n__CR_RESULT_START__\\n" << outStr << "\\n__CR_RESULT_END__\\n";
+    return 0;
+}
+`,
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'Inside the flooded bunker maze, Lieutenant Aria intercepts an enemy relay topology wired in looping rings that will trip Viktor Kane\'s alarms if touched directly.\n\n' +
+      'Mirror every node and two-way link into an isolated decoy copy so Ghost-7 can safely route our minefield escape run.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a reference to a `node` in a connected undirected graph. Return a **deep copy (clone)** of the entire graph.\n\n' +
+      'Each `Node` contains an integer `val` (`1` through `n`, matching its index in the adjacency list) and a list `neighbors` of directly connected `Node`s. Every node and neighbor list in your returned graph must consist of **brand-new `Node` instances**—reusing any original node reference or breaking cyclic connections will fail verification.\n\n' +
+      'If the input `node` is `null` (`None` in Python, `nullptr` in C++), return `null` (`None` / `nullptr`).',
+    inputFormat: 'An adjacency list representing a connected undirected graph where node `i` has `val = i + 1` (e.g. `[[2,4],[1,3],[2,4],[1,3]]`, `[[]]`, or `[]`).',
+    outputFormat: 'Return the cloned starting `Node` matching the original structure with all new node instances.',
+    examples: [
+      {
+        input: '[[2,4],[1,3],[2,4],[1,3]]',
+        output: '[[2,4],[1,3],[2,4],[1,3]]',
+        explanation: 'A 4-node cycle (1-2-3-4-1) is deep-copied into 4 new Node objects with identical neighbor links.',
+      },
+      {
+        input: '[[]]',
+        output: '[[]]',
+        explanation: 'A single isolated node with val = 1 and no neighbors.',
+      },
+      {
+        input: '[]',
+        output: '[]',
+        explanation: 'Empty graph: input node is null, so return null.',
+      },
+    ],
+    constraints: [
+      '0 <= nodes <= 100',
+      '1 <= Node.val <= nodes (all values are unique)',
+      'The graph is connected and undirected with no self-loops or duplicate edges.',
+    ],
+    hints: [
+      'Keep a hash map mapping each original Node object to its newly created clone before exploring its neighbors.',
+      'During DFS or BFS, whenever a neighbor is already in your map, attach the saved clone directly instead of creating a second copy or looping endlessly around cycles.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-cg-s1', input: '[[2,4],[1,3],[2,4],[1,3]]', expectedOutput: '[[2,4],[1,3],[2,4],[1,3]]' },
+      { id: 'tc-wf-cg-s2', input: '[[]]', expectedOutput: '[[]]' },
+      { id: 'tc-wf-cg-s3', input: '[]', expectedOutput: '[]' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-cg-h1', input: '[[2],[1]]', expectedOutput: '[[2],[1]]' },
+      { id: 'tc-wf-cg-h2', input: '[[2,3,4],[1,3,4],[1,2,4],[1,2,3]]', expectedOutput: '[[2,3,4],[1,3,4],[1,2,4],[1,2,3]]' },
+      { id: 'tc-wf-cg-h3', input: '[[2,3],[1,4],[1,4,5],[2,3,6],[3,6],[4,5]]', expectedOutput: '[[2,3],[1,4],[1,4,5],[2,3,6],[3,6],[4,5]]' },
+      { id: 'tc-wf-cg-h4', input: '[[2,5],[1,3],[2,4],[3,5],[1,4]]', expectedOutput: '[[2,5],[1,3],[2,4],[3,5],[1,4]]' },
+    ],
+  },
+  {
     id: 'wf-shortest-binary-matrix',
     title: 'Clear-Corridor 8-Way Breach Path',
     slug: 'wf-shortest-clear-binary-matrix',
@@ -2389,6 +2914,65 @@ int main() {
       { id: 'tc-wf-wb-h3', input: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab\n["a","aa","aaa","aaaa","aaaaa"]', expectedOutput: 'false' },
     ],
   },
+  {
+    id: 'wf-reactor-cooldown-dp',
+    title: 'Reactor Cooldown Yield',
+    slug: 'wf-reactor-cooldown-yield',
+    difficulty: 'Medium',
+    problemRating: 1470,
+    complexityConstraint: '<= O(n)',
+    category: '1D Dynamic Programming',
+    tags: ['Dynamic Programming', 'Array', 'State Machine'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'maxPowerYield',
+      params: [{ name: 'yields', type: 'int[]' }],
+      returnType: 'int',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'With Eclipse\'s callsign stream cracked, Sergeant Knox routes power through IronCore\'s orbital energy-cell array where each cycle shifts the grid rate.\n\n' +
+      'Every discharge triggers one mandatory reactor cooldown cycle, so Ghost-7 must schedule loads and rests for maximum total yield before decoding Kane\'s launch digits.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an integer array `yields` where `yields[i]` is the energy-grid rate on cycle `i` (`0`-indexed). You want to maximize your total net power yield by scheduling load and discharge cycles under these rules:\n' +
+      '- You may hold **at most one** active energy cell at a time.\n' +
+      '- Loading a cell on cycle `a` and discharging it on a later cycle `b > a` earns `yields[b] - yields[a]` power.\n' +
+      '- After discharging a cell on cycle `b`, the reactor enters a **mandatory 1-cycle cooldown**—you **cannot** load a new cell on cycle `b + 1` (the earliest you may load again is cycle `b + 2`).\n\n' +
+      'Return the maximum total power yield achievable, or `0` if no profitable discharge exists.',
+    inputFormat: 'An integer array `yields` representing the grid rate on each consecutive cycle.',
+    outputFormat: 'Return a single integer: the maximum total power yield.',
+    examples: [
+      {
+        input: '[1,2,3,0,2]',
+        output: '3',
+        explanation: 'Load at 1 (cycle 0), discharge at 2 (cycle 1) for +1, rest through cooldown (cycle 2), load at 0 (cycle 3), and discharge at 2 (cycle 4) for +2. Total yield = 3.',
+      },
+      {
+        input: '[1]',
+        output: '0',
+        explanation: 'Only one cycle is available, so no load-and-discharge pair is possible.',
+      },
+    ],
+    constraints: ['1 <= yields.length <= 5000', '0 <= yields[i] <= 1000'],
+    hints: [
+      'Model each cycle using three states: `hold` (currently holding a cell), `sold` (just discharged on this cycle), and `rest` (idle or finished cooldown).',
+      'At each rate `p`, update `hold = max(prevHold, prevRest - p)`, `sold = prevHold + p`, and `rest = max(prevRest, prevSold)`—then return `max(sold, rest)` at the end.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-rcd-s1', input: '[1,2,3,0,2]', expectedOutput: '3' },
+      { id: 'tc-wf-rcd-s2', input: '[1]', expectedOutput: '0' },
+      { id: 'tc-wf-rcd-s3', input: '[6,1,3,2,4,7]', expectedOutput: '6' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-rcd-h1', input: '[9,7,5,3,1]', expectedOutput: '0' },
+      { id: 'tc-wf-rcd-h2', input: '[1,4,2,7]', expectedOutput: '6' },
+      { id: 'tc-wf-rcd-h3', input: '[2,1,4,5,2,9,7]', expectedOutput: '10' },
+      { id: 'tc-wf-rcd-h4', input: '[5,5,5,5]', expectedOutput: '0' },
+      { id: 'tc-wf-rcd-h5', input: '[0,5,0,5,0,5]', expectedOutput: '10' },
+    ],
+  },
 
   // ==================== N22: LOGISTICIAN KNAPSACK DP II ====================
   {
@@ -2443,6 +3027,62 @@ int main() {
     hiddenTestCases: [
       { id: 'tc-wf-ccw-h1', input: '10\n[10]', expectedOutput: '1' },
       { id: 'tc-wf-ccw-h2', input: '0\n[1,2]', expectedOutput: '1' },
+    ],
+  },
+  {
+    id: 'wf-partition-equal-subset',
+    title: 'Twin Chopper Cargo Split',
+    slug: 'wf-twin-chopper-cargo-split',
+    difficulty: 'Medium',
+    problemRating: 1480,
+    complexityConstraint: '<= O(n * sum)',
+    category: 'Knapsack DP II',
+    tags: ['Dynamic Programming', '0/1 Knapsack'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'canBalanceCargo',
+      params: [{ name: 'crates', type: 'int[]' }],
+      returnType: 'boolean',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'Twin heavy transport choppers hover outside IronCore\'s breached bay while Sergeant Knox hauls out a stack of sealed supply crates in the howling snow.\n\n' +
+      'Check whether every crate can split into two identically weighted cargo drops so both aircraft lift off balanced before we face Kane\'s final vault lock.\n\n' +
+      '### Your Task\n\n' +
+      'You are given an array of positive integers `crates` representing the weights of individual supply crates. Return `true` if you can partition **all** crates into two groups with **equal total weight**, and `false` otherwise.\n\n' +
+      'Every crate must be assigned to one of the two choppers—you cannot leave any crate behind or break a crate apart.',
+    inputFormat: 'An array of positive integers `crates` giving each crate weight.',
+    outputFormat: 'Return `true` if `crates` can be split into two equal-sum groups, or `false` otherwise.',
+    examples: [
+      {
+        input: '[1,5,11,5]',
+        output: 'true',
+        explanation: 'Assign [1, 5, 5] to one chopper and [11] to the other; both carry weight 11.',
+      },
+      {
+        input: '[1,2,3,5]',
+        output: 'false',
+        explanation: 'The total weight is 11, which is odd and cannot be split into two equal whole numbers.',
+      },
+    ],
+    constraints: ['1 <= crates.length <= 200', '1 <= crates[i] <= 100'],
+    hints: [
+      'Compute the total sum first. If it is odd, return false immediately; otherwise your target for one group is totalSum / 2.',
+      'Use a boolean array reachable[0..target] with reachable[0] = true. For each crate weight w, loop s DOWNWARD from target to w (setting reachable[s] = reachable[s] || reachable[s - w]) so each crate is used at most once.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-pes-s1', input: '[1,5,11,5]', expectedOutput: 'true' },
+      { id: 'tc-wf-pes-s2', input: '[1,2,3,5]', expectedOutput: 'false' },
+      { id: 'tc-wf-pes-s3', input: '[2,2,3,5]', expectedOutput: 'false' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-pes-h1', input: '[10]', expectedOutput: 'false' },
+      { id: 'tc-wf-pes-h2', input: '[1,2,5]', expectedOutput: 'false' },
+      { id: 'tc-wf-pes-h3', input: '[3,3,3,4,5]', expectedOutput: 'true' },
+      { id: 'tc-wf-pes-h4', input: '[14,9,8,4,3,2]', expectedOutput: 'true' },
+      { id: 'tc-wf-pes-h5', input: `[${Array(98).fill(1).join(',')},100]`, expectedOutput: 'false' },
     ],
   },
   {

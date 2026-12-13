@@ -66,7 +66,7 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
       returnType: 'int',
     },
     description:
-      '### Field Scenario\n\nInside the outer blast shelter, freezing sleet hammers the steel roof while Captain Vance checks the squad\'s rifles. Lt. Aria hooks her receiver into Citadel Zero\'s outer antenna and pulls down two noisy coded broadcasts pouring from the fortress towers. Kane laughs across the static, boasting that the launch sequence is already warming up deep inside the mountain.\n\nAria leans toward Ghost-7\'s screen, pointing out that the two intercepted strings `text1` and `text2` likely hide the same core command letters buried inside enemy junk noise. Measuring the longest ordered letter sequence shared by both messages lets Aria confirm the active gate override before the team steps into the inner corridor.\n\n### Your Task\n\nGiven two lowercase strings `text1` and `text2`, find the length of the **longest subsequence shared by both strings**.\n\nA **subsequence** of a string is formed by deleting zero or more characters without changing the left-to-right order of the remaining characters. The characters do **not** need to sit right next to each other (for example, `"ace"` is a subsequence of `"abcde"`, while `"aec"` is not).\n\nReturn a single integer: the length of the longest common subsequence of `text1` and `text2`. If they have no characters in common, return `0`.',
+      '### Field Scenario\n\nInside the outer blast shelter, Lieutenant Aria pulls two half-burned launch transcripts from Citadel Zero\'s antenna while Kane\'s missile sequence warms up inside the mountain.\n\nBefore Ghost-7 can patch the hijacked missile file on the inner bulkhead, recover the longest matching letter chain shared in order across both burned logs.\n\n### Your Task\n\nGiven two lowercase strings `text1` and `text2`, find the length of the **longest subsequence shared by both strings**.\n\nA **subsequence** of a string is formed by deleting zero or more characters without changing the left-to-right order of the remaining characters. The characters do **not** need to sit right next to each other (for example, `"ace"` is a subsequence of `"abcde"`, while `"aec"` is not).\n\nReturn a single integer: the length of the longest common subsequence of `text1` and `text2`. If they have no characters in common, return `0`.',
     inputFormat: 'Two lowercase strings `text1` and `text2`.',
     outputFormat: 'Return a single integer: the length of their longest common subsequence.',
     examples: [
@@ -416,6 +416,541 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
         id: 'tc-wf-minst-h2',
         input: '["push","push","pop","top","getMin"]\n[-1,-5,0,0,0]',
         expectedOutput: '[-1,-1]',
+      },
+    ],
+  },
+  {
+    id: 'wf-randomized-set-sim',
+    title: 'Frequency-Hopping Beacon Pool',
+    slug: 'wf-frequency-hopping-beacon-pool',
+    difficulty: 'Medium',
+    problemRating: 1460,
+    complexityConstraint: '<= O(Q)',
+    category: 'Composite System Design',
+    tags: ['System Design', 'Hash Map', 'Array'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'runBeaconPool',
+      params: [
+        { name: 'ops', type: 'string[]' },
+        { name: 'vals', type: 'int[]' },
+      ],
+      returnType: 'string[]',
+    },
+    driverCode: {
+      javascript: `{{USER_CODE}}
+
+;(function __crRun() {
+  const fs = require('fs');
+  const __raw = fs.readFileSync(0, 'utf8');
+  const __lines = __raw.replace(/\\r\\n/g, '\\n').replace(/\\r/g, '\\n').split('\\n');
+  while (__lines.length > 0 && __lines[__lines.length - 1] === '') __lines.pop();
+  const ops = (__lines[0] || '').trim() ? JSON.parse(__lines[0].trim()) : [];
+  const vals = (__lines[1] || '').trim() ? JSON.parse(__lines[1].trim()).map(Number) : [];
+
+  let __fn = null;
+  if (typeof Solution === 'function') {
+    const __sol = new Solution();
+    if (typeof __sol.runBeaconPool === 'function') __fn = (o, v) => __sol.runBeaconPool(o, v);
+  }
+  if (!__fn && typeof runBeaconPool === 'function') __fn = runBeaconPool;
+  if (!__fn) throw new Error('Function "runBeaconPool" was not found. Keep the starter function signature.');
+
+  const __res = __fn(ops, vals);
+  const out = [];
+  if (!Array.isArray(__res) || __res.length !== ops.length) {
+    out.push('ERROR_LEN:' + (Array.isArray(__res) ? __res.length : 'non-array') + '!=' + ops.length);
+  } else {
+    const truth = new Set();
+    let streakStart = -1;
+    let streakLen = 0;
+    let streakSnapshot = null;
+    let streakCounts = new Map();
+
+    const flushStreak = () => {
+      if (streakLen >= 80 && streakSnapshot && streakSnapshot.length >= 2 && streakSnapshot.length <= 8) {
+        const minExpected = Math.max(1, Math.floor(streakLen / (streakSnapshot.length * 4)));
+        for (const k of streakSnapshot) {
+          if ((streakCounts.get(k) || 0) < minExpected) {
+            out[streakStart] = 'BIASED';
+            break;
+          }
+        }
+      }
+      streakStart = -1;
+      streakLen = 0;
+      streakSnapshot = null;
+      streakCounts = new Map();
+    };
+
+    for (let i = 0; i < ops.length; i++) {
+      const op = ops[i];
+      const val = vals[i];
+      const rawAns = String(__res[i] ?? '').trim();
+      if (op === 'insert') {
+        flushStreak();
+        truth.add(val);
+        out.push(rawAns.toLowerCase());
+      } else if (op === 'remove') {
+        flushStreak();
+        truth.delete(val);
+        out.push(rawAns.toLowerCase());
+      } else if (op === 'getRandom') {
+        if (!/^-?\\d+$/.test(rawAns)) {
+          flushStreak();
+          out.push('INVALID(' + rawAns + ')');
+        } else {
+          const picked = Number(rawAns);
+          if (!truth.has(picked)) {
+            flushStreak();
+            out.push('INVALID(' + rawAns + ')');
+          } else {
+            if (streakStart === -1) {
+              streakStart = i;
+              streakSnapshot = Array.from(truth);
+            }
+            streakLen++;
+            streakCounts.set(picked, (streakCounts.get(picked) || 0) + 1);
+            out.push('VALID');
+          }
+        }
+      } else {
+        flushStreak();
+        out.push(rawAns);
+      }
+    }
+    flushStreak();
+  }
+  process.stdout.write('\\n__CR_RESULT_START__\\n' + JSON.stringify(out) + '\\n__CR_RESULT_END__\\n');
+})();
+`,
+      python: `import sys
+import json
+import re
+from typing import List, Optional, Dict, Set, Tuple, Any
+
+{{USER_CODE}}
+
+def __cr_run():
+    raw = sys.stdin.read()
+    lines = raw.replace("\\r\\n", "\\n").replace("\\r", "\\n").split("\\n")
+    while lines and lines[-1] == "":
+        lines.pop()
+    ops = json.loads(lines[0].strip()) if len(lines) > 0 and lines[0].strip() else []
+    vals = [int(x) for x in json.loads(lines[1].strip())] if len(lines) > 1 and lines[1].strip() else []
+
+    if "Solution" in globals() and hasattr(Solution, "runBeaconPool"):
+        res = Solution().runBeaconPool(ops, vals)
+    elif "runBeaconPool" in globals() and callable(globals()["runBeaconPool"]):
+        res = globals()["runBeaconPool"](ops, vals)
+    else:
+        raise RuntimeError("Function 'runBeaconPool' was not found. Keep the starter Solution method signature.")
+
+    out = []
+    if not isinstance(res, list) or len(res) != len(ops):
+        out.append(f"ERROR_LEN:{len(res) if isinstance(res, list) else 'non-list'}!={len(ops)}")
+    else:
+        truth = set()
+        streak_start = -1
+        streak_len = 0
+        streak_snapshot = None
+        streak_counts = {}
+
+        def flush_streak():
+            nonlocal streak_start, streak_len, streak_snapshot, streak_counts
+            if streak_len >= 80 and streak_snapshot and 2 <= len(streak_snapshot) <= 8:
+                min_expected = max(1, streak_len // (len(streak_snapshot) * 4))
+                for k in streak_snapshot:
+                    if streak_counts.get(k, 0) < min_expected:
+                        out[streak_start] = "BIASED"
+                        break
+            streak_start = -1
+            streak_len = 0
+            streak_snapshot = None
+            streak_counts = {}
+
+        for i, (op, val) in enumerate(zip(ops, vals)):
+            raw_ans = "" if res[i] is None else str(res[i]).strip()
+            if op == "insert":
+                flush_streak()
+                truth.add(val)
+                out.append(raw_ans.lower())
+            elif op == "remove":
+                flush_streak()
+                truth.discard(val)
+                out.append(raw_ans.lower())
+            elif op == "getRandom":
+                if not re.match(r"^-?\\d+$", raw_ans):
+                    flush_streak()
+                    out.append(f"INVALID({raw_ans})")
+                else:
+                    picked = int(raw_ans)
+                    if picked not in truth:
+                        flush_streak()
+                        out.append(f"INVALID({raw_ans})")
+                    else:
+                        if streak_start == -1:
+                            streak_start = i
+                            streak_snapshot = list(truth)
+                        streak_len += 1
+                        streak_counts[picked] = streak_counts.get(picked, 0) + 1
+                        out.append("VALID")
+            else:
+                flush_streak()
+                out.append(raw_ans)
+        flush_streak()
+
+    sys.stdout.write("\\n__CR_RESULT_START__\\n" + json.dumps(out, separators=(",", ":")) + "\\n__CR_RESULT_END__\\n")
+
+if __name__ == "__main__":
+    __cr_run()
+`,
+      java: `import java.util.*;
+import java.io.*;
+
+{{USER_CODE}}
+
+public class Main {
+    static String[] parseStrArray(String s) {
+        String t = s == null ? "" : s.trim();
+        if (t.isEmpty() || t.equals("[]")) return new String[0];
+        if (t.startsWith("[")) {
+            t = t.substring(1, t.length() - 1).trim();
+            if (t.isEmpty()) return new String[0];
+            String[] parts = t.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                parts[i] = parts[i].trim().replaceAll("^\\"|\\"$", "");
+            }
+            return parts;
+        }
+        return t.split("\\\\s+");
+    }
+
+    static int[] parseIntArray(String s) {
+        String t = s == null ? "" : s.trim();
+        if (t.isEmpty() || t.equals("[]")) return new int[0];
+        t = t.replace("[", "").replace("]", "").replace(",", " ").trim();
+        if (t.isEmpty()) return new int[0];
+        String[] parts = t.split("\\\\s+");
+        int[] res = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) res[i] = Integer.parseInt(parts[i]);
+        return res;
+    }
+
+    public static void main(String[] args) throws Exception {
+        byte[] allBytes = System.in.readAllBytes();
+        String rawNorm = new String(allBytes, "UTF-8").replace("\\r\\n", "\\n").replace("\\r", "\\n");
+        String[] lines = rawNorm.split("\\n", -1);
+        String line0 = lines.length > 0 ? lines[0].trim() : "[]";
+        String line1 = lines.length > 1 ? lines[1].trim() : "[]";
+        String[] ops = parseStrArray(line0);
+        int[] vals = parseIntArray(line1);
+
+        Solution sol = new Solution();
+        String[] res = sol.runBeaconPool(ops, vals);
+        List<String> out = new ArrayList<>();
+        if (res == null || res.length != ops.length) {
+            out.add("ERROR_LEN:" + (res == null ? "null" : res.length) + "!=" + ops.length);
+        } else {
+            Set<Integer> truth = new HashSet<>();
+            int streakStart = -1;
+            int streakLen = 0;
+            List<Integer> streakSnapshot = null;
+            Map<Integer, Integer> streakCounts = new HashMap<>();
+
+            for (int i = 0; i < ops.length; i++) {
+                String op = ops[i];
+                int val = vals[i];
+                String rawAns = res[i] == null ? "" : res[i].trim();
+                boolean flush = !op.equals("getRandom");
+                if (op.equals("getRandom")) {
+                    boolean validInt = rawAns.matches("^-?\\\\d+$");
+                    if (!validInt) {
+                        flush = true;
+                    } else {
+                        int picked = Integer.parseInt(rawAns);
+                        if (!truth.contains(picked)) {
+                            flush = true;
+                        } else {
+                            if (streakStart == -1) {
+                                streakStart = i;
+                                streakSnapshot = new ArrayList<>(truth);
+                            }
+                            streakLen++;
+                            streakCounts.put(picked, streakCounts.getOrDefault(picked, 0) + 1);
+                            out.add("VALID");
+                            continue;
+                        }
+                    }
+                }
+                if (flush && streakLen >= 80 && streakSnapshot != null && streakSnapshot.size() >= 2 && streakSnapshot.size() <= 8) {
+                    int minExpected = Math.max(1, streakLen / (streakSnapshot.size() * 4));
+                    for (int k : streakSnapshot) {
+                        if (streakCounts.getOrDefault(k, 0) < minExpected) {
+                            out.set(streakStart, "BIASED");
+                            break;
+                        }
+                    }
+                }
+                if (flush) {
+                    streakStart = -1;
+                    streakLen = 0;
+                    streakSnapshot = null;
+                    streakCounts.clear();
+                }
+
+                if (op.equals("insert")) {
+                    truth.add(val);
+                    out.add(rawAns.toLowerCase());
+                } else if (op.equals("remove")) {
+                    truth.remove(val);
+                    out.add(rawAns.toLowerCase());
+                } else if (op.equals("getRandom")) {
+                    out.add("INVALID(" + rawAns + ")");
+                } else {
+                    out.add(rawAns);
+                }
+            }
+            if (streakLen >= 80 && streakSnapshot != null && streakSnapshot.size() >= 2 && streakSnapshot.size() <= 8) {
+                int minExpected = Math.max(1, streakLen / (streakSnapshot.size() * 4));
+                for (int k : streakSnapshot) {
+                    if (streakCounts.getOrDefault(k, 0) < minExpected) {
+                        out.set(streakStart, "BIASED");
+                        break;
+                    }
+                }
+            }
+        }
+
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < out.size(); i++) {
+            if (i > 0) sb.append(",");
+            sb.append("\\"").append(out.get(i).replace("\\"", "\\\\\\"")).append("\\"");
+        }
+        sb.append("]");
+        System.out.print("\\n__CR_RESULT_START__\\n" + sb.toString() + "\\n__CR_RESULT_END__\\n");
+    }
+}
+`,
+      cpp: `#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <unordered_map>
+#include <unordered_set>
+#include <algorithm>
+#include <cstdlib>
+#include <cctype>
+#include <ctime>
+#include <random>
+using namespace std;
+
+{{USER_CODE}}
+
+static vector<string> __crParseStrArr(string s) {
+    for (char& c : s) if (c == '[' || c == ']' || c == ',' || c == '"') c = ' ';
+    stringstream ss(s);
+    vector<string> res;
+    string x;
+    while (ss >> x) res.push_back(x);
+    return res;
+}
+
+static vector<int> __crParseIntArr(string s) {
+    for (char& c : s) if (c == '[' || c == ']' || c == ',') c = ' ';
+    stringstream ss(s);
+    vector<int> res;
+    int x;
+    while (ss >> x) res.push_back(x);
+    return res;
+}
+
+static bool __crIsIntStr(const string& s) {
+    if (s.empty()) return false;
+    size_t idx = (s[0] == '-') ? 1 : 0;
+    if (idx >= s.size()) return false;
+    for (; idx < s.size(); idx++) {
+        if (!isdigit((unsigned char)s[idx])) return false;
+    }
+    return true;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    srand((unsigned)time(nullptr));
+    string line0, line1;
+    getline(cin, line0);
+    getline(cin, line1);
+    vector<string> ops = __crParseStrArr(line0);
+    vector<int> vals = __crParseIntArr(line1);
+
+    Solution __sol;
+    vector<string> res = __sol.runBeaconPool(ops, vals);
+    vector<string> out;
+    if (res.size() != ops.size()) {
+        out.push_back("ERROR_LEN");
+    } else {
+        unordered_set<int> truth;
+        int streakStart = -1;
+        int streakLen = 0;
+        vector<int> streakSnapshot;
+        unordered_map<int, int> streakCounts;
+
+        auto flushStreak = [&]() {
+            if (streakLen >= 80 && streakSnapshot.size() >= 2 && streakSnapshot.size() <= 8) {
+                int minExpected = max(1, streakLen / ((int)streakSnapshot.size() * 4));
+                for (int k : streakSnapshot) {
+                    if (streakCounts[k] < minExpected) {
+                        out[streakStart] = "BIASED";
+                        break;
+                    }
+                }
+            }
+            streakStart = -1;
+            streakLen = 0;
+            streakSnapshot.clear();
+            streakCounts.clear();
+        };
+
+        for (size_t i = 0; i < ops.size(); i++) {
+            const string& op = ops[i];
+            int val = vals[i];
+            string rawAns = res[i];
+            while (!rawAns.empty() && isspace((unsigned char)rawAns.back())) rawAns.pop_back();
+            size_t st = 0;
+            while (st < rawAns.size() && isspace((unsigned char)rawAns[st])) st++;
+            rawAns = rawAns.substr(st);
+
+            if (op == "insert") {
+                flushStreak();
+                truth.insert(val);
+                string low = rawAns;
+                for (char& c : low) c = (char)tolower((unsigned char)c);
+                out.push_back(low);
+            } else if (op == "remove") {
+                flushStreak();
+                truth.erase(val);
+                string low = rawAns;
+                for (char& c : low) c = (char)tolower((unsigned char)c);
+                out.push_back(low);
+            } else if (op == "getRandom") {
+                if (!__crIsIntStr(rawAns)) {
+                    flushStreak();
+                    out.push_back("INVALID(" + rawAns + ")");
+                } else {
+                    int picked = stoi(rawAns);
+                    if (!truth.count(picked)) {
+                        flushStreak();
+                        out.push_back("INVALID(" + rawAns + ")");
+                    } else {
+                        if (streakStart == -1) {
+                            streakStart = (int)i;
+                            streakSnapshot.assign(truth.begin(), truth.end());
+                        }
+                        streakLen++;
+                        streakCounts[picked]++;
+                        out.push_back("VALID");
+                    }
+                }
+            } else {
+                flushStreak();
+                out.push_back(rawAns);
+            }
+        }
+        flushStreak();
+    }
+
+    string serialized = "[";
+    for (size_t i = 0; i < out.size(); i++) {
+        if (i > 0) serialized += ",";
+        serialized += "\\"" + out[i] + "\\"";
+    }
+    serialized += "]";
+    cout << "\\n__CR_RESULT_START__\\n" << serialized << "\\n__CR_RESULT_END__\\n";
+    return 0;
+}
+`,
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'With the stairwell voltage stack stabilized, Lieutenant Aria spots Viktor Kane\'s wide-band radar sweep hunting static radio channels across Citadel Zero\'s server deck.\n\n' +
+      'Build an instant frequency-hopping beacon pool supporting registration, revocation, and uniform random selection before we seize the eviction cache vaults.\n\n' +
+      '### Your Task\n\n' +
+      'Design a data store that supports **average `O(1)` time** for registering, removing, and picking a uniformly random active beacon ID, and process each command `ops[i]` with `vals[i]` in order:\n' +
+      '- `"insert"`: Add `vals[i]` to the pool if not already active. Record `"true"` if it was newly added, or `"false"` if it was already present.\n' +
+      '- `"remove"`: Remove `vals[i]` from the pool if present. Record `"true"` if it was removed, or `"false"` if it was not active.\n' +
+      '- `"getRandom"`: Pick one currently active beacon ID **uniformly at random** (`vals[i]` is unused; guaranteed the pool has at least one active item) and record its integer value as a string (such as `"2"`).\n\n' +
+      'Return a string array containing one entry per command in order. The hidden judge validates every `"getRandom"` choice against the active pool (as well as uniform distribution across repeated calls) and normalizes valid picks to `"VALID"`.',
+    inputFormat: 'A command array `ops` and an integer array `vals` of equal length.',
+    outputFormat: 'Return a string array with `"true"` / `"false"` for `"insert"` / `"remove"` and the chosen integer as a string for `"getRandom"`.',
+    examples: [
+      {
+        input: '["insert","remove","insert","getRandom","remove","insert","getRandom"]\n[1,2,2,0,1,2,0]',
+        output: '["true","false","true","VALID","true","false","VALID"]',
+        explanation:
+          'insert(1)->true; remove(2)->false; insert(2)->true; getRandom() returns 1 or 2 ("VALID"); remove(1)->true; insert(2)->false (already present); getRandom() returns 2 ("VALID").',
+      },
+    ],
+    constraints: [
+      '1 <= ops.length <= 2 * 10^4',
+      'ops.length == vals.length',
+      '-10^9 <= vals[i] <= 10^9',
+      'At least one active beacon exists whenever "getRandom" is called.',
+    ],
+    hints: [
+      'Combine a dynamic array (for O(1) random index picking) with a hash map storing each beacon ID\'s current index inside the array.',
+      'To remove in O(1) without shifting elements, swap the target item with the LAST element in the array, update the moved item\'s index in the map BEFORE deleting the removed key, then pop the tail.',
+    ],
+    sampleTestCases: [
+      {
+        id: 'tc-wf-rset-s1',
+        input: '["insert","remove","insert","getRandom","remove","insert","getRandom"]\n[1,2,2,0,1,2,0]',
+        expectedOutput: '["true","false","true","VALID","true","false","VALID"]',
+      },
+      {
+        id: 'tc-wf-rset-s2',
+        input: '["insert","insert","insert","remove","getRandom","remove","getRandom"]\n[10,20,30,10,0,30,0]',
+        expectedOutput: '["true","true","true","true","VALID","true","VALID"]',
+      },
+    ],
+    hiddenTestCases: [
+      {
+        id: 'tc-wf-rset-h1',
+        input: '["insert","insert","remove","insert","remove","remove","insert","getRandom"]\n[0,-5,0,0,-5,-5,-5,0]',
+        expectedOutput: '["true","true","true","true","true","false","true","VALID"]',
+      },
+      {
+        id: 'tc-wf-rset-h2',
+        input: '["insert","remove","insert","insert","remove","insert","remove","getRandom"]\n[5,5,5,9,9,9,5,0]',
+        expectedOutput: '["true","true","true","true","true","true","true","VALID"]',
+      },
+      {
+        id: 'tc-wf-rset-h3',
+        input: '["remove","insert","insert","remove","remove","insert","getRandom"]\n[42,42,42,42,42,-42,0]',
+        expectedOutput: '["false","true","false","true","false","true","VALID"]',
+      },
+      {
+        id: 'tc-wf-rset-h4',
+        input: `${JSON.stringify([
+          'insert', 'insert', 'insert', 'insert',
+          ...Array(200).fill('getRandom'),
+          'remove', 'remove',
+          ...Array(120).fill('getRandom'),
+        ])}\n${JSON.stringify([
+          10, 20, 30, 40,
+          ...Array(200).fill(0),
+          20, 40,
+          ...Array(120).fill(0),
+        ])}`,
+        expectedOutput: JSON.stringify([
+          'true', 'true', 'true', 'true',
+          ...Array(200).fill('VALID'),
+          'true', 'true',
+          ...Array(120).fill('VALID'),
+        ]),
       },
     ],
   },
@@ -1379,6 +1914,99 @@ export const WARFARE_ACT3_PROBLEMS: WarfareProblemSeed[] = [
         id: 'tc-wf-frs-h2',
         input: '[1,2,3,4]\n[[0,0,9],[0,3,6],[1,0,3]]',
         expectedOutput: '[25]',
+      },
+    ],
+  },
+  {
+    id: 'wf-euler-subtree-sum',
+    title: 'Command Subtree Power Grid',
+    slug: 'wf-vault-euler-subtree-sum',
+    difficulty: 'Hard',
+    problemRating: 1920,
+    complexityConstraint: '<= O(Q log n)',
+    category: 'Black-Vault Range Trees',
+    tags: ['Euler Tour', 'Fenwick BIT', 'Segment Tree', 'Tree'],
+    timeLimitMs: 2000,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'runSubtreeSumQueries',
+      params: [
+        { name: 'n', type: 'int' },
+        { name: 'edges', type: 'int[][]' },
+        { name: 'values', type: 'int[]' },
+        { name: 'queries', type: 'int[][]' },
+      ],
+      returnType: 'int[]',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'Deeper inside Black-Vault Drive Two, Lieutenant Aria uncovers Kane\'s rooted subterranean power tree where individual hub readings keep shifting mid-audit.\n\n' +
+      'Flatten the branching hierarchy into continuous slices so Ghost-7 can update hub power and total entire subtrees instantly before breaking the Right-Side Drop Counter lock.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a rooted tree with `n` nodes numbered `0` to `n - 1` (with node `0` as the **root**), an array of `n - 1` undirected edges `edges`, an initial integer array `values` where `values[u]` is node `u`\'s starting power reading, and a list of `queries` to run in order.\n\n' +
+      'Each query has one of two forms:\n' +
+      '- `[1, u, newVal]`: **Set** node `u`\'s current value to `newVal` (replacing its previous value; produces no output).\n' +
+      '- `[2, u]`: **Subtree Sum** — compute the sum of current values across node `u` and all nodes in `u`\'s subtree (all descendants reachable away from root `0`, including `u` itself) and record the result.\n\n' +
+      'Return an integer array containing the recorded results of all `[2, u]` queries in order.',
+    inputFormat: 'Integer `n`, `edges` (`int[][]` of length `n - 1`), `values` (`int[]` of length `n`), and `queries` (`int[][]`).',
+    outputFormat: 'Return an integer array containing the subtree sum for every `[2, u]` query in order.',
+    examples: [
+      {
+        input: '5\n[[0,1],[0,2],[1,3],[1,4]]\n[4,2,5,2,1]\n[[2,0],[2,1],[1,3,10],[2,1],[2,0]]',
+        output: '[14,5,13,22]',
+        explanation:
+          'Initially subtree(0) = 4+2+5+2+1 = 14 and subtree(1) = 2+2+1 = 5. After setting node 3 to 10, subtree(1) becomes 2+10+1 = 13 and subtree(0) becomes 22.',
+      },
+      {
+        input: '4\n[[2,0],[1,2],[3,1]]\n[10,-3,4,6]\n[[2,2],[1,2,-5],[2,0],[2,3]]',
+        output: '[7,8,6]',
+        explanation:
+          'Rooted at 0, edge list forms chain 0-2-1-3. Subtree(2) = 4+(-3)+6 = 7. Setting node 2 to -5 gives subtree(0) = 8 and leaf subtree(3) = 6.',
+      },
+    ],
+    constraints: [
+      '1 <= n, queries.length <= 5 * 10^4',
+      'edges.length == n - 1',
+      'values.length == n',
+      '-10^4 <= values[i], newVal <= 10^4',
+    ],
+    hints: [
+      'Run an iterative Euler Tour DFS starting at root 0 to assign entry index tin[u] and exit index tout[u] to every node—then node u\'s entire subtree occupies the contiguous range [tin[u]..tout[u]].',
+      'Store initial node values at flat[tin[u]] in a Fenwick Tree (BIT) or Segment Tree. On [1, u, newVal], apply delta = newVal - curVal[u] at tin[u]; on [2, u], query the range sum [tin[u]..tout[u]].',
+    ],
+    sampleTestCases: [
+      {
+        id: 'tc-wf-ess-s1',
+        input: '5\n[[0,1],[0,2],[1,3],[1,4]]\n[4,2,5,2,1]\n[[2,0],[2,1],[1,3,10],[2,1],[2,0]]',
+        expectedOutput: '[14,5,13,22]',
+      },
+      {
+        id: 'tc-wf-ess-s2',
+        input: '4\n[[2,0],[1,2],[3,1]]\n[10,-3,4,6]\n[[2,2],[1,2,-5],[2,0],[2,3]]',
+        expectedOutput: '[7,8,6]',
+      },
+    ],
+    hiddenTestCases: [
+      {
+        id: 'tc-wf-ess-h1',
+        input: '1\n[]\n[7]\n[[2,0],[1,0,-4],[2,0],[1,0,15],[2,0]]',
+        expectedOutput: '[7,-4,15]',
+      },
+      {
+        id: 'tc-wf-ess-h2',
+        input: '6\n[[0,1],[0,2],[0,3],[0,4],[0,5]]\n[1,2,3,4,5,6]\n[[2,0],[1,0,10],[1,3,-3],[2,3],[2,0],[1,3,0],[2,0]]',
+        expectedOutput: '[21,-3,23,26]',
+      },
+      {
+        id: 'tc-wf-ess-h3',
+        input: '7\n[[4,6],[2,5],[1,0],[4,1],[0,2],[3,1]]\n[5,-2,8,3,-1,4,7]\n[[2,1],[2,2],[1,6,-7],[2,4],[2,1],[1,2,0],[2,0]]',
+        expectedOutput: '[7,12,-8,-7,2]',
+      },
+      {
+        id: 'tc-wf-ess-h4',
+        input: `15\n${JSON.stringify(Array.from({ length: 14 }, (_, i) => [i, i + 1]))}\n${JSON.stringify(Array.from({ length: 15 }, (_, i) => i + 1))}\n[[2,0],[2,7],[1,14,100],[2,7],[1,0,-10],[2,0],[2,14]]`,
+        expectedOutput: '[120,92,177,194,100]',
       },
     ],
   },

@@ -424,7 +424,10 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N19', 3, 'SIDE', 'RECON: TWO CHANNELS', 'Two-Channel Radio Split', 'CPT. VANCE: "Side comms check before our push—test whether every bunker radio dish can split across two clean channels so no two directly wired dishes ever share the same frequency."', {
     problemId: 'wf-is-bipartite', xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Graphs', 'Bipartite'],
   }),
-  m('N19', 4, 'BOSS', 'BOSS: MINEFIELD RUN', 'Flooded Minefield Escape', 'SGT. KNOX: "We found Bravo Squad, now get them out alive! Moving straight or diagonally across safe tiles through this half-mined tunnel grid, find the shortest route from top-left to bottom-right."', {
+  m('N19', 4, 'SIDE', 'RECON: DECOY TOPOLOGY', 'Decoy Relay Mirror', 'LT. ARIA: "Wait—before we run the minefield, Kane\'s scanners will lock onto any live traffic! Mirror the bunker\'s cyclic relay topology node by node into an isolated decoy web."', {
+    problemId: 'wf-clone-graph', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Graphs', 'DFS/BFS', 'Hash Map'],
+  }),
+  m('N19', 5, 'BOSS', 'BOSS: MINEFIELD RUN', 'Flooded Minefield Escape', 'SGT. KNOX: "We found Bravo Squad, now get them out alive! Moving straight or diagonally across safe tiles through this half-mined tunnel grid, find the shortest route from top-left to bottom-right."', {
     problemId: 'wf-shortest-binary-matrix', isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['BFS', 'Matrix'],
   }),
 
@@ -455,7 +458,10 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N21', 4, 'SIDE', 'RECON: CODE SPLIT', 'Callsign Stream Split', 'LT. ARIA: "Side intercept off the war-game console—Eclipse glued approved callsigns together with zero spaces! Verify whether the entire stream splits cleanly into words from our roster."', {
     problemId: 'wf-word-break', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP', 'Hash Table', 'String'],
   }),
-  m('N21', 5, 'BOSS', 'BOSS: LAUNCH ORDER', 'Secret Launch Digits', 'LT. ARIA: "Wait—we captured IronCore\'s live launch digits, translating to letters 1 through 26 with nasty zeros mixed in! Count every valid decoding of this string before the warhead deck locks."', {
+  m('N21', 5, 'SIDE', 'RECON: REACTOR COOLDOWN', 'Reactor Cooldown Yield', 'SGT. KNOX: "Side surge on the orbital power grid—every cell discharge forces a mandatory reactor cooldown cycle! Time our loads and cooldowns to squeeze out the highest total power yield."', {
+    problemId: 'wf-reactor-cooldown-dp', xpReward: 160, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP', 'State Machine'],
+  }),
+  m('N21', 6, 'BOSS', 'BOSS: LAUNCH ORDER', 'Secret Launch Digits', 'LT. ARIA: "Wait—we captured IronCore\'s live launch digits, translating to letters 1 through 26 with nasty zeros mixed in! Count every valid decoding of this string before the warhead deck locks."', {
     problemId: 'wf-decode-ways', isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP'],
   }),
 
@@ -466,7 +472,10 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N22', 2, 'MAIN', 'OP: CHARGE KITS', 'Unique Charge Loadouts', 'LT. ARIA: "Wait—arranging the same explosive packs in a different order doesn\'t make a fresh kit. Count how many truly unique charge combinations add up to our exact target weight."', {
     problemId: 'wf-coin-change-ways', xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['Unbounded Knapsack'],
   }),
-  m('N22', 3, 'BOSS', 'BOSS: VAULT DETONATOR', 'Vault Plus-Minus Lock', 'GHOST-7: "Wire a plus or minus sign onto every vault battery cell and count all paths hitting our target total. Crack IronCore\'s core, end Act II, and chase Kane to Citadel Zero!"', {
+  m('N22', 3, 'MAIN', 'OP: CARGO BALANCE', 'Twin Chopper Cargo Split', 'SGT. KNOX: "Twin transport choppers are idling outside the breached bay! Split every salvaged supply crate into two identically weighted cargo drops before we tackle Kane\'s final vault lock."', {
+    problemId: 'wf-partition-equal-subset', xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['0/1 Knapsack', 'Subset Sum'],
+  }),
+  m('N22', 4, 'BOSS', 'BOSS: VAULT DETONATOR', 'Vault Plus-Minus Lock', 'GHOST-7: "Wire a plus or minus sign onto every vault battery cell and count all paths hitting our target total. Crack IronCore\'s core, end Act II, and chase Kane to Citadel Zero!"', {
     problemId: 'wf-target-sum-ways', isBossHidden: true, xpReward: 370, estimatedDifficulty: 'Medium', recommendedTags: ['0/1 Knapsack'],
   }),
 
@@ -477,7 +486,7 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N23', 2, 'MAIN', 'OP: SAFE CROSSING', 'Lowest-Burn Path', 'SGT. KNOX: "Molten exhaust vents glow through the snow—every tile scorches our armor a different amount! Moving only right or down, plot the path to the blast door with the lowest burn."', {
     problemId: 'wf-min-path-sum', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['2D Grid DP'],
   }),
-  m('N23', 3, 'SIDE', 'RECON: BURNED LOGS', 'Burned Transcript Match', 'LT. ARIA: "Side find in the snowdrifts—two half-burned launch transcripts survived the shelling! Find the longest chain of matching letters appearing in the same order across both logs, gaps allowed."', {
+  m('N23', 3, 'MAIN', 'OP: BURNED LOGS', 'Burned Transcript Match', 'LT. ARIA: "Blast door\'s right ahead, and two half-burned launch transcripts just hit our receiver! Recover the longest matching letter chain across both logs so we can patch Kane\'s hijacked missile file."', {
     problemId: 'wf-lcs-length', xpReward: 150, estimatedDifficulty: 'Medium', recommendedTags: ['2D String DP'],
   }),
   m('N23', 4, 'BOSS', 'BOSS: CODE PATCH', 'Hijacked Missile Patch', 'VIKTOR KANE [INTERCEPT]: "The mountain countdown is roaring, Ghost-7! Patch my hijacked missile code back into your clean file using the fewest letter inserts, deletes, or swaps—if your fingers don\'t freeze first."', {
@@ -499,10 +508,13 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N25', 1, 'MAIN', 'OP: LOWEST TRACKER', 'Instant Low-Point Tracker', 'LT. ARIA: "We\'re inside Citadel Zero\'s roaring server core, and alerts are flooding in! Build a fast tracker supporting push, pop, top peek, and instant lookup of the current lowest reading."', {
     problemId: 'wf-min-stack-sim', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['System Design', 'Stack'],
   }),
-  m('N25', 2, 'MAIN', 'OP: FRESH MEMORY', 'Freshness Memory Vault', 'CPT. VANCE: "Core memory is maxed out as Kane hammers our override! Keep every lookup instant, and whenever space runs dry, evict whichever stored key has sat untouched the longest."', {
+  m('N25', 2, 'MAIN', 'OP: BEACON POOL', 'Frequency-Hopping Beacon Pool', 'CPT. VANCE: "Kane\'s wide-band radar sweep is locking onto static channels! Build an instant beacon pool supporting rapid registration, revocation, and uniform random frequency selection."', {
+    problemId: 'wf-randomized-set-sim', xpReward: 145, estimatedDifficulty: 'Medium', recommendedTags: ['System Design', 'Hash+Array'],
+  }),
+  m('N25', 3, 'MAIN', 'OP: FRESH MEMORY', 'Freshness Memory Vault', 'CPT. VANCE: "Core memory is maxed out as Kane hammers our override! Keep every lookup instant, and whenever space runs dry, evict whichever stored key has sat untouched the longest."', {
     problemId: 'wf-lru-cache-sim', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['System Design', 'Hash+DLL'],
   }),
-  m('N25', 3, 'BOSS', 'BOSS: BUSY MEMORY', 'Busy-Key Memory Vault', 'VIKTOR KANE [INTERCEPT]: "Not fast enough, Ghost-7—now my vault kicks out whichever key saw the fewest uses, dropping the oldest unused one on ties! Keep every step instant or lose the deck."', {
+  m('N25', 4, 'BOSS', 'BOSS: BUSY MEMORY', 'Busy-Key Memory Vault', 'VIKTOR KANE [INTERCEPT]: "Not fast enough, Ghost-7—now my vault kicks out whichever key saw the fewest uses, dropping the oldest unused one on ties! Keep every step instant or lose the deck."', {
     problemId: 'wf-lfu-cache-sim', isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['System Design'],
   }),
 
@@ -566,7 +578,10 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('V02', 1, 'MAIN', 'VAULT: LIVE TOTALS', 'Live Sector Power Totals', 'SGT. KNOX: "Cracking Black-Vault Drive Two now—unlike Drive One, these archived sensor values keep shifting live! Apply single-entry updates fast and total up any left-to-right slice without recounting from scratch."', {
     problemId: 'wf-fenwick-range-sum', xpReward: 175, estimatedDifficulty: 'Hard', recommendedTags: ['Fenwick BIT'],
   }),
-  m('V02', 2, 'BOSS', 'BOSS: RIGHT-SIDE DROPS', 'Right-Side Drop Counter', 'LT. ARIA: "Drive Two\'s lockdown guard caught our tap! For every single sensor reading recorded across Kane\'s log, count how many smaller readings show up anywhere to its right before the drive self-wipes."', {
+  m('V02', 2, 'MAIN', 'VAULT: SUBTREE TOTALS', 'Command Subtree Power Grid', 'LT. ARIA: "Deeper in Drive Two sits Kane\'s rooted hub hierarchy! Flatten the tree into continuous slices so we can apply live power updates and total entire subtrees instantly before the vault guard trips."', {
+    problemId: 'wf-euler-subtree-sum', xpReward: 195, estimatedDifficulty: 'Hard', recommendedTags: ['Euler Tour', 'Fenwick BIT', 'Segment Tree'],
+  }),
+  m('V02', 3, 'BOSS', 'BOSS: RIGHT-SIDE DROPS', 'Right-Side Drop Counter', 'LT. ARIA: "Drive Two\'s lockdown guard caught our tap! For every single sensor reading recorded across Kane\'s log, count how many smaller readings show up anywhere to its right before the drive self-wipes."', {
     problemId: 'wf-count-smaller-after', isBossHidden: true, xpReward: 420, estimatedDifficulty: 'Hard', recommendedTags: ['Fenwick BIT', 'Divide & Conquer'],
   }),
   m('V03', 1, 'MAIN', 'VAULT: BUNKER RINGS', 'Connected Bunker Groups', 'LT. ARIA: "Loading Black-Vault Drive Three from the wreckage—it reveals Kane\'s secret one-way bunker tunnels! Count how many tight bunker groups can all reach each other and circle right back again."', {

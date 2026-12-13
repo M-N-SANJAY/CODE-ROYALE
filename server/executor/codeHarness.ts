@@ -32,6 +32,8 @@ function jsParamDoc(type: ParamType): string {
       return 'ListNode';
     case 'TreeNode':
       return 'TreeNode';
+    case 'Node':
+      return 'Node';
   }
 }
 
@@ -62,6 +64,8 @@ function pyTypeHint(type: ParamType | ReturnType): string {
       return 'Optional[ListNode]';
     case 'TreeNode':
       return 'Optional[TreeNode]';
+    case 'Node':
+      return "Optional['Node']";
     case 'void':
       return 'None';
   }
@@ -91,6 +95,8 @@ function javaType(type: ParamType | ReturnType): string {
       return 'ListNode';
     case 'TreeNode':
       return 'TreeNode';
+    case 'Node':
+      return 'Node';
     case 'void':
       return 'void';
   }
@@ -120,6 +126,8 @@ function cppType(type: ParamType | ReturnType, isParam = false): string {
       return 'ListNode*';
     case 'TreeNode':
       return 'TreeNode*';
+    case 'Node':
+      return 'Node*';
     case 'void':
       return 'void';
   }
@@ -137,6 +145,11 @@ function usesTreeNode(sig?: FunctionSignature | null, problemType?: ProblemType)
   return sig.returnType === 'TreeNode' || sig.params.some((p) => p.type === 'TreeNode');
 }
 
+function usesGraphNode(sig?: FunctionSignature | null): boolean {
+  if (!sig) return false;
+  return sig.returnType === 'Node' || sig.params.some((p) => p.type === 'Node');
+}
+
 export function generateStarterBoilerplate(
   problemType: ProblemType,
   sig?: FunctionSignature | null
@@ -152,6 +165,7 @@ export function generateStarterBoilerplate(
 
   const hasLL = usesListNode(sig, problemType);
   const hasTree = usesTreeNode(sig, problemType);
+  const hasGraphNode = usesGraphNode(sig);
   const fn = sig.functionName || 'solve';
 
   const jsParams = sig.params.map((p) => p.name).join(', ');
@@ -179,6 +193,17 @@ export function generateStarterBoilerplate(
           ' */',
         ]
       : []),
+    ...(hasGraphNode
+      ? [
+          '/**',
+          ' * Definition for a _Node.',
+          ' * function Node(val, neighbors) {',
+          ' *     this.val = val === undefined ? 0 : val;',
+          ' *     this.neighbors = neighbors === undefined ? [] : neighbors;',
+          ' * };',
+          ' */',
+        ]
+      : []),
     '/**',
     ...sig.params.map((p) => ` * @param {${jsParamDoc(p.type)}} ${p.name}`),
     ` * @return {${jsReturnDoc(sig.returnType)}}`,
@@ -203,6 +228,15 @@ export function generateStarterBoilerplate(
           '#         self.val = val',
           '#         self.left = left',
           '#         self.right = right',
+        ]
+      : []),
+    ...(hasGraphNode
+      ? [
+          '# Definition for a Node.',
+          '# class Node:',
+          '#     def __init__(self, val = 0, neighbors = None):',
+          '#         self.val = val',
+          '#         self.neighbors = neighbors if neighbors is not None else []',
         ]
       : []),
   ].join('\n');
@@ -242,6 +276,29 @@ export function generateStarterBoilerplate(
           ' */',
         ]
       : []),
+    ...(hasGraphNode
+      ? [
+          '/*',
+          '// Definition for a Node.',
+          'class Node {',
+          '    public int val;',
+          '    public List<Node> neighbors;',
+          '    public Node() {',
+          '        val = 0;',
+          '        neighbors = new ArrayList<Node>();',
+          '    }',
+          '    public Node(int _val) {',
+          '        val = _val;',
+          '        neighbors = new ArrayList<Node>();',
+          '    }',
+          '    public Node(int _val, List<Node> _neighbors) {',
+          '        val = _val;',
+          '        neighbors = _neighbors;',
+          '    }',
+          '}',
+          '*/',
+        ]
+      : []),
   ].join('\n');
   const javaArgs = sig.params.map((p) => `${javaType(p.type)} ${p.name}`).join(', ');
 
@@ -273,6 +330,30 @@ export function generateStarterBoilerplate(
           ' *     TreeNode(int x, TreeNode *left, TreeNode *right) : val(x), left(left), right(right) {}',
           ' * };',
           ' */',
+        ]
+      : []),
+    ...(hasGraphNode
+      ? [
+          '/*',
+          '// Definition for a Node.',
+          'class Node {',
+          'public:',
+          '    int val;',
+          '    vector<Node*> neighbors;',
+          '    Node() {',
+          '        val = 0;',
+          '        neighbors = vector<Node*>();',
+          '    }',
+          '    Node(int _val) {',
+          '        val = _val;',
+          '        neighbors = vector<Node*>();',
+          '    }',
+          '    Node(int _val, vector<Node*> _neighbors) {',
+          '        val = _val;',
+          '        neighbors = _neighbors;',
+          '    }',
+          '};',
+          '*/',
         ]
       : []),
   ].join('\n');
@@ -475,6 +556,8 @@ ${code}
         return __buildLinkedList();
       case 'TreeNode':
         return __buildBinaryTree();
+      case 'Node':
+        return null;
     }
   }
 
@@ -816,6 +899,8 @@ function buildJavaWrapper(code: string, sig: FunctionSignature, hasLL: boolean, 
           return `ListNode arg${idx} = buildLinkedList();`;
         case 'TreeNode':
           return `TreeNode arg${idx} = buildBinaryTree();`;
+        case 'Node':
+          return `Node arg${idx} = null;`;
       }
     })
     .join('\n        ');
@@ -1162,6 +1247,8 @@ function buildCppWrapper(code: string, sig: FunctionSignature, hasLL: boolean, h
           return `ListNode* arg${idx} = __crBuildList();`;
         case 'TreeNode':
           return `TreeNode* arg${idx} = __crBuildTree();`;
+        case 'Node':
+          return `Node* arg${idx} = nullptr;`;
       }
     })
     .join('\n    ');
@@ -1484,7 +1571,7 @@ export function wrapUserCode(params: {
   const customDriver = harness.driverCode?.[language];
   if (customDriver && customDriver.includes('{{USER_CODE}}')) {
     const preparedCode =
-      language === 'java' ? code.replace(/public\s+class\s+Solution\b/g, 'class Solution') : code;
+      language === 'java' ? code.replace(/public\s+class\s+(?!Main\b)([A-Za-z_]\w*)\b/g, 'class $1') : code;
     return {
       wrappedCode: customDriver.replace('{{USER_CODE}}', preparedCode),
       usesSentinel: customDriver.includes(RESULT_START),

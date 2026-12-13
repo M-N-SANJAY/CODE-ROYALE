@@ -14,7 +14,8 @@ export type ParamType =
   | 'string[]'
   | 'int[][]'
   | 'ListNode'
-  | 'TreeNode';
+  | 'TreeNode'
+  | 'Node';
 export type ReturnType = ParamType | 'void';
 
 export interface FunctionParam {
