@@ -7,6 +7,7 @@ import {
   FileText,
   Lock,
   Search,
+  ShieldCheck,
   Sparkles,
   Target,
   X,
@@ -30,7 +31,7 @@ export type LocatorTrackFilter =
   | 'BLACK_VAULT'
   | 'ARSENAL';
 
-export type LocatorStatusFilter = 'ALL' | 'UNLOCKED' | 'CONQUERED' | 'LOCKED';
+export type LocatorStatusFilter = 'ALL' | 'UNLOCKED' | 'CLEARED' | 'CONQUERED' | 'LOCKED';
 
 interface NodeLocatorModalProps {
   isOpen: boolean;
@@ -84,7 +85,7 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
       const k = getSectorArcKey(s);
       const entry = totals.get(k) || { cleared: 0, total: 0 };
       entry.total += 1;
-      if (s.status === 'conquered' || s.status === 'skipped') {
+      if (s.status === 'cleared' || s.status === 'conquered' || s.status === 'skipped') {
         entry.cleared += 1;
       }
       totals.set(k, entry);
@@ -102,8 +103,9 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
       if (trackFilter === 'BLACK_VAULT' && s.track !== 'BLACK_VAULT') return false;
       if (trackFilter === 'ARSENAL' && !s.isStandalone) return false;
 
-      const effectiveStatus = s.status === 'skipped' ? 'conquered' : s.status;
+      const effectiveStatus = s.status === 'skipped' ? 'cleared' : s.status;
       if (statusFilter === 'UNLOCKED' && effectiveStatus !== 'unlocked' && effectiveStatus !== 'recon') return false;
+      if (statusFilter === 'CLEARED' && effectiveStatus !== 'cleared') return false;
       if (statusFilter === 'CONQUERED' && effectiveStatus !== 'conquered') return false;
       if (statusFilter === 'LOCKED' && effectiveStatus !== 'locked') return false;
 
@@ -211,7 +213,8 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
   const statusPills: Array<{ id: LocatorStatusFilter; label: string }> = [
     { id: 'ALL', label: 'All' },
     { id: 'UNLOCKED', label: 'Active' },
-    { id: 'CONQUERED', label: 'Cleared' },
+    { id: 'CLEARED', label: 'Cleared' },
+    { id: 'CONQUERED', label: 'Conquered' },
     { id: 'LOCKED', label: 'Locked' },
   ];
 
@@ -431,7 +434,8 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                       const isSelected = sec.id === selectedSectorId;
                       const isCursor = idx === clampedActiveIndex;
                       const isLocked = sec.status === 'locked';
-                      const isConquered = sec.status === 'conquered' || sec.status === 'skipped';
+                      const isConquered = sec.status === 'conquered';
+                      const isCleared = sec.status === 'cleared' || sec.status === 'skipped';
                       const statusMeta = getSectorStatusMeta(sec);
 
                       return (
@@ -460,6 +464,8 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                                 className={`cr-wf-rail-node ${
                                   isConquered
                                     ? 'is-conquered'
+                                    : isCleared
+                                    ? 'is-cleared'
                                     : sec.status === 'recon'
                                     ? 'is-info'
                                     : isLocked
@@ -469,6 +475,8 @@ export const NodeLocatorModal: React.FC<NodeLocatorModalProps> = ({
                                 aria-hidden="true"
                               >
                                 {isConquered ? (
+                                  <ShieldCheck size={13} strokeWidth={1.5} />
+                                ) : isCleared ? (
                                   <CheckCircle2 size={13} strokeWidth={1.5} />
                                 ) : isLocked ? (
                                   <Lock size={12} strokeWidth={1.5} />

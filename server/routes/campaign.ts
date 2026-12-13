@@ -183,8 +183,8 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
     sectorById.set(s.id, s);
   }
 
-  // Pass 1: evaluate sector unlock, conquest, skip, recon, and Arsenal gates
-  type SectorStatus = 'locked' | 'unlocked' | 'conquered' | 'skipped' | 'recon';
+  // Pass 1: evaluate sector unlock, cleared, conquest, skip, recon, and Arsenal gates
+  type SectorStatus = 'locked' | 'unlocked' | 'cleared' | 'conquered' | 'skipped' | 'recon';
   const sectorStatusMap = new Map<string, SectorStatus>();
   const sectorLockMeta = new Map<
     string,
@@ -198,15 +198,59 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
       mainSolved: number;
       playableMainTotal: number;
       playableMainSolved: number;
+      coreMainTotal: number;
+      coreMainSolved: number;
+      bossTotal: number;
+      bossSolved: number;
+      bossXpReward: number;
       allCoreMainsSolved: boolean;
     }
   >();
 
-  // Evaluate campaign nodes first (order_index ascending), then standalone ARSENAL
-  const orderedForEval = [...sectorRows].sort((a, b) => {
-    if (a.is_standalone !== b.is_standalone) return a.is_standalone - b.is_standalone;
-    return a.order_index - b.order_index;
-  });
+  // Evaluate campaign nodes in topological prerequisite order (order_index tie-breaker), then standalone ARSENAL last
+  const nonStandalone = sectorRows.filter((s) => !s.is_standalone).sort((a, b) => a.order_index - b.order_index);
+  const standaloneSectors = sectorRows.filter((s) => Boolean(s.is_standalone)).sort((a, b) => a.order_index - b.order_index);
+  const nonStandaloneMap = new Map(nonStandalone.map((s) => [s.id, s]));
+  const inDegree = new Map<string, number>();
+  const dependents = new Map<string, string[]>();
+
+  for (const s of nonStandalone) {
+    const prereqs = safeJsonArray<string>(s.prerequisites_json).filter((id) => nonStandaloneMap.has(id));
+    inDegree.set(s.id, prereqs.length);
+    for (const p of prereqs) {
+      const list = dependents.get(p) || [];
+      list.push(s.id);
+      dependents.set(p, list);
+    }
+  }
+
+  const topoQueue = nonStandalone
+    .filter((s) => (inDegree.get(s.id) || 0) === 0)
+    .sort((a, b) => a.order_index - b.order_index);
+  const orderedCampaign: SectorDbRow[] = [];
+  const visitedTopo = new Set<string>();
+
+  while (topoQueue.length > 0) {
+    const cur = topoQueue.shift()!;
+    if (visitedTopo.has(cur.id)) continue;
+    visitedTopo.add(cur.id);
+    orderedCampaign.push(cur);
+    for (const depId of dependents.get(cur.id) || []) {
+      const nextDeg = (inDegree.get(depId) || 0) - 1;
+      inDegree.set(depId, nextDeg);
+      if (nextDeg === 0) {
+        const depRow = nonStandaloneMap.get(depId);
+        if (depRow) {
+          topoQueue.push(depRow);
+          topoQueue.sort((a, b) => a.order_index - b.order_index);
+        }
+      }
+    }
+  }
+  for (const s of nonStandalone) {
+    if (!visitedTopo.has(s.id)) orderedCampaign.push(s);
+  }
+  const orderedForEval = [...orderedCampaign, ...standaloneSectors];
 
   for (const s of orderedForEval) {
     const rawMissions = missionsBySector.get(s.id) || [];
@@ -225,18 +269,39 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
         !m.is_boss_hidden &&
         safeJsonArray<string>(m.required_sectors_json).length === 0
     );
+    const playableBosses = rawMissions.filter(
+      (m) => m.problem_id && (m.mission_type === 'boss' || Boolean(m.is_boss_hidden))
+    );
 
     const playableMainSolved = playableMainAndBoss.filter(
       (m) => m.problem_id && solvedSet.has(m.problem_id)
     ).length;
-    const allCoreMainsSolved =
-      playableCoreMains.every((m) => m.problem_id && solvedSet.has(m.problem_id));
+    const playableCoreMainSolved = playableCoreMains.filter(
+      (m) => m.problem_id && solvedSet.has(m.problem_id)
+    ).length;
+    const playableBossSolved = playableBosses.filter(
+      (m) => m.problem_id && solvedSet.has(m.problem_id)
+    ).length;
+    const bossXpReward = playableBosses.reduce((sum, m) => sum + (m.xp_reward || 0), 0);
+
+    const allCoreMainsSolved = playableCoreMains.every(
+      (m) => Boolean(m.problem_id && solvedSet.has(m.problem_id))
+    );
+    const allBossesSolved = playableBosses.every(
+      (m) => Boolean(m.problem_id && solvedSet.has(m.problem_id))
+    );
+    const coreCleared =
+      playableCoreMains.length > 0 && playableCoreMainSolved === playableCoreMains.length;
+    const fullyConquered =
+      (playableCoreMains.length > 0 || playableBosses.length > 0) &&
+      allCoreMainsSolved &&
+      allBossesSolved;
 
     const prereqsMet =
       Boolean(s.is_standalone) ||
       prerequisites.every((preId) => {
         const st = sectorStatusMap.get(preId);
-        return st === 'conquered' || st === 'skipped' || st === 'recon';
+        return st === 'cleared' || st === 'conquered' || st === 'skipped' || st === 'recon';
       });
 
     const arsenalMissing = s.is_standalone
@@ -257,13 +322,12 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
 
     let status: SectorStatus = 'locked';
     if (s.is_standalone) {
-      status =
-        playableMainAndBoss.length > 0 && playableMainSolved === playableMainAndBoss.length
-          ? 'conquered'
-          : 'unlocked';
+      status = fullyConquered ? 'conquered' : 'unlocked';
     } else if (prereqsMet && !arsenalLocked) {
-      if (playableMainAndBoss.length > 0 && playableMainSolved === playableMainAndBoss.length) {
+      if (fullyConquered) {
         status = 'conquered';
+      } else if (coreCleared) {
+        status = 'cleared';
       } else if (isSkipped) {
         status = 'skipped';
       } else if (rawMissions.every((m) => !m.problem_id)) {
@@ -284,6 +348,11 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
       mainSolved: playableMainSolved,
       playableMainTotal: playableMainAndBoss.length,
       playableMainSolved,
+      coreMainTotal: playableCoreMains.length,
+      coreMainSolved: playableCoreMainSolved,
+      bossTotal: playableBosses.length,
+      bossSolved: playableBossSolved,
+      bossXpReward,
       allCoreMainsSolved,
     });
   }
@@ -319,6 +388,7 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
 
   // Pass 2: assemble response with strict boss redaction & cross-agent gates
   let totalXp = 0;
+  let clearedSectors = 0;
   let conqueredSectors = 0;
   let totalCampaignSectors = 0;
   let solvedMissions = 0;
@@ -338,6 +408,7 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
     if (!s.is_standalone && s.track !== 'BLACK_VAULT') {
       totalCampaignSectors++;
       if (status === 'conquered') conqueredSectors++;
+      if (status === 'cleared' || status === 'conquered' || status === 'skipped') clearedSectors++;
     }
 
     const sectorLocked = status === 'locked';
@@ -485,6 +556,11 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
       mainSolved: meta.mainSolved,
       playableMainTotal: meta.playableMainTotal,
       playableMainSolved: meta.playableMainSolved,
+      coreMainTotal: meta.coreMainTotal,
+      coreMainSolved: meta.coreMainSolved,
+      bossTotal: meta.bossTotal,
+      bossSolved: meta.bossSolved,
+      bossXpReward: meta.bossXpReward,
       caseFile,
       unlocksCrossMissions: crossUnlocksByAgent.get(s.id) || [],
       missions,
@@ -506,6 +582,7 @@ router.get('/campaign', requireAuth, (req: AuthenticatedRequest, res) => {
       nextRankTitle: rankMeta.nextRankTitle,
       nextRankXp: rankMeta.nextRankXp,
       conqueredSectors,
+      clearedSectors,
       totalSectors: totalCampaignSectors,
       solvedMissions,
       totalMissions,

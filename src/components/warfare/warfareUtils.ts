@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CampaignSector } from '../../types';
+import { CampaignSector, CampaignSectorStatus } from '../../types';
 
 export type WarfareTone = 'amber' | 'success' | 'danger' | 'info' | 'neutral';
 
@@ -71,10 +71,16 @@ export interface SectorStatusMeta {
   tone: WarfareTone;
 }
 
+export function isSectorAdvanced(status: CampaignSectorStatus): boolean {
+  return status === 'cleared' || status === 'conquered' || status === 'skipped' || status === 'recon';
+}
+
 export function getSectorStatusMeta(sector: CampaignSector): SectorStatusMeta {
   switch (sector.status) {
     case 'conquered':
-      return { label: 'Conquered', shortLabel: 'Cleared', tone: 'success' };
+      return { label: 'Conquered', shortLabel: 'Conquered', tone: 'success' };
+    case 'cleared':
+      return { label: 'Cleared', shortLabel: 'Cleared', tone: 'info' };
     case 'skipped':
       return { label: 'Bypassed', shortLabel: 'Bypassed', tone: 'info' };
     case 'recon':

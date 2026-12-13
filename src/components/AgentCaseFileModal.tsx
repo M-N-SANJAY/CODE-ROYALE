@@ -44,6 +44,8 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
   const statusBadgeLabel =
     sector.status === 'conquered'
       ? 'Division Conquered'
+      : sector.status === 'cleared'
+      ? 'Division Cleared'
       : pendingMission
       ? 'Pre-Op Briefing'
       : statusMeta.label;
@@ -73,7 +75,11 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                 </span>
                 <span
                   className={`cr-wf-badge ${
-                    sector.status === 'conquered' ? 'cr-wf-tone-success' : 'cr-wf-tone-amber'
+                    sector.status === 'conquered'
+                      ? 'cr-wf-tone-success'
+                      : sector.status === 'cleared'
+                      ? 'cr-wf-tone-info'
+                      : 'cr-wf-tone-amber'
                   }`}
                 >
                   {statusBadgeLabel}
@@ -275,7 +281,7 @@ export const AgentCaseFileModal: React.FC<AgentCaseFileModalProps> = ({
                 Joint-Ops Unlocks Across Other Divisions
               </h3>
               <p style={{ margin: '0 0 10px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                Conquering {sector.agentName} ({sector.code}) provides field clearance for these gated joint operations:
+                Conquering {sector.agentName} ({sector.code}, including its Division Boss) provides field clearance for these gated joint operations:
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {sector.unlocksCrossMissions.map((u, idx) => (

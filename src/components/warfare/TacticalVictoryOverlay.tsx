@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { ArrowRight, FileText, Map as MapIcon, ShieldCheck, Skull, Unlock, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileText, Map as MapIcon, ShieldCheck, Skull, Unlock, X } from 'lucide-react';
 import { ExecutionResult } from '../../services/codeRunner';
 import { CampaignNavContext, CampaignXpSnapshot } from '../../types';
 import { getCampaignVictoryPayoff } from '../../utils/militaryComms';
@@ -43,6 +43,7 @@ export const TacticalVictoryOverlay: React.FC<TacticalVictoryOverlayProps> = ({
           sectorCode: campaignNav.sectorCode,
           agentName: campaignNav.agentName,
           isBoss: campaignNav.isBoss,
+          sectorJustCleared: xpSnapshot?.sectorJustCleared ?? campaignNav.sectorJustCleared,
           sectorJustConquered: xpSnapshot?.sectorJustConquered ?? campaignNav.sectorJustConquered,
           nextMissionTitle: campaignNav.nextMission?.title ?? null,
           bossJustDecrypted: xpSnapshot?.bossJustDecrypted,
@@ -259,7 +260,7 @@ export const TacticalVictoryOverlay: React.FC<TacticalVictoryOverlayProps> = ({
                     </div>
                   )}
 
-                  {(xpSnapshot.bossJustDecrypted || xpSnapshot.sectorJustConquered) && (
+                  {(xpSnapshot.bossJustDecrypted || xpSnapshot.sectorJustCleared || xpSnapshot.sectorJustConquered) && (
                     <motion.div
                       initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -269,14 +270,25 @@ export const TacticalVictoryOverlay: React.FC<TacticalVictoryOverlayProps> = ({
                         ease: EASE_OUT_EXPO,
                       }}
                       className={`cr-vo-unlock-chip ${
-                        xpSnapshot.sectorJustConquered ? 'is-success' : 'is-amber'
+                        xpSnapshot.sectorJustConquered
+                          ? 'is-success'
+                          : xpSnapshot.sectorJustCleared
+                          ? 'is-info'
+                          : 'is-amber'
                       }`}
                     >
                       {xpSnapshot.sectorJustConquered ? (
                         <>
                           <ShieldCheck size={14} strokeWidth={1.5} aria-hidden="true" />
                           <span>
-                            SECTOR CONQUERED — Downstream routes unlocked on the Warfare Map.
+                            DIVISION CONQUERED — Full Boss Mastery achieved &amp; Joint Ops clearance granted.
+                          </span>
+                        </>
+                      ) : xpSnapshot.sectorJustCleared ? (
+                        <>
+                          <CheckCircle2 size={14} strokeWidth={1.5} aria-hidden="true" />
+                          <span>
+                            DIVISION CLEARED — Downstream divisions unlocked &amp; Final Boss decrypted.
                           </span>
                         </>
                       ) : (

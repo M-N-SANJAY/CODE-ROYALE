@@ -478,7 +478,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     storyBrief:
       '[ACT I FINALE : IRONCORE OUTER FIREWALL]\nCPT. VANCE: "Our birds own the sector sky again, and now only one massive armored firewall separates the border wall from IronCore Underground Base."\nLT. ARIA: "Its outer lock fires off colossal repeated calculations and scrambles giant access logs—plowing through them one slow step at a time will leave us pinned outside until dawn."\nVIKTOR KANE [INTERCEPT]: "Shivering outside my front gate, IronHorizon? Your little border raid ends right here on the concrete."\nGHOST-7: "Breaking his outer firewall apart piece by piece—stand back, Knox, we are going underground."',
     topics: ['Recursion Trees', 'Binary Exponentiation', 'Divide & Conquer', 'Call-Stack Framing'],
-    prerequisites: ['N01', 'N08'],
+    prerequisites: ['N01', 'N02'],
     mapX: 1175,
     mapY: 560,
     badgeTitle: 'Act I Tactician',
@@ -1032,7 +1032,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     storyBrief:
       '[ACT III : OBSIDIAN ECLIPSE CODENAME VAULT]\nLT. ARIA: "Above the server deck sits Citadel Zero\'s codename vault—Eclipse buried their real launch keys inside millions of fake callsigns, wildcard codes, and paired numeric keys that all share nearly identical openings."\nSGT. KNOX: "Checking that vault one callsign at a time will burn every last second on the launch clock!"\nCPT. VANCE: "Group every shared opening cleanly so you cut straight past the decoys, Ghost-7, and lock onto the strongest matching key pair."\nGHOST-7: "Sifting the codename vault now—pulling Kane\'s real callsigns into focus."',
     topics: ['Prefix Tries', 'Wildcard Trie DFS', 'Bitwise XOR Trie', 'Word Pruning'],
-    prerequisites: ['N13', 'N25'],
+    prerequisites: ['N03', 'N15'],
     arsenalRequiredCount: 5,
     mapX: 2645,
     mapY: 560,
@@ -1098,7 +1098,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     storyBrief:
       '[ACT III : CITADEL BROADCAST CORE]\nLT. ARIA: "One blast hatch from the summit launch room, Eclipse just jammed the radio deck with counterfeit broadcasts—endless streams of near-identical fake headers built to make simple scanners restart from scratch over and over."\nSGT. KNOX: "The summit hatch stays sealed until we catch every hidden trigger phrase inside that nonstop static!"\nCPT. VANCE: "Never waste steps backing up over chatter you already read, Ghost-7. Carry forward what already matched and blow the summit hatch wide open."',
     topics: ['KMP Prefix Function', 'Rabin-Karp Rolling Hash', 'Longest Happy Prefix', 'Anti-Collision Mod'],
-    prerequisites: ['N05', 'N26'],
+    prerequisites: ['N03', 'N05'],
     mapX: 2845,
     mapY: 490,
     badgeTitle: 'Cipher Interceptor',
@@ -1130,7 +1130,7 @@ export const WARFARE_SECTORS: WarfareSectorDef[] = [
     storyBrief:
       '[ACT III FINALE : CITADEL ZERO SUMMIT]\nVIKTOR KANE [INTERCEPT]: "Twenty-eight divisions broken?! Impossible! Raise the five-million Mass Prime Shield Array, stagger every missile shield-drop window, and lock down the forty-switch launch core! Nobody stops Eclipse!"\nLT. ARIA: "The silo roof is cranking open into the blizzard, Ghost-7! His shield drops only during peak overlapping power cycles, and the final kill-switch bank has too many switches to test blindly."\nCPT. VANCE: "Shatter his prime shield wall in one clean sweep, time every shield-drop window to the instant, and break that core lock wide open. End Operation IronHorizon right here!"\nGHOST-7: "Kill switch in sight—shutting Kane\'s missiles down for good."',
     topics: ['Sieve of Eratosthenes', 'Sweep Line Events', 'Active Heap Tracking', 'Meet in the Middle'],
-    prerequisites: ['N11', 'N24', 'N27'],
+    prerequisites: ['N11', 'N27'],
     arsenalRequiredCount: 6,
     mapX: 2845,
     mapY: 760,

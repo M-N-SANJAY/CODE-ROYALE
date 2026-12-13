@@ -1489,10 +1489,10 @@ function runWarfareCatalogSync(migrationKey: string, cleanStaleSectors = false):
       id, title, slug, difficulty, category, tags_json,
       time_limit_ms, memory_limit_mb, acceptance_rate, likes, dislikes,
       description, input_format, output_format, examples_json, constraints_json,
-      hints_json, boilerplate_json, problem_type, function_signature_json,
+      hints_json, boilerplate_json, problem_type, function_signature_json, driver_code_json,
       complexity_constraint, problem_rating, battle_tier,
       created_by, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       title = excluded.title,
       difficulty = excluded.difficulty,
@@ -1507,6 +1507,7 @@ function runWarfareCatalogSync(migrationKey: string, cleanStaleSectors = false):
       boilerplate_json = excluded.boilerplate_json,
       problem_type = excluded.problem_type,
       function_signature_json = excluded.function_signature_json,
+      driver_code_json = excluded.driver_code_json,
       complexity_constraint = excluded.complexity_constraint,
       problem_rating = excluded.problem_rating,
       battle_tier = excluded.battle_tier
@@ -1550,6 +1551,7 @@ function runWarfareCatalogSync(migrationKey: string, cleanStaleSectors = false):
       JSON.stringify(boilerplate),
       p.problemType,
       JSON.stringify(p.functionSignature),
+      p.driverCode ? JSON.stringify(p.driverCode) : null,
       p.complexityConstraint,
       p.problemRating,
       tier,
@@ -2059,6 +2061,74 @@ export function syncWarfareIronHorizonV18(
   if (applied) return;
 
   runWarfareCatalogSync('v18_ironhorizon_elaborative_story_catalog', true);
+
+  const updateProblemCopy = db.prepare(
+    `UPDATE problems
+     SET description = ?, input_format = ?, output_format = ?, examples_json = ?, hints_json = ?
+     WHERE id = ?`
+  );
+
+  for (const p of [...CAMPAIGN_PROBLEMS, ...WARFARE_PLAYABLE_PROBLEMS, ...coreSeedProblems]) {
+    updateProblemCopy.run(
+      p.description,
+      p.inputFormat,
+      p.outputFormat,
+      JSON.stringify(p.examples),
+      JSON.stringify(p.hints),
+      p.id
+    );
+  }
+
+  const sectorById = new Map(WARFARE_SECTORS.map((s) => [s.id, s]));
+  const readProb = db.prepare('SELECT description FROM problems WHERE id = ?');
+  const updateDesc = db.prepare('UPDATE problems SET description = ? WHERE id = ?');
+  const updateTitleAndDesc = db.prepare('UPDATE problems SET title = ?, description = ? WHERE id = ?');
+
+  for (const mission of WARFARE_MISSIONS) {
+    const row = readProb.get(mission.problemId) as { description: string } | undefined;
+    if (!row) continue;
+    const sector = sectorById.get(mission.sectorId);
+    const sceneLine = sector ? sector.storyBrief.split('\n')[0] || '' : '';
+    const briefed = composeStoryMissionBrief(
+      row.description,
+      sector?.agentName || mission.sectorId,
+      sceneLine,
+      mission.plannedTitle,
+      mission.storyHook
+    );
+    if (
+      mission.problemId.startsWith('wf-') ||
+      mission.problemId.startsWith('ars-') ||
+      mission.problemId.startsWith('camp-')
+    ) {
+      updateTitleAndDesc.run(mission.plannedTitle, briefed, mission.problemId);
+    } else {
+      updateDesc.run(briefed, mission.problemId);
+    }
+  }
+
+  db.prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationId,
+    new Date().toISOString()
+  );
+}
+
+export function syncWarfareIronHorizonV19(
+  coreSeedProblems: Array<{
+    id: string;
+    description: string;
+    inputFormat: string;
+    outputFormat: string;
+    examples: Array<{ input: string; output: string; explanation?: string }>;
+    hints: string[];
+  }> = []
+): void {
+  const db = getDb();
+  const migrationId = 'v19_ironhorizon_dag_and_curriculum_upgrade';
+  const applied = db.prepare('SELECT id FROM schema_migrations WHERE id = ?').get(migrationId);
+  if (applied) return;
+
+  runWarfareCatalogSync('v19_ironhorizon_dag_and_curriculum_catalog', true);
 
   const updateProblemCopy = db.prepare(
     `UPDATE problems

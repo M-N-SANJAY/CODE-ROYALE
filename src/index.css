@@ -2522,16 +2522,17 @@ select:focus {
   color: var(--verdict-ac-text);
 }
 
-.cr-wf-rail-node.is-active {
-  background: var(--accent-amber-bg);
-  border-color: var(--accent-amber-border);
-  color: var(--accent-amber-text);
-}
-
+.cr-wf-rail-node.is-cleared,
 .cr-wf-rail-node.is-info {
   background: var(--accent-blue-bg);
   border-color: var(--accent-blue-border);
   color: var(--accent-blue-text);
+}
+
+.cr-wf-rail-node.is-active {
+  background: var(--accent-amber-bg);
+  border-color: var(--accent-amber-border);
+  color: var(--accent-amber-text);
 }
 
 .cr-wf-mobile-rail {
@@ -2581,6 +2582,17 @@ select:focus {
   padding: 12px 18px;
   background: var(--accent-amber-bg);
   border-bottom: 1px solid var(--accent-amber-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cr-wf-cleared-strip {
+  padding: 10px 18px;
+  background: var(--accent-blue-bg);
+  border-bottom: 1px solid var(--accent-blue-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3242,6 +3254,7 @@ select:focus {
   }
   .cr-wf-stage-header,
   .cr-wf-lock-strip,
+  .cr-wf-cleared-strip,
   .cr-wf-brief-section,
   .cr-wf-ops-bar,
   .cr-wf-group-hdr,
@@ -8736,6 +8749,12 @@ select:focus {
   background: var(--accent-amber-bg);
   border-color: var(--accent-amber-border);
   color: var(--accent-amber-text);
+}
+
+.cr-vo-unlock-chip.is-info {
+  background: var(--accent-blue-bg);
+  border-color: var(--accent-blue-border);
+  color: var(--accent-blue-text);
 }
 
 .cr-vo-actions {

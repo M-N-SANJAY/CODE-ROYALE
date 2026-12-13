@@ -343,6 +343,7 @@ export function getCampaignVictoryPayoff(opts: {
   sectorCode: string;
   agentName: string;
   isBoss?: boolean;
+  sectorJustCleared?: boolean;
   sectorJustConquered?: boolean;
   nextMissionTitle?: string | null;
   bossJustDecrypted?: boolean;
@@ -351,8 +352,15 @@ export function getCampaignVictoryPayoff(opts: {
   if (opts.sectorJustConquered) {
     return {
       speaker: 'CPT. VANCE',
-      title: 'SECTOR BREACHED',
-      payoff: `${opts.sectorCode} (${opts.agentName}) is under IronHorizon control. Downstream tactical routes are now open.`,
+      title: 'DIVISION CONQUERED',
+      payoff: `${opts.sectorCode} (${opts.agentName}) is fully mastered. Boss clearance and Joint Ops access are now locked in.`,
+    };
+  }
+  if (opts.sectorJustCleared) {
+    return {
+      speaker: 'CPT. VANCE',
+      title: 'DIVISION CLEARED',
+      payoff: `All core operations in ${opts.sectorCode} (${opts.agentName}) passed. Downstream routes are open and the Division Boss is decrypted.`,
     };
   }
   if (opts.isBoss) {

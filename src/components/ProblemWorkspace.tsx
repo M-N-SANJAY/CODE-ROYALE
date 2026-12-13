@@ -821,11 +821,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
           const newSummary = updated.summary ?? prevSummary;
           const nowBossRedacted = Boolean(newSector?.missions.some((m) => m.isRedacted));
           const bossJustDecrypted = prevBossWasRedacted && !nowBossRedacted;
+          const sectorJustCleared = Boolean(
+            prevSector && newSector && prevSector.status !== 'cleared' && newSector.status === 'cleared'
+          );
           const sectorJustConquered = Boolean(
             prevSector && newSector && prevSector.status !== 'conquered' && newSector.status === 'conquered'
           );
 
-          if (bossJustDecrypted || sectorJustConquered) {
+          if (bossJustDecrypted || sectorJustCleared || sectorJustConquered) {
             if (unlockAudioTimerRef.current !== null) {
               window.clearTimeout(unlockAudioTimerRef.current);
             }
@@ -856,6 +859,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               newSectorSolved: newSector?.playableMainSolved ?? prevSector?.playableMainSolved ?? 0,
               sectorTotal: newSector?.playableMainTotal ?? prevSector?.playableMainTotal ?? 0,
               bossJustDecrypted,
+              sectorJustCleared,
               sectorJustConquered,
               wasAlreadySolved,
             },
@@ -1092,6 +1096,7 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                   isBoss: nextCampMission.missionType === 'boss' || nextCampMission.isBossHidden,
                 }
               : null,
+          sectorJustCleared: campSector.status === 'cleared',
           sectorJustConquered: campSector.status === 'conquered',
           onGoPrev: prevCampMission?.problemId
             ? () => onSelectCampaignProblem(prevCampMission.problemId!)

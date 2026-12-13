@@ -1380,8 +1380,10 @@ export function wrapUserCode(params: {
 
   const customDriver = harness.driverCode?.[language];
   if (customDriver && customDriver.includes('{{USER_CODE}}')) {
+    const preparedCode =
+      language === 'java' ? code.replace(/public\s+class\s+Solution\b/g, 'class Solution') : code;
     return {
-      wrappedCode: customDriver.replace('{{USER_CODE}}', code),
+      wrappedCode: customDriver.replace('{{USER_CODE}}', preparedCode),
       usesSentinel: customDriver.includes(RESULT_START),
     };
   }

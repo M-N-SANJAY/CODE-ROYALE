@@ -1,4 +1,4 @@
-import { Difficulty, FunctionSignature, ProblemType } from './types.ts';
+import { Difficulty, FunctionSignature, Language, ProblemType } from './types.ts';
 import { WARFARE_ACT2_PROBLEMS } from './warfareProblemsAct2.ts';
 import { WARFARE_ACT3_PROBLEMS } from './warfareProblemsAct3.ts';
 
@@ -15,6 +15,7 @@ export interface WarfareProblemSeed {
   memoryLimitMb: number;
   problemType: ProblemType;
   functionSignature: FunctionSignature;
+  driverCode?: Partial<Record<Language, string>> | null;
   description: string;
   inputFormat: string;
   outputFormat: string;
@@ -746,6 +747,355 @@ const WARFARE_BASE_PROBLEMS: WarfareProblemSeed[] = [
     ],
     hiddenTestCases: [
       { id: 'tc-wf-mkl-h1', input: '[[],[1],[2,3]]', expectedOutput: '[1,2,3]' },
+    ],
+  },
+  {
+    id: 'wf-linked-list-cycle',
+    title: 'Endless Relay Loop',
+    slug: 'wf-relay-loop-cycle-detection',
+    difficulty: 'Easy',
+    problemRating: 1140,
+    complexityConstraint: '<= O(n)',
+    category: 'Linked Lists',
+    tags: ['Linked List', 'Two Pointers'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'linked_list',
+    functionSignature: {
+      functionName: 'hasCycle',
+      params: [{ name: 'head', type: 'ListNode' }],
+      returnType: 'boolean',
+    },
+    driverCode: {
+      javascript: `function ListNode(val, next) { this.val = (val === undefined ? 0 : val); this.next = (next === undefined ? null : next); }
+
+{{USER_CODE}}
+
+;(function __crRun() {
+  const fs = require('fs');
+  const __raw = fs.readFileSync(0, 'utf8');
+  const __lines = __raw.replace(/\\r\\n/g, '\\n').replace(/\\r/g, '\\n').split('\\n');
+  while (__lines.length > 0 && __lines[__lines.length - 1] === '') __lines.pop();
+  let __li = 0;
+  function __nextNonEmpty() {
+    while (__li < __lines.length && __lines[__li].trim() === '') __li++;
+    return __li < __lines.length ? __lines[__li++].trim() : '';
+  }
+
+  const first = __nextNonEmpty();
+  let vals = [];
+  if (first && first !== '0' && first !== '[]') {
+    if (first.startsWith('[')) {
+      vals = JSON.parse(first).map(Number);
+    } else {
+      const count = parseInt(first, 10);
+      if (Number.isFinite(count) && count > 0) {
+        const tokens = [];
+        while (tokens.length < count && __li < __lines.length) {
+          tokens.push(...__lines[__li++].trim().split(/[\\s,]+/).filter(Boolean));
+        }
+        vals = tokens.slice(0, count).map(Number);
+      }
+    }
+  }
+  const posRaw = __nextNonEmpty();
+  const pos = posRaw !== '' ? parseInt(posRaw, 10) : -1;
+
+  const nodes = vals.map((v) => new ListNode(v));
+  for (let i = 0; i + 1 < nodes.length; i++) nodes[i].next = nodes[i + 1];
+  if (nodes.length > 0 && Number.isFinite(pos) && pos >= 0 && pos < nodes.length) {
+    nodes[nodes.length - 1].next = nodes[pos];
+  }
+  const head = nodes.length > 0 ? nodes[0] : null;
+
+  let __fn = null;
+  if (typeof Solution === 'function') {
+    const __sol = new Solution();
+    if (typeof __sol.hasCycle === 'function') __fn = (h) => __sol.hasCycle(h);
+  }
+  if (!__fn && typeof hasCycle === 'function') __fn = hasCycle;
+  if (!__fn) throw new Error('Function "hasCycle" was not found. Keep the starter function signature.');
+
+  const __res = Boolean(__fn(head));
+  process.stdout.write('\\n__CR_RESULT_START__\\n' + (__res ? 'true' : 'false') + '\\n__CR_RESULT_END__\\n');
+})();
+`,
+      python: `import sys
+import json
+from typing import List, Optional, Dict, Set, Tuple, Any
+
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+{{USER_CODE}}
+
+def __cr_run():
+    raw = sys.stdin.read()
+    lines = raw.replace("\\r\\n", "\\n").replace("\\r", "\\n").split("\\n")
+    while lines and lines[-1] == "":
+        lines.pop()
+    li = 0
+
+    def next_non_empty():
+        nonlocal li
+        while li < len(lines) and lines[li].strip() == "":
+            li += 1
+        if li < len(lines):
+            val = lines[li].strip()
+            li += 1
+            return val
+        return ""
+
+    first = next_non_empty()
+    vals = []
+    if first and first not in ("0", "[]"):
+        if first.startswith("["):
+            vals = [int(x) for x in json.loads(first)]
+        else:
+            count = int(first)
+            if count > 0:
+                tokens = []
+                while len(tokens) < count and li < len(lines):
+                    tokens.extend(lines[li].replace(",", " ").split())
+                    li += 1
+                vals = [int(x) for x in tokens[:count]]
+
+    pos_raw = next_non_empty()
+    pos = int(pos_raw) if pos_raw != "" else -1
+
+    nodes = [ListNode(v) for v in vals]
+    for i in range(len(nodes) - 1):
+        nodes[i].next = nodes[i + 1]
+    if nodes and 0 <= pos < len(nodes):
+        nodes[-1].next = nodes[pos]
+    head = nodes[0] if nodes else None
+
+    if "Solution" in globals() and hasattr(Solution, "hasCycle"):
+        res = bool(Solution().hasCycle(head))
+    elif "hasCycle" in globals() and callable(globals()["hasCycle"]):
+        res = bool(globals()["hasCycle"](head))
+    else:
+        raise RuntimeError("Function 'hasCycle' was not found. Keep the starter Solution method signature.")
+
+    sys.stdout.write("\\n__CR_RESULT_START__\\n" + ("true" if res else "false") + "\\n__CR_RESULT_END__\\n")
+
+if __name__ == "__main__":
+    __cr_run()
+`,
+      java: `import java.util.*;
+import java.io.*;
+
+class ListNode {
+    int val;
+    ListNode next;
+    ListNode() {}
+    ListNode(int val) { this.val = val; }
+    ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+}
+
+{{USER_CODE}}
+
+public class Main {
+    static List<String> lines = new ArrayList<>();
+    static int li = 0;
+
+    static String nextNonEmpty() {
+        while (li < lines.size() && lines.get(li).trim().isEmpty()) li++;
+        return li < lines.size() ? lines.get(li++).trim() : "";
+    }
+
+    static int[] parseIntArray(String s) {
+        String t = s == null ? "" : s.trim();
+        if (t.isEmpty() || t.equals("[]")) return new int[0];
+        t = t.replace("[", "").replace("]", "").replace(",", " ").trim();
+        if (t.isEmpty()) return new int[0];
+        String[] parts = t.split("\\\\s+");
+        int[] res = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) res[i] = Integer.parseInt(parts[i]);
+        return res;
+    }
+
+    public static void main(String[] args) throws Exception {
+        byte[] allBytes = System.in.readAllBytes();
+        String rawNorm = new String(allBytes, "UTF-8").replace("\\r\\n", "\\n").replace("\\r", "\\n");
+        for (String s : rawNorm.split("\\n", -1)) lines.add(s);
+        while (!lines.isEmpty() && lines.get(lines.size() - 1).isEmpty()) lines.remove(lines.size() - 1);
+
+        String first = nextNonEmpty();
+        List<Integer> vals = new ArrayList<>();
+        if (!first.isEmpty() && !first.equals("0") && !first.equals("[]")) {
+            if (first.startsWith("[")) {
+                for (int v : parseIntArray(first)) vals.add(v);
+            } else {
+                int count = Integer.parseInt(first);
+                while (vals.size() < count && li < lines.size()) {
+                    for (String tok : lines.get(li++).replace(",", " ").trim().split("\\\\s+")) {
+                        if (!tok.isEmpty() && vals.size() < count) vals.add(Integer.parseInt(tok));
+                    }
+                }
+            }
+        }
+        String posRaw = nextNonEmpty();
+        int pos = posRaw.isEmpty() ? -1 : Integer.parseInt(posRaw);
+
+        ListNode[] nodes = new ListNode[vals.size()];
+        for (int i = 0; i < vals.size(); i++) nodes[i] = new ListNode(vals.get(i));
+        for (int i = 0; i + 1 < nodes.length; i++) nodes[i].next = nodes[i + 1];
+        if (nodes.length > 0 && pos >= 0 && pos < nodes.length) {
+            nodes[nodes.length - 1].next = nodes[pos];
+        }
+        ListNode head = nodes.length > 0 ? nodes[0] : null;
+
+        Solution sol = new Solution();
+        boolean res = sol.hasCycle(head);
+        System.out.print("\\n__CR_RESULT_START__\\n" + (res ? "true" : "false") + "\\n__CR_RESULT_END__\\n");
+    }
+}
+`,
+      cpp: `#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <unordered_set>
+#include <unordered_map>
+#include <algorithm>
+using namespace std;
+
+struct ListNode {
+    int val;
+    ListNode *next;
+    ListNode() : val(0), next(nullptr) {}
+    ListNode(int x) : val(x), next(nullptr) {}
+    ListNode(int x, ListNode *next) : val(x), next(next) {}
+};
+
+{{USER_CODE}}
+
+static vector<string> __crLines;
+static size_t __crLi = 0;
+
+static string __crTrim(const string& s) {
+    size_t a = s.find_first_not_of(" \\t\\r\\n");
+    if (a == string::npos) return "";
+    size_t b = s.find_last_not_of(" \\t\\r\\n");
+    return s.substr(a, b - a + 1);
+}
+
+static string __crNextNonEmpty() {
+    while (__crLi < __crLines.size() && __crTrim(__crLines[__crLi]).empty()) __crLi++;
+    if (__crLi < __crLines.size()) return __crTrim(__crLines[__crLi++]);
+    return "";
+}
+
+static vector<int> __crParseIntArr(string s) {
+    for (char& c : s) {
+        if (c == '[' || c == ']' || c == ',') c = ' ';
+    }
+    stringstream ss(s);
+    vector<int> res;
+    int x;
+    while (ss >> x) res.push_back(x);
+    return res;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    string __crRaw((istreambuf_iterator<char>(cin)), istreambuf_iterator<char>());
+    string __crRawNorm;
+    for (size_t i = 0; i < __crRaw.size(); i++) {
+        if (__crRaw[i] == '\\r') {
+            if (i + 1 < __crRaw.size() && __crRaw[i + 1] == '\\n') i++;
+            __crRawNorm.push_back('\\n');
+        } else {
+            __crRawNorm.push_back(__crRaw[i]);
+        }
+    }
+    string cur;
+    for (char c : __crRawNorm) {
+        if (c == '\\n') { __crLines.push_back(cur); cur.clear(); }
+        else cur.push_back(c);
+    }
+    __crLines.push_back(cur);
+    while (!__crLines.empty() && __crLines.back().empty()) __crLines.pop_back();
+
+    string first = __crNextNonEmpty();
+    vector<int> vals;
+    if (!first.empty() && first != "0" && first != "[]") {
+        if (first.front() == '[') {
+            vals = __crParseIntArr(first);
+        } else {
+            int count = stoi(first);
+            while ((int)vals.size() < count && __crLi < __crLines.size()) {
+                for (int v : __crParseIntArr(__crLines[__crLi++])) {
+                    if ((int)vals.size() < count) vals.push_back(v);
+                }
+            }
+        }
+    }
+    string posRaw = __crNextNonEmpty();
+    int pos = posRaw.empty() ? -1 : stoi(posRaw);
+
+    vector<ListNode*> nodes;
+    nodes.reserve(vals.size());
+    for (int v : vals) nodes.push_back(new ListNode(v));
+    for (size_t i = 0; i + 1 < nodes.size(); i++) nodes[i]->next = nodes[i + 1];
+    if (!nodes.empty() && pos >= 0 && pos < (int)nodes.size()) {
+        nodes.back()->next = nodes[pos];
+    }
+    ListNode* head = nodes.empty() ? nullptr : nodes[0];
+
+    Solution __sol;
+    bool __res = __sol.hasCycle(head);
+    cout << "\\n__CR_RESULT_START__\\n" << (__res ? "true" : "false") << "\\n__CR_RESULT_END__\\n";
+    return 0;
+}
+`,
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'Deep inside the dark fiber maintenance tunnel beneath Red Dam, Sgt. Knox waves his headlamp over a tangled bundle of armored relay cables. Some of the lines run cleanly to an open terminal end (`null`), while Viktor Kane\'s saboteurs spliced other lines right back onto an earlier junction—creating an endless signal trap that stalls our scout probes in infinite loops.\n\n' +
+      'Lt. Aria patches Ghost-7\'s scanner onto the starting station `head` of the one-way relay chain. Determine whether following the `.next` links starting at `head` ever circles back onto any previously visited node, or eventually reaches the end of the line.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `head` of a singly linked list. Return `true` if there is a **cycle** (a loop where some node\'s `.next` pointer points back to an earlier node in the chain, or even to itself), and `false` if following `.next` eventually reaches `null`. If the list is empty (`head` is `null`), return `false`.',
+    inputFormat:
+      'Line 1: node values in array format (e.g. `[3,2,0,-4]`) or `[]` for an empty list.\n' +
+      'Line 2: `pos` (0-based index of the node that the tail links back to, or `-1` if there is no cycle; your function only receives `head`).',
+    outputFormat: 'Return `true` if the linked list contains a cycle, or `false` otherwise.',
+    examples: [
+      {
+        input: '[3,2,0,-4]\n1',
+        output: 'true',
+        explanation: 'The tail node (-4) connects back to the node at index 1 (value 2), forming a loop.',
+      },
+      {
+        input: '[1,2]\n0',
+        output: 'true',
+        explanation: 'The tail node (2) connects back to index 0 (value 1).',
+      },
+      {
+        input: '[1]\n-1',
+        output: 'false',
+        explanation: 'Node 1 points to null, so there is no cycle.',
+      },
+    ],
+    constraints: ['0 <= nodes <= 10^4', '-10^5 <= Node.val <= 10^5', 'pos is -1 or a valid 0-based index'],
+    hints: [
+      'Use two cursors starting at `head`: a slow cursor moving 1 step at a time and a fast cursor moving 2 steps at a time.',
+      'If there is no cycle, the fast cursor reaches `null`. If there is a cycle, the fast cursor will eventually lap and meet the slow cursor inside the loop using O(1) extra memory.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-llc-s1', input: '[3,2,0,-4]\n1', expectedOutput: 'true' },
+      { id: 'tc-wf-llc-s2', input: '[1,2]\n0', expectedOutput: 'true' },
+      { id: 'tc-wf-llc-s3', input: '[1]\n-1', expectedOutput: 'false' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-llc-h1', input: '[]\n-1', expectedOutput: 'false' },
+      { id: 'tc-wf-llc-h2', input: '[7]\n0', expectedOutput: 'true' },
+      { id: 'tc-wf-llc-h3', input: '[1,2,3,4,5]\n-1', expectedOutput: 'false' },
+      { id: 'tc-wf-llc-h4', input: '[10,20,30,40,50,60]\n3', expectedOutput: 'true' },
     ],
   },
 

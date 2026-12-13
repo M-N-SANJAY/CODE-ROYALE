@@ -781,6 +781,121 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
       { id: 'tc-wf-tmps-h2', input: '[2,-1]', expectedOutput: '2' },
     ],
   },
+  {
+    id: 'wf-tree-level-order',
+    title: 'Level-by-Level Shaft Scan',
+    slug: 'wf-binary-tree-level-order',
+    difficulty: 'Medium',
+    problemRating: 1280,
+    complexityConstraint: '<= O(n)',
+    category: 'Binary Trees',
+    tags: ['Binary Tree', 'BFS'],
+    timeLimitMs: 1600,
+    memoryLimitMb: 256,
+    problemType: 'binary_tree',
+    functionSignature: {
+      functionName: 'levelOrder',
+      params: [{ name: 'root', type: 'TreeNode' }],
+      returnType: 'int[][]',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'Beneath the main catwalk of IronCore\'s underground server shaft, thick armored glass divides the relay stations into descending tiers from the top junction `root` down into the cooling floor. Before Sgt. Knox lowers the squad\'s breach ropes, Captain Vance orders a clean floor-by-floor sweep so our team knows every station guarding each tier.\n\n' +
+      'Lt. Aria links the recon drone camera onto Ghost-7\'s display, streaming the binary server tree rooted at `root`. Group every relay station value tier by tier from top to bottom—and from left to right across each tier—so our breach map accounts for every floor.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `root` of a binary tree. Return the **level-by-level** node values as a 2D array: one inner array per depth level, ordered from the root level down to the deepest level, with node values inside each level ordered strictly from **left to right**. If the tree is empty (`root` is `null`), return an empty array `[]`.',
+    inputFormat: 'The `root` of a binary tree given in level-order array format (`[]` for an empty tree).',
+    outputFormat: 'Return a 2D integer array containing each level\'s node values from left to right.',
+    examples: [
+      {
+        input: '[3,9,20,null,null,15,7]',
+        output: '[[3],[9,20],[15,7]]',
+        explanation: 'Level 0 holds [3], level 1 holds [9, 20], and level 2 holds [15, 7].',
+      },
+      {
+        input: '[1]',
+        output: '[[1]]',
+        explanation: 'Only the root node exists on a single level.',
+      },
+      {
+        input: '[]',
+        output: '[]',
+        explanation: 'An empty tree produces an empty list of levels.',
+      },
+    ],
+    constraints: ['0 <= nodes <= 2000', '-1000 <= Node.val <= 1000'],
+    hints: [
+      'Use a queue for Breadth-First Search (BFS), starting with `root` if it is non-null.',
+      'At the start of each level, record the current queue size `levelCount` so you pop and group exactly that many nodes before moving to the next level.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-tlo-s1', input: '[3,9,20,null,null,15,7]', expectedOutput: '[[3],[9,20],[15,7]]' },
+      { id: 'tc-wf-tlo-s2', input: '[1]', expectedOutput: '[[1]]' },
+      { id: 'tc-wf-tlo-s3', input: '[]', expectedOutput: '[]' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-tlo-h1', input: '[1,2,3,4,null,null,5]', expectedOutput: '[[1],[2,3],[4,5]]' },
+      { id: 'tc-wf-tlo-h2', input: '[1,null,2,null,3,null,4]', expectedOutput: '[[1],[2],[3],[4]]' },
+      { id: 'tc-wf-tlo-h3', input: '[10,5,15,3,7,12,18]', expectedOutput: '[[10],[5,15],[3,7,12,18]]' },
+    ],
+  },
+  {
+    id: 'wf-binary-tree-lca',
+    title: 'Common Relay Junction',
+    slug: 'wf-binary-tree-lca',
+    difficulty: 'Medium',
+    problemRating: 1420,
+    complexityConstraint: '<= O(n)',
+    category: 'Binary Trees',
+    tags: ['Binary Tree', 'DFS', 'LCA'],
+    timeLimitMs: 1600,
+    memoryLimitMb: 256,
+    problemType: 'binary_tree',
+    functionSignature: {
+      functionName: 'lowestCommonAncestor',
+      params: [
+        { name: 'root', type: 'TreeNode' },
+        { name: 'p', type: 'int' },
+        { name: 'q', type: 'int' },
+      ],
+      returnType: 'int',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'Midway down the server shaft, two encrypted enemy signal relays `p` and `q` flare active on opposite wings of IronCore\'s unsorted distribution tree. Unlike the ordered security vaults deeper inside the base, this shaft\'s station IDs follow no numeric left-or-right sorting rule—nodes sit wherever Kane\'s technicians bolted the racks.\n\n' +
+      'Sgt. Knox holds a single directional jammer clamp ready to sever power to both `p` and `q` at once without darkening the rest of the shaft. Ghost-7 must trace the general binary tree from `root` and return the integer ID of the deepest shared station sitting above both `p` and `q`.\n\n' +
+      '### Your Task\n\n' +
+      'You are given the `root` of a binary tree with unique integer values (not necessarily a Binary Search Tree), along with two distinct integer node values `p` and `q` that are both guaranteed to exist in the tree.\n\n' +
+      'Find the **deepest node** in the tree that contains both `p` and `q` anywhere within its subtree (a node counts as part of its own subtree, so if `p` is an ancestor of `q`, then `p` itself is the answer). Return that node\'s integer value.',
+    inputFormat: 'Line 1: the `root` of a binary tree in level-order array format.\nLine 2: integer `p`.\nLine 3: integer `q`.',
+    outputFormat: 'Return the integer value of the deepest shared ancestor node containing both `p` and `q`.',
+    examples: [
+      {
+        input: '[3,5,1,6,2,0,8,null,null,7,4]\n5\n1',
+        output: '3',
+        explanation: '5 is in the left subtree of 3 and 1 is in the right subtree of 3, so 3 is the deepest node above both.',
+      },
+      {
+        input: '[3,5,1,6,2,0,8,null,null,7,4]\n5\n4',
+        output: '5',
+        explanation: 'Node 4 sits inside the subtree rooted at 5, and a node counts as an ancestor of itself, so 5 is the answer.',
+      },
+    ],
+    constraints: ['2 <= nodes <= 10^4', 'All Node.val are unique', 'p != q and both p and q exist in the tree'],
+    hints: [
+      'Run a bottom-up Depth-First Search (DFS): if the current node is null or its value equals p or q, return the current node immediately.',
+      'Otherwise search left and right subtrees. If both sides return non-null results, the current node is the Lowest Common Ancestor; if only one side is non-null, pass that side upward.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-btlca-s1', input: '[3,5,1,6,2,0,8,null,null,7,4]\n5\n1', expectedOutput: '3' },
+      { id: 'tc-wf-btlca-s2', input: '[3,5,1,6,2,0,8,null,null,7,4]\n5\n4', expectedOutput: '5' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-btlca-h1', input: '[1,2]\n1\n2', expectedOutput: '1' },
+      { id: 'tc-wf-btlca-h2', input: '[3,5,1,6,2,0,8,null,null,7,4]\n6\n4', expectedOutput: '5' },
+      { id: 'tc-wf-btlca-h3', input: '[10,20,30,40,50,60,70]\n60\n70', expectedOutput: '30' },
+    ],
+  },
 
   // ==================== N16: ARBITER SEARCH TREES (BST) ====================
   {
@@ -1829,6 +1944,63 @@ export const WARFARE_ACT2_PROBLEMS: WarfareProblemSeed[] = [
     hiddenTestCases: [
       { id: 'tc-wf-dw-h1', input: '06', expectedOutput: '0' },
       { id: 'tc-wf-dw-h2', input: '11106', expectedOutput: '2' },
+    ],
+  },
+  {
+    id: 'wf-word-break',
+    title: 'Callsign Stream Split',
+    slug: 'wf-callsign-word-break',
+    difficulty: 'Medium',
+    problemRating: 1440,
+    complexityConstraint: '<= O(n^2)',
+    category: '1D Dynamic Programming',
+    tags: ['Dynamic Programming', 'Hash Table', 'String'],
+    timeLimitMs: 1800,
+    memoryLimitMb: 256,
+    problemType: 'function',
+    functionSignature: {
+      functionName: 'wordBreak',
+      params: [
+        { name: 's', type: 'string' },
+        { name: 'wordDict', type: 'string[]' },
+      ],
+      returnType: 'boolean',
+    },
+    description:
+      '### Field Scenario\n\n' +
+      'While sweeping IronCore\'s strategy bunker, Lt. Aria catches a long lowercase transmission `s` jammed together with every space stripped out. Obsidian Eclipse units compress their patrol orders by gluing standard tactical codewords from an approved roster `wordDict` end to end—allowing the same codeword to appear multiple times or not at all.\n\n' +
+      'Captain Vance needs to know right away whether `s` is a genuine Eclipse order or pure decoy noise meant to stall our advance. Check whether the entire string `s` can be cleanly partitioned into one or more words taken from `wordDict`.\n\n' +
+      '### Your Task\n\n' +
+      'You are given a non-empty lowercase string `s` and an array of non-empty lowercase strings `wordDict`. Return `true` if `s` can be split into a space-separated sequence of **one or more** dictionary words from `wordDict`, and `false` otherwise.\n\n' +
+      'Note that the same word in `wordDict` may be reused any number of times when splitting `s`, and every character of `s` must be covered with no leftovers or overlaps.',
+    inputFormat: 'Line 1: string `s`.\nLine 2: array of dictionary words `wordDict` (e.g. `["iron","horizon"]`).',
+    outputFormat: 'Return `true` if `s` can be segmented completely using words from `wordDict`, or `false` otherwise.',
+    examples: [
+      {
+        input: 'ironhorizon\n["iron","horizon"]',
+        output: 'true',
+        explanation: '"ironhorizon" splits cleanly into "iron" + "horizon", both present in wordDict.',
+      },
+      {
+        input: 'catsandog\n["cats","dog","sand","and","cat"]',
+        output: 'false',
+        explanation: 'Every valid prefix ("cat" + "sand" or "cats" + "and") leaves "og", which is not in wordDict.',
+      },
+    ],
+    constraints: ['1 <= s.length <= 300', '1 <= wordDict.length <= 1000', '1 <= wordDict[i].length <= 20'],
+    hints: [
+      'Put every word from `wordDict` into a Hash Set for O(1) lookup, and track `dp[i]` = whether the prefix `s[0..i)` of length `i` can be segmented.',
+      'Start with `dp[0] = true`. For each end position `i` from `1` to `s.length`, mark `dp[i] = true` if there exists any split point `j < i` where `dp[j]` is `true` and `s.slice(j, i)` is in the set.',
+    ],
+    sampleTestCases: [
+      { id: 'tc-wf-wb-s1', input: 'ironhorizon\n["iron","horizon"]', expectedOutput: 'true' },
+      { id: 'tc-wf-wb-s2', input: 'radaralert\n["radar","alert"]', expectedOutput: 'true' },
+      { id: 'tc-wf-wb-s3', input: 'catsandog\n["cats","dog","sand","and","cat"]', expectedOutput: 'false' },
+    ],
+    hiddenTestCases: [
+      { id: 'tc-wf-wb-h1', input: 'applepenapple\n["apple","pen"]', expectedOutput: 'true' },
+      { id: 'tc-wf-wb-h2', input: 'aaaaaaa\n["aaaa","aaa"]', expectedOutput: 'true' },
+      { id: 'tc-wf-wb-h3', input: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab\n["a","aa","aaa","aaaa","aaaaa"]', expectedOutput: 'false' },
     ],
   },
 

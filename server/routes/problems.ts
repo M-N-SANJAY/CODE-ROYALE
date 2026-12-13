@@ -63,7 +63,42 @@ function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
-function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
+interface CampaignOrderingMeta {
+  sectorCode: string;
+  orderRank: number;
+}
+
+function getCampaignOrderingMap(): Map<string, CampaignOrderingMeta> {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT m.problem_id, s.code AS sector_code, s.order_index AS sector_order,
+              s.is_standalone, m.order_index AS mission_order
+       FROM campaign_missions m
+       JOIN campaign_sectors s ON s.id = m.sector_id
+       WHERE m.problem_id IS NOT NULL`
+    )
+    .all() as unknown as Array<{
+    problem_id: string;
+    sector_code: string;
+    sector_order: number;
+    is_standalone: number;
+    mission_order: number;
+  }>;
+
+  const map = new Map<string, CampaignOrderingMeta>();
+  for (const r of rows) {
+    const sectorRank = r.is_standalone ? 100 : r.sector_order;
+    const orderRank = sectorRank * 1000 + r.mission_order;
+    const existing = map.get(r.problem_id);
+    if (!existing || orderRank < existing.orderRank) {
+      map.set(r.problem_id, { sectorCode: r.sector_code, orderRank });
+    }
+  }
+  return map;
+}
+
+function hydrateProblem(row: ProblemRow, includeHidden: boolean, campaignMeta?: CampaignOrderingMeta | null) {
   const db = getDb();
   const cases = db
     .prepare('SELECT * FROM test_cases WHERE problem_id = ? ORDER BY is_hidden ASC, order_index ASC')
@@ -119,6 +154,8 @@ function hydrateProblem(row: ProblemRow, includeHidden: boolean) {
     sampleTestCases,
     hiddenTestCases,
     hiddenTestCasesCount: hiddenRows.length,
+    campaignSectorCode: campaignMeta?.sectorCode ?? null,
+    campaignOrderRank: campaignMeta?.orderRank ?? null,
     createdBy: row.created_by || undefined,
     createdAt: row.created_at,
   };
@@ -128,7 +165,8 @@ router.get('/problems', (req: AuthenticatedRequest, res) => {
   const db = getDb();
   const includeHidden = req.user?.role === 'admin' || req.user?.role === 'owner';
   const rows = db.prepare('SELECT * FROM problems ORDER BY created_at DESC').all() as unknown as ProblemRow[];
-  const problems = rows.map((r) => hydrateProblem(r, includeHidden));
+  const campaignOrderMap = getCampaignOrderingMap();
+  const problems = rows.map((r) => hydrateProblem(r, includeHidden, campaignOrderMap.get(r.id) ?? null));
   res.json({ problems });
 });
 
@@ -140,7 +178,8 @@ router.get('/problems/:id', (req: AuthenticatedRequest, res) => {
     res.status(404).json({ error: 'Problem not found.' });
     return;
   }
-  res.json({ problem: hydrateProblem(row, includeHidden) });
+  const campaignOrderMap = getCampaignOrderingMap();
+  res.json({ problem: hydrateProblem(row, includeHidden, campaignOrderMap.get(row.id) ?? null) });
 });
 
 router.post('/admin/problems/generate-templates', requireAdmin, (req, res) => {

@@ -56,7 +56,59 @@ interface ListStats {
   hardSolved: number;
 }
 
+const LEGACY_DUPLICATE_IDS = new Set([
+  'prob-1',
+  'prob-2',
+  'prob-3',
+  'prob-4',
+  'prob-5',
+  'prob-6',
+  'prob-7',
+  'prob-8',
+]);
+
+const LEGACY_DUPLICATE_TITLES = new Set([
+  '1. Two Sum',
+  '20. Valid Parentheses',
+  '42. Trapping Rain Water',
+  '94. Binary Tree Inorder Traversal',
+  '206. Reverse Linked List',
+  '322. Coin Change',
+  '11. Container With Most Water',
+  '3. Longest Substring Without Repeating Characters',
+]);
+
+function isLegacyDuplicateProblem(p: Problem): boolean {
+  return LEGACY_DUPLICATE_IDS.has(p.id) || LEGACY_DUPLICATE_TITLES.has(p.title.trim());
+}
+
+function compareCampaignOrder(a: Problem, b: Problem): number {
+  const rankA = a.campaignOrderRank ?? 999999;
+  const rankB = b.campaignOrderRank ?? 999999;
+  if (rankA !== rankB) return rankA - rankB;
+  const ratingA = a.problemRating ?? 1000;
+  const ratingB = b.problemRating ?? 1000;
+  if (ratingA !== ratingB) return ratingA - ratingB;
+  return a.title.localeCompare(b.title);
+}
+
+const DP_GREEDY_GRAPH_CORE_RE =
+  /dynamic programming|\bdp\b|tree dp|graph|greedy|shortest path|topological|bellman-ford|dijkstra/i;
+const TRAVERSAL_ONLY_RE = /\b(?:dfs|bfs)\b/i;
+const TRAVERSAL_ALLOWED_CONTEXT_RE =
+  /graph|dynamic programming|\bdp\b|tree dp|greedy|bellman-ford|dijkstra/i;
+
+function matchesDpGreedyGraphs(p: Problem): boolean {
+  if (p.tags.some((t) => DP_GREEDY_GRAPH_CORE_RE.test(t))) return true;
+  const hasTraversal = p.tags.some((t) => TRAVERSAL_ONLY_RE.test(t));
+  return hasTraversal && p.tags.some((t) => TRAVERSAL_ALLOWED_CONTEXT_RE.test(t));
+}
+
 function buildCuratedLists(problems: Problem[]): DisplayList[] {
+  const curatedPool = problems
+    .filter((p) => !isLegacyDuplicateProblem(p))
+    .sort(compareCampaignOrder);
+
   const defs: Array<{
     id: string;
     name: string;
@@ -94,10 +146,7 @@ function buildCuratedLists(problems: Problem[]): DisplayList[] {
       id: 'curated-dp-algo',
       name: 'DP, Greedy & Graphs',
       description: 'State transitions, greedy proofs, shortest paths, and topological ordering.',
-      match: (p) =>
-        p.tags.some((t) =>
-          /dynamic programming|\bdp\b|graph|greedy|bfs|dfs|shortest path|topological/i.test(t)
-        ),
+      match: matchesDpGreedyGraphs,
     },
   ];
 
@@ -106,7 +155,7 @@ function buildCuratedLists(problems: Problem[]): DisplayList[] {
       id: d.id,
       name: d.name,
       description: d.description,
-      problemIds: problems.filter(d.match).map((p) => p.id),
+      problemIds: curatedPool.filter(d.match).map((p) => p.id),
       isOfficial: true,
     }))
     .filter((d) => d.problemIds.length > 0);
@@ -447,14 +496,18 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
 
   const pickerFiltered = useMemo(() => {
     const q = pickerSearch.trim().toLowerCase();
-    return problems.filter((p) => {
-      if (pickerDifficulty !== 'All' && p.difficulty !== pickerDifficulty) return false;
-      if (!q) return true;
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q))
-      );
-    });
+    return problems
+      .filter((p) => {
+        if (isLegacyDuplicateProblem(p)) return false;
+        if (pickerDifficulty !== 'All' && p.difficulty !== pickerDifficulty) return false;
+        if (!q) return true;
+        return (
+          p.title.toLowerCase().includes(q) ||
+          p.tags.some((t) => t.toLowerCase().includes(q)) ||
+          (p.campaignSectorCode && p.campaignSectorCode.toLowerCase().includes(q))
+        );
+      })
+      .sort(compareCampaignOrder);
   }, [problems, pickerSearch, pickerDifficulty]);
 
   const filteredNotes = useMemo(() => {
@@ -1029,6 +1082,11 @@ export const ProblemListsPage: React.FC<ProblemListsPageProps> = ({ onSelectProb
 
                               <td style={{ maxWidth: 0 }}>
                                 <div className="cr-pl-title-cell">
+                                  {activeList.isOfficial && prob.campaignSectorCode && (
+                                    <span className="cr-pl-struct-tag cr-mono cr-tabular">
+                                      {prob.campaignSectorCode}
+                                    </span>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={(e) => {

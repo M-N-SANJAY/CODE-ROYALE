@@ -4,7 +4,7 @@ import { ArrowDown } from 'lucide-react';
 import { CampaignSector } from '../../types';
 import { TacticalNodeEmblem } from './TacticalNodeEmblem';
 import { hexPoints } from './hexGeometry';
-import { getSectorStatusMeta } from './warfareUtils';
+import { getSectorStatusMeta, isSectorAdvanced } from './warfareUtils';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -53,7 +53,8 @@ function buildPortDockedEdge(
   pre: CampaignSector,
   sec: CampaignSector,
   srcOffset: number,
-  dstOffset: number
+  dstOffset: number,
+  laneIdx = 0
 ): { sx: number; sy: number; tx: number; ty: number; pathD: string } {
   const x1 = pre.mapX;
   const y1 = pre.mapY;
@@ -68,7 +69,7 @@ function buildPortDockedEdge(
     const sy = y1 + dir * 10;
     const tx = x2 + 52;
     const ty = y2 - dir * 10;
-    const bow = 64 + Math.min(48, Math.round(Math.abs(dy) * 0.09));
+    const bow = Math.min(58, 46 + Math.round(Math.abs(dy) * 0.02));
     return {
       sx,
       sy,
@@ -78,13 +79,13 @@ function buildPortDockedEdge(
     };
   }
 
-  if (Math.abs(dy) <= 15 && dx > 340) {
+  if (Math.abs(dy) <= 15 && y1 < 300 && dx > 340) {
     const sx = x1 + 40;
     const sy = y1 - 26;
     const tx = x2 - 44;
     const ty = y2 - 26;
     const clearance = dx > 700 ? 96 : 78;
-    const laneY = Math.max(106, Math.min(y1, y2) - clearance);
+    const laneY = Math.max(102, Math.min(y1, y2) - clearance + (laneIdx % 3) * 8);
     return {
       sx,
       sy,
@@ -99,15 +100,17 @@ function buildPortDockedEdge(
   const tx = x2 - 52;
   const ty = y2 + dstOffset;
 
-  if (dx > 640 && Math.abs(dy) >= 120) {
-    const midLaneY = (y1 + y2) / 2 < 420 ? 355 : 635;
-    const pull = Math.min(180, (tx - sx) * 0.28);
+  if (dx > 640) {
+    const stagger = ((laneIdx % 5) - 2) * 7;
+    const useLowerCorridor = (y1 >= 440 && y2 >= 440) || (y1 >= 390 && y2 >= 560);
+    const midLaneY = useLowerCorridor ? 664 + stagger : 356 + stagger;
+    const pull = Math.min(200, (tx - sx) * 0.28);
     return {
       sx,
       sy,
       tx,
       ty,
-      pathD: `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + pull).toFixed(1)} ${midLaneY}, ${(tx - pull).toFixed(1)} ${midLaneY}, ${tx.toFixed(1)} ${ty.toFixed(1)}`,
+      pathD: `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + pull).toFixed(1)} ${midLaneY.toFixed(1)}, ${(tx - pull).toFixed(1)} ${midLaneY.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`,
     };
   }
 
@@ -142,6 +145,7 @@ function getNodeStateStroke(sec: CampaignSector): string {
   switch (sec.status) {
     case 'conquered':
       return 'var(--verdict-ac)';
+    case 'cleared':
     case 'skipped':
     case 'recon':
       return 'var(--accent-blue)';
@@ -319,6 +323,7 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
       };
 
       const computed: StaticEdge[] = [];
+      let longRangeSeq = 0;
       for (const sec of mapSectors) {
         if (!includeVaultOnMap && sec.track === 'BLACK_VAULT') continue;
         for (const preId of sec.prerequisites) {
@@ -328,11 +333,11 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
 
           const srcOffset = getOffset(outgoingBySrc.get(pre.id), sec.id);
           const dstOffset = getOffset(incomingByDst.get(sec.id), pre.id);
-          const geom = buildPortDockedEdge(pre, sec, srcOffset, dstOffset);
           const isLongRange = Math.abs(sec.mapX - pre.mapX) > 640;
-          const isPreConquered = pre.status === 'conquered' || pre.status === 'skipped';
-          const isTargetCleared = sec.status === 'conquered' || sec.status === 'skipped';
-          const isTargetActive = sec.status === 'unlocked' || sec.status === 'recon';
+          const geom = buildPortDockedEdge(pre, sec, srcOffset, dstOffset, isLongRange ? longRangeSeq++ : 0);
+          const isPreConquered = isSectorAdvanced(pre.status);
+          const isTargetCleared = isSectorAdvanced(sec.status);
+          const isTargetActive = sec.status === 'unlocked';
           const edgeState: EdgeState =
             isPreConquered && isTargetCleared
               ? 'completed'
@@ -509,12 +514,13 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
   ({ sec, isSelected, isHovered, isUnbriefed, trackDimmed, onHoverChange, onNodeClick }) => {
     const isLocked = sec.status === 'locked';
     const isConquered = sec.status === 'conquered';
+    const isCleared = sec.status === 'cleared';
     const isSkipped = sec.status === 'skipped';
 
     const ratio =
       sec.playableMainTotal > 0
         ? Math.min(1, sec.playableMainSolved / sec.playableMainTotal)
-        : isConquered || isSkipped
+        : isConquered || isCleared || isSkipped
         ? 1
         : 0;
     const dashOffset = PROGRESS_CIRCUMFERENCE * (1 - ratio);
@@ -647,9 +653,29 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
         {/* Status Corner Marker */}
         {isConquered ? (
           <g transform="translate(27, -26)" pointerEvents="none">
-            <circle cx={0} cy={0} r={9} fill="var(--verdict-ac)" stroke="var(--map-badge-stroke)" strokeWidth={2} />
+            <circle
+              cx={0}
+              cy={0}
+              r={10.5}
+              fill="none"
+              stroke="var(--accent-amber)"
+              strokeWidth={1.5}
+            />
+            <circle cx={0} cy={0} r={8.5} fill="var(--verdict-ac)" stroke="var(--map-badge-stroke)" strokeWidth={1.5} />
             <path
               d="M-3.5 0 L-1 2.8 L4 -2.8"
+              fill="none"
+              stroke="var(--text-on-accent)"
+              strokeWidth={1.7}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        ) : isCleared ? (
+          <g transform="translate(27, -26)" pointerEvents="none">
+            <circle cx={0} cy={0} r={8.5} fill="var(--accent-blue)" stroke="var(--map-badge-stroke)" strokeWidth={2} />
+            <path
+              d="M-3.2 0 L-0.8 2.6 L3.6 -2.6"
               fill="none"
               stroke="var(--text-on-accent)"
               strokeWidth={1.7}
@@ -1165,6 +1191,13 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
                 style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--accent-amber)' }}
               />
               Active Frontier
+            </span>
+            <span className="cr-wf-legend-item">
+              <span
+                aria-hidden="true"
+                style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--accent-blue)' }}
+              />
+              Cleared
             </span>
             <span className="cr-wf-legend-item">
               <span

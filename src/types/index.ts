@@ -139,6 +139,8 @@ export interface Problem {
   sampleTestCases: TestCase[];
   hiddenTestCases: TestCase[];
   hiddenTestCasesCount?: number;
+  campaignSectorCode?: string | null;
+  campaignOrderRank?: number | null;
   createdBy?: string;
   createdAt: string;
 }
@@ -466,7 +468,7 @@ export interface CampaignMission {
   missionLocked: boolean;
 }
 
-export type CampaignSectorStatus = 'locked' | 'unlocked' | 'conquered' | 'skipped' | 'recon';
+export type CampaignSectorStatus = 'locked' | 'unlocked' | 'cleared' | 'conquered' | 'skipped' | 'recon';
 
 export interface CampaignSector {
   id: string;
@@ -500,6 +502,11 @@ export interface CampaignSector {
   mainSolved: number;
   playableMainTotal: number;
   playableMainSolved: number;
+  coreMainTotal?: number;
+  coreMainSolved?: number;
+  bossTotal?: number;
+  bossSolved?: number;
+  bossXpReward?: number;
   caseFile: AgentCaseFile;
   unlocksCrossMissions: CrossUnlockRef[];
   missions: CampaignMission[];
@@ -511,6 +518,7 @@ export interface CampaignSummary {
   nextRankTitle: string | null;
   nextRankXp: number | null;
   conqueredSectors: number;
+  clearedSectors?: number;
   totalSectors: number;
   solvedMissions: number;
   totalMissions: number;
@@ -534,6 +542,7 @@ export interface CampaignNavContext {
   isBoss?: boolean;
   prevMission?: { problemId: string; title: string } | null;
   nextMission?: { problemId: string; title: string; isBoss?: boolean } | null;
+  sectorJustCleared?: boolean;
   sectorJustConquered?: boolean;
   onGoPrev?: () => void;
   onGoNext?: () => void;
@@ -551,6 +560,7 @@ export interface CampaignXpSnapshot {
   newSectorSolved: number;
   sectorTotal: number;
   bossJustDecrypted: boolean;
+  sectorJustCleared?: boolean;
   sectorJustConquered: boolean;
   wasAlreadySolved: boolean;
 }

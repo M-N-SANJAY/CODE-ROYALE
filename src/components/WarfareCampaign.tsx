@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
+  Award,
   BookOpen,
   Check,
   CheckCircle2,
@@ -22,6 +23,7 @@ import {
   Radio,
   RotateCcw,
   Shield,
+  ShieldCheck,
   Skull,
   Sparkles,
   Tag,
@@ -57,6 +59,7 @@ import {
   getSectorArcKey,
   getSectorStatusMeta,
   getSpeakerTone,
+  isSectorAdvanced,
   WARFARE_ARC_GROUPS,
   WarfareArcKey,
 } from './warfare/warfareUtils';
@@ -89,7 +92,11 @@ function resolveFrontierSectorId(sectors: CampaignSector[]): string {
   const firstActive = sectors.find(
     (s) => !s.isStandalone && s.track !== 'BLACK_VAULT' && s.status === 'unlocked'
   );
-  return firstActive?.id || sectors[0]?.id || 'N00';
+  if (firstActive) return firstActive.id;
+  const firstClearedBossPending = sectors.find(
+    (s) => !s.isStandalone && s.track !== 'BLACK_VAULT' && s.status === 'cleared'
+  );
+  return firstClearedBossPending?.id || sectors[0]?.id || 'N00';
 }
 
 function trackForSector(sec: CampaignSector): TrackTab {
@@ -598,7 +605,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     return ARC_ORDER.filter((key) => buckets.has(key)).map((key) => {
       const meta = WARFARE_ARC_GROUPS[key];
       const items = buckets.get(key)!;
-      const cleared = items.filter((s) => s.status === 'conquered' || s.status === 'skipped').length;
+      const cleared = items.filter(
+        (s) => s.status === 'cleared' || s.status === 'conquered' || s.status === 'skipped'
+      ).length;
       return { key, meta, items, cleared, total: items.length };
     });
   }, [orderedSectors, includeVaultOnMap, activeTrack]);
@@ -830,7 +839,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       const ars = sectorMap.get('ARSENAL');
       return ars ? `${ars.playableMainSolved}/${ars.playableMainTotal}` : '0/0';
     }
-    const done = list.filter((s) => s.status === 'conquered' || s.status === 'skipped').length;
+    const done = list.filter(
+      (s) => s.status === 'cleared' || s.status === 'conquered' || s.status === 'skipped'
+    ).length;
     return `${done}/${list.length}`;
   };
 
@@ -993,7 +1004,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                     className="cr-wf-chip-btn is-amber"
                   >
                     <Link2 size={12} strokeWidth={1.5} aria-hidden="true" />
-                    Needs <span className="cr-mono">{gate.code}</span> {gate.agentName}
+                    Conquer <span className="cr-mono">{gate.code}</span> {gate.agentName} (Boss)
                     <ArrowRight size={12} strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 ))}
@@ -1238,8 +1249,17 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
             <span className="cr-wf-telemetry-sep" aria-hidden="true" />
 
             <span className="cr-wf-telemetry-item">
-              Divisions
+              Cleared
               <strong className="cr-mono cr-tabular" style={{ color: 'var(--text-primary)' }}>
+                {summary.clearedSectors ?? summary.conqueredSectors}/{summary.totalSectors}
+              </strong>
+            </span>
+
+            <span className="cr-wf-telemetry-sep" aria-hidden="true" />
+
+            <span className="cr-wf-telemetry-item">
+              Mastered
+              <strong className="cr-mono cr-tabular" style={{ color: 'var(--verdict-ac-text)' }}>
                 {summary.conqueredSectors}/{summary.totalSectors}
               </strong>
             </span>
@@ -1321,7 +1341,10 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                   ids: ['N23', 'N24', 'N25', 'N26', 'N27', 'N28', 'N29'],
                 },
               ].map((stage) => {
-                const cleared = stage.ids.filter((id) => sectorMap.get(id)?.status === 'conquered').length;
+                const cleared = stage.ids.filter((id) => {
+                  const st = sectorMap.get(id)?.status;
+                  return st === 'cleared' || st === 'conquered' || st === 'skipped';
+                }).length;
                 const pct = Math.round((cleared / stage.ids.length) * 100);
                 return (
                   <button
@@ -1578,10 +1601,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                     {group.items.map((sec) => {
                       const isSelected = selectedSector?.id === sec.id;
                       const isConquered = sec.status === 'conquered';
+                      const isCleared = sec.status === 'cleared';
                       const isSkipped = sec.status === 'skipped' || sec.status === 'recon';
                       const isLocked = sec.status === 'locked';
                       const nodeClass = isConquered
                         ? 'is-conquered'
+                        : isCleared
+                        ? 'is-cleared'
                         : isSkipped
                         ? 'is-info'
                         : isLocked
@@ -1600,6 +1626,8 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                             <div className="cr-wf-rail-spine" aria-hidden="true">
                               <span className={`cr-wf-rail-node ${nodeClass}`}>
                                 {isConquered ? (
+                                  <ShieldCheck size={12} strokeWidth={1.5} aria-hidden="true" />
+                                ) : isCleared || isSkipped ? (
                                   <Check size={12} strokeWidth={1.5} aria-hidden="true" />
                                 ) : isLocked ? (
                                   <Lock size={11} strokeWidth={1.5} aria-hidden="true" />
@@ -1643,11 +1671,11 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                           </div>
 
                           <span
-                            className={`cr-mono cr-tabular ${isConquered ? 'cr-wf-text-success' : ''}`}
+                            className={`cr-mono cr-tabular ${isConquered ? 'cr-wf-text-success' : isCleared ? 'cr-wf-text-info' : ''}`}
                             style={{
                               fontSize: '12px',
                               fontWeight: 600,
-                              color: isConquered ? undefined : 'var(--text-secondary)',
+                              color: isConquered || isCleared ? undefined : 'var(--text-secondary)',
                               flexShrink: 0,
                             }}
                           >
@@ -1683,9 +1711,29 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                     <span className="cr-wf-badge cr-wf-tone-neutral cr-mono cr-tabular">
                       {selectedSector.code} · {selectedSector.agentRank.toUpperCase()}
                     </span>
-                    <span className={`cr-wf-badge cr-wf-tone-${getSectorStatusMeta(selectedSector).tone}`}>
-                      {getSectorStatusMeta(selectedSector).label}
-                    </span>
+                    {selectedSector.status === 'cleared' ? (
+                      <span className="cr-wf-badge cr-wf-tone-info">
+                        <CheckCircle2 size={11} strokeWidth={1.5} aria-hidden="true" />
+                        Cleared · Next Unlocked
+                      </span>
+                    ) : selectedSector.status === 'conquered' ? (
+                      <>
+                        <span className="cr-wf-badge cr-wf-tone-success">
+                          <ShieldCheck size={11} strokeWidth={1.5} aria-hidden="true" />
+                          Conquered
+                        </span>
+                        {selectedSector.badgeTitle && (
+                          <span className="cr-wf-badge cr-wf-tone-amber">
+                            <Award size={11} strokeWidth={1.5} aria-hidden="true" />
+                            {selectedSector.badgeTitle}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className={`cr-wf-badge cr-wf-tone-${getSectorStatusMeta(selectedSector).tone}`}>
+                        {getSectorStatusMeta(selectedSector).label}
+                      </span>
+                    )}
                     <span className="cr-mono" style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-secondary)' }}>
                       {selectedSector.codename}
                     </span>
@@ -1722,7 +1770,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                     </button>
                   </div>
 
-                  {selectedSector.isSkippable && selectedSector.status !== 'conquered' && (
+                  {selectedSector.isSkippable &&
+                    selectedSector.status !== 'conquered' &&
+                    selectedSector.status !== 'cleared' && (
                     <button
                       type="button"
                       disabled={togglingSkip}
@@ -1766,6 +1816,38 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               </div>
             )}
 
+            {/* Cleared-State Mastery Callout (Downstream Unlocked, Boss Mastery Optional) */}
+            {selectedSector.status === 'cleared' && categorizedMissions.boss.length > 0 && (() => {
+              const bossMission = categorizedMissions.boss.find((m) => m.isPlayable && !m.isRedacted && !m.missionLocked);
+              const bossXp = selectedSector.bossXpReward ?? bossMission?.xpReward ?? 0;
+              return (
+                <div className="cr-wf-cleared-strip">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: 'var(--text-primary)' }}>
+                    <CheckCircle2 size={16} strokeWidth={1.5} className="cr-wf-text-info" style={{ flexShrink: 0 }} aria-hidden="true" />
+                    <div>
+                      <strong>Core Ops Cleared — Downstream Unlocked.</strong>{' '}
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        Defeat the decrypted Division Boss to earn full mastery status
+                        {bossXp > 0 ? ` (+${bossXp} XP)` : ''} and Joint Ops clearance.
+                      </span>
+                    </div>
+                  </div>
+                  {bossMission && (
+                    <button
+                      type="button"
+                      disabled={launchingMissionId === bossMission.id}
+                      onClick={() => void launchMissionDirectly(bossMission)}
+                      className="btn-danger"
+                      style={{ fontSize: '12px', padding: '5px 12px' }}
+                    >
+                      <Skull size={13} strokeWidth={1.5} aria-hidden="true" />
+                      Engage Boss{bossXp > 0 ? ` (+${bossXp} XP)` : ''}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Lock / Arsenal Gate Notice Strip */}
             {selectedSector.status === 'locked' && (
               <div className="cr-wf-lock-strip">
@@ -1783,7 +1865,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       </>
                     ) : (
                       <>
-                        <strong>Prerequisite Clearance Needed:</strong> Conquer division(s){' '}
+                        <strong>Prerequisite Clearance Needed:</strong> Clear core operations in division(s){' '}
                         <strong className="cr-mono">{selectedSector.prerequisites.join(', ')}</strong> first.
                       </>
                     )}
@@ -1793,7 +1875,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   {selectedSector.prerequisites.map((pid) => {
                     const pSec = sectorMap.get(pid);
-                    if (!pSec || pSec.status === 'conquered' || pSec.status === 'skipped') return null;
+                    if (!pSec || isSectorAdvanced(pSec.status)) return null;
                     return (
                       <button
                         key={pid}
@@ -1909,9 +1991,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                 (() => {
                   const totalAll = selectedSector.missions.length;
                   const solvedAll = selectedSector.missions.filter((m) => m.status === 'solved').length;
+                  const coreTotal = selectedSector.coreMainTotal ?? selectedSector.playableMainTotal;
+                  const coreSolved = selectedSector.coreMainSolved ?? selectedSector.playableMainSolved;
+                  const bossTotal = selectedSector.bossTotal ?? 0;
+                  const bossSolved = selectedSector.bossSolved ?? 0;
                   const pctCore =
-                    selectedSector.playableMainTotal > 0
-                      ? Math.round((selectedSector.playableMainSolved / selectedSector.playableMainTotal) * 100)
+                    coreTotal > 0
+                      ? Math.round((coreSolved / coreTotal) * 100)
                       : 0;
                   return (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -1921,9 +2007,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       <div
                         role="progressbar"
                         aria-label="Division core operations progress"
-                        aria-valuenow={selectedSector.playableMainSolved}
+                        aria-valuenow={coreSolved}
                         aria-valuemin={0}
-                        aria-valuemax={Math.max(1, selectedSector.playableMainTotal)}
+                        aria-valuemax={Math.max(1, coreTotal)}
                         className="cr-wf-progress-track"
                         style={{ width: '96px' }}
                       >
@@ -1931,9 +2017,23 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                       </div>
                       <span className="cr-mono cr-tabular" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                         <strong style={{ color: 'var(--text-primary)' }}>
-                          {selectedSector.playableMainSolved}/{selectedSector.playableMainTotal}
+                          {coreSolved}/{coreTotal}
                         </strong>{' '}
-                        Core · {solvedAll}/{totalAll} Total
+                        Core
+                        {bossTotal > 0 && (
+                          <>
+                            {' · '}
+                            <span className={bossSolved === bossTotal ? 'cr-wf-text-success' : undefined}>
+                              {bossSolved === bossTotal
+                                ? 'Boss Mastered'
+                                : coreSolved === coreTotal
+                                ? 'Boss Ready'
+                                : 'Boss Locked'}
+                            </span>
+                          </>
+                        )}
+                        {' · '}
+                        {solvedAll}/{totalAll} Total
                       </span>
                     </div>
                   );
@@ -2020,7 +2120,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                     <div>
                       <div className="cr-wf-group-hdr">
                         <h3 className="cr-wf-group-title" style={{ margin: 0 }}>
-                          Primary Operations{boss.length > 0 ? ' — Required to Decrypt Boss' : ''}
+                          Primary Operations{boss.length > 0 ? ' — Unlocks Next Division & Decrypts Boss' : ''}
                         </h3>
                         <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                           {primary.filter((m) => m.status === 'solved').length}/{primary.length} cleared
@@ -2045,7 +2145,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                   {boss.length > 0 && (
                     <div>
                       <div className="cr-wf-group-hdr">
-                        <h3 className="cr-wf-group-title" style={{ margin: 0 }}>Division Boss</h3>
+                        <h3 className="cr-wf-group-title" style={{ margin: 0 }}>Division Boss — Conquest Mastery &amp; Bonus XP</h3>
                         <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                           {boss.filter((m) => m.status === 'solved').length}/{boss.length} cleared
                         </span>

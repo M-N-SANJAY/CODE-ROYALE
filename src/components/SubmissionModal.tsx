@@ -509,7 +509,9 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                     ? 'OPERATION CLEARED — Move forward to next mission?'
                     : campaignNav.sectorJustConquered
                       ? `${campaignNav.sectorCode} (${campaignNav.agentName}) CONQUERED`
-                      : 'OPERATION CLEARED — STANDING BY'}
+                      : campaignNav.sectorJustCleared
+                        ? `${campaignNav.sectorCode} (${campaignNav.agentName}) CLEARED — Downstream Unlocked`
+                        : 'OPERATION CLEARED — STANDING BY'}
                 </div>
                 <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)' }}>
                   {campaignNav.sectorCode} · {campaignNav.agentName}

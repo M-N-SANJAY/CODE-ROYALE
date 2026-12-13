@@ -235,10 +235,13 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N07', 3, 'MAIN', 'OP: CUT THE TAP', 'Wiretapped Relay Cut', 'CPT. VANCE: "Hold up—Kane hid a silent wiretap exactly N steps back from the tail of our fiber line. Cut out that single relay and keep the rest of the cable linked."', {
     problemId: 'wf-remove-nth-end', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Linked List', 'Two Pointers'],
   }),
-  m('N07', 4, 'GATED', 'JOINT: MULTI-LINE MERGE', 'Multi-Line Relay Merge', 'CPT. VANCE: "Joint op—Gunner\'s heavy hub just dumped K separate sorted scout lines onto our switchboard at once! Merge every relay together into one cleanly ordered chain before signals collide."', {
+  m('N07', 4, 'MAIN', 'OP: LOOP TRAP', 'Endless Relay Loop', 'SGT. KNOX: "Hold the line—several of these cut tunnel cables twist right back onto an earlier junction! Scan from the start node and flag whether this relay chain loops forever or ends cleanly."', {
+    problemId: 'wf-linked-list-cycle', xpReward: 120, estimatedDifficulty: 'Easy', recommendedTags: ['Linked List', 'Two Pointers'],
+  }),
+  m('N07', 5, 'GATED', 'JOINT: MULTI-LINE MERGE', 'Multi-Line Relay Merge', 'CPT. VANCE: "Joint op—Gunner\'s heavy hub just dumped K separate sorted scout lines onto our switchboard at once! Merge every relay together into one cleanly ordered chain before signals collide."', {
     problemId: 'wf-merge-k-lists', requiredSectors: ['N17'], xpReward: 265, estimatedDifficulty: 'Hard', recommendedTags: ['Linked List', 'Heap'],
   }),
-  m('N07', 5, 'BOSS', 'BOSS: SQUAD FLIP', 'Squad Group Reversal', 'VIKTOR KANE [INTERCEPT]: "I twisted your dark-tunnel feed into scrambled bursts, Ghost-7! Reverse every full group of K relay links down the chain, and leave any smaller leftover group at the tail alone."', {
+  m('N07', 6, 'BOSS', 'BOSS: SQUAD FLIP', 'Squad Group Reversal', 'VIKTOR KANE [INTERCEPT]: "I twisted your dark-tunnel feed into scrambled bursts, Ghost-7! Reverse every full group of K relay links down the chain, and leave any smaller leftover group at the tail alone."', {
     problemId: 'wf-reverse-k-group', isBossHidden: true, xpReward: 390, estimatedDifficulty: 'Hard', recommendedTags: ['Linked List'],
   }),
 
@@ -347,7 +350,13 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N15', 3, 'MAIN', 'OP: FARTHEST LINK', 'Widest Relay Span', 'LT. ARIA: "Our radio lag is spiking hard between the two farthest rooms down here! Find the longest number of connecting links stretching between any two stations inside this relay web."', {
     problemId: 'wf-tree-diameter', xpReward: 125, estimatedDifficulty: 'Easy', recommendedTags: ['Binary Tree'],
   }),
-  m('N15', 4, 'BOSS', 'BOSS: POWER SURGE', 'Hottest Relay Power Path', 'VIKTOR KANE [INTERCEPT]: "Overload triggered—live voltage is surging wild between my connected stations, Ghost-7! Find the single unbroken power path with the highest total juice before your squad fries down there."', {
+  m('N15', 4, 'MAIN', 'OP: FLOOR SWEEP', 'Level-by-Level Shaft Scan', 'SGT. KNOX: "Before we drop ropes down the shaft, give me a clean floor-by-floor readout! Group every relay station value tier by tier from top to bottom, left to right."', {
+    problemId: 'wf-tree-level-order', xpReward: 130, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Tree', 'BFS'],
+  }),
+  m('N15', 5, 'SIDE', 'RECON: SHARED RELAY', 'Common Relay Junction', 'CPT. VANCE: "Side intercept on two active enemy relays p and q—unlike the ordered vaults, this shaft follows no numeric sort rule. Pinpoint the deepest shared station sitting above both targets."', {
+    problemId: 'wf-binary-tree-lca', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['Binary Tree', 'DFS', 'LCA'],
+  }),
+  m('N15', 6, 'BOSS', 'BOSS: POWER SURGE', 'Hottest Relay Power Path', 'VIKTOR KANE [INTERCEPT]: "Overload triggered—live voltage is surging wild between my connected stations, Ghost-7! Find the single unbroken power path with the highest total juice before your squad fries down there."', {
     problemId: 'wf-tree-max-path-sum', isBossHidden: true, xpReward: 410, estimatedDifficulty: 'Hard', recommendedTags: ['Binary Tree', 'DFS'],
   }),
 
@@ -428,7 +437,10 @@ export const WARFARE_MISSIONS: WarfareMissionDef[] = [
   m('N21', 3, 'GATED', 'JOINT: RISING SIGNAL', 'Rising Frequency Trail', 'LT. ARIA: "Joint op with Ballistic—Kane\'s telemetry log is racing past! Pull out the longest forward chain of readings where every chosen number stands strictly higher than the one before it."', {
     problemId: 'wf-lis-length', requiredSectors: ['N11'], xpReward: 250, estimatedDifficulty: 'Medium', recommendedTags: ['DP', 'Binary Search'],
   }),
-  m('N21', 4, 'BOSS', 'BOSS: LAUNCH ORDER', 'Secret Launch Digits', 'LT. ARIA: "Wait—we captured IronCore\'s live launch digits, translating to letters 1 through 26 with nasty zeros mixed in! Count every valid decoding of this string before the warhead deck locks."', {
+  m('N21', 4, 'SIDE', 'RECON: CODE SPLIT', 'Callsign Stream Split', 'LT. ARIA: "Side intercept off the war-game console—Eclipse glued approved callsigns together with zero spaces! Verify whether the entire stream splits cleanly into words from our roster."', {
+    problemId: 'wf-word-break', xpReward: 155, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP', 'Hash Table', 'String'],
+  }),
+  m('N21', 5, 'BOSS', 'BOSS: LAUNCH ORDER', 'Secret Launch Digits', 'LT. ARIA: "Wait—we captured IronCore\'s live launch digits, translating to letters 1 through 26 with nasty zeros mixed in! Count every valid decoding of this string before the warhead deck locks."', {
     problemId: 'wf-decode-ways', isBossHidden: true, xpReward: 360, estimatedDifficulty: 'Medium', recommendedTags: ['1D DP'],
   }),
 
