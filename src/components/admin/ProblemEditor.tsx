@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import {
-  Save,
-  Eye,
-  Edit3,
-  Play,
   ArrowLeft,
+  Edit3,
+  Eye,
+  Play,
+  RotateCcw,
+  Save,
   Sparkles,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -21,6 +22,7 @@ import {
   TestCase,
 } from '../../types';
 import { getBattleTier } from '../../utils/battleTiers';
+import { getWorkspaceTierStyle } from '../../utils/workspaceSemantics';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { VerdictBadge } from '../VerdictBadge';
 import { InlineNotice } from '../ui/InlineNotice';
@@ -29,7 +31,7 @@ import {
   FunctionSignatureBuilder,
   getDefaultSignatureForType,
   ProblemStructureSelector,
-  TestCaseSection,
+  TestCaseWorkbench,
 } from './ProblemStructureControls';
 
 const DEFAULT_STDIO_TEMPLATES: BoilerplateCode = {
@@ -38,6 +40,22 @@ const DEFAULT_STDIO_TEMPLATES: BoilerplateCode = {
   cpp: `#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Write your solution here\n    return 0;\n}\n`,
   java: `import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        // Write your solution here\n    }\n}\n`,
 };
+
+const EMPTY_DRIVER_CODE: Record<Language, string> = {
+  javascript: '',
+  python: '',
+  java: '',
+  cpp: '',
+};
+
+const LANGUAGE_LABELS: Record<Language, string> = {
+  javascript: 'JavaScript',
+  python: 'Python 3',
+  java: 'Java',
+  cpp: 'C++',
+};
+
+const COMPLEXITY_PRESETS = ['< O(n^2)', '<= O(n log n)', '<= O(n)', '< O(n)'];
 
 interface ProblemEditorProps {
   initialProblemId?: string | null;
@@ -82,6 +100,8 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
   const [hintsText, setHintsText] = useState('');
 
   const [boilerplate, setBoilerplate] = useState<BoilerplateCode>({ ...DEFAULT_STDIO_TEMPLATES });
+  const [driverCode, setDriverCode] = useState<Record<Language, string>>({ ...EMPTY_DRIVER_CODE });
+  const [codeMode, setCodeMode] = useState<'starter' | 'driver'>('starter');
   const [templateVersion, setTemplateVersion] = useState(0);
   const [activeLangTab, setActiveLangTab] = useState<Language>('javascript');
 
@@ -126,11 +146,17 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         setMemoryLimitMb(p.memoryLimitMb || 256);
         setComplexityConstraint(p.complexityConstraint || '');
         setProblemRating(p.problemRating ?? 1000);
-        setProblemType(p.problemType || 'function');
+        const resolvedType = p.problemType || 'function';
+        setProblemType(resolvedType);
+        if (resolvedType === 'stdio') {
+          setCodeMode('starter');
+        }
         if (p.functionSignature) {
           setFunctionSignature(p.functionSignature);
         } else {
-          setFunctionSignature(getDefaultSignatureForType(p.problemType || 'function') || getDefaultSignatureForType('function')!);
+          setFunctionSignature(
+            getDefaultSignatureForType(resolvedType) || getDefaultSignatureForType('function')!
+          );
         }
         setDescription(p.description);
         setInputFormat(p.inputFormat || '');
@@ -143,6 +169,12 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
           cpp: p.boilerplate.cpp || DEFAULT_STDIO_TEMPLATES.cpp,
           java: p.boilerplate.java || DEFAULT_STDIO_TEMPLATES.java,
         });
+        setDriverCode({
+          javascript: p.driverCode?.javascript || '',
+          python: p.driverCode?.python || '',
+          cpp: p.driverCode?.cpp || '',
+          java: p.driverCode?.java || '',
+        });
         setTemplateVersion((v) => v + 1);
         setSampleCases(p.sampleTestCases.length > 0 ? p.sampleTestCases : []);
         setHiddenCases(p.hiddenTestCases || []);
@@ -153,6 +185,9 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
 
   const handleProblemTypeChange = async (nextType: ProblemType) => {
     setProblemType(nextType);
+    if (nextType === 'stdio') {
+      setCodeMode('starter');
+    }
     const nextSig = getDefaultSignatureForType(nextType);
     if (nextSig) {
       setFunctionSignature(nextSig);
@@ -161,13 +196,33 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
       if (nextType === 'linked_list') {
         setCategory('Data Structures');
         setTagsText('Linked List');
-        setInputFormat('Line 1: integer n (node count, 0 for empty list)\nLine 2: n space-separated node values');
-        setSampleCases([{ id: `stc-${Date.now()}`, input: '5\n1 2 3 4 5', expectedOutput: '[5,4,3,2,1]', isHidden: false, matchAnyLine: false }]);
+        setInputFormat(
+          'Line 1: integer n (node count, 0 for empty list)\nLine 2: n space-separated node values'
+        );
+        setSampleCases([
+          {
+            id: `stc-${Date.now()}`,
+            input: '5\n1 2 3 4 5',
+            expectedOutput: '[5,4,3,2,1]',
+            isHidden: false,
+            matchAnyLine: false,
+          },
+        ]);
       } else if (nextType === 'binary_tree') {
         setCategory('Data Structures');
         setTagsText('Tree, Binary Tree, DFS');
-        setInputFormat('Line 1: integer levels (0 for empty tree)\nLine 2: level-order traversal values (use null for missing nodes)');
-        setSampleCases([{ id: `stc-${Date.now()}`, input: '3\n1 null 2 3', expectedOutput: '[1,3,2]', isHidden: false, matchAnyLine: false }]);
+        setInputFormat(
+          'Line 1: integer levels (0 for empty tree)\nLine 2: level-order traversal values (use null for missing nodes)'
+        );
+        setSampleCases([
+          {
+            id: `stc-${Date.now()}`,
+            input: '3\n1 null 2 3',
+            expectedOutput: '[1,3,2]',
+            isHidden: false,
+            matchAnyLine: false,
+          },
+        ]);
       }
       await regenerateTemplates(nextType, nextSig);
     }
@@ -179,8 +234,14 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
       const res = await api.autoRateProblem({
         title,
         description,
-        tags: tagsText.split(',').map((t) => t.trim()).filter(Boolean),
-        constraints: constraintsText.split('\n').map((c) => c.trim()).filter(Boolean),
+        tags: tagsText
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean),
+        constraints: constraintsText
+          .split('\n')
+          .map((c) => c.trim())
+          .filter(Boolean),
         problemType,
         complexityConstraint: complexityConstraint.trim() || undefined,
       });
@@ -194,6 +255,26 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
     }
   };
 
+  const buildDriverPayload = (): Partial<Record<Language, string>> | null => {
+    if (problemType === 'stdio') return null;
+    const entries = (Object.keys(driverCode) as Language[])
+      .map((lang) => [lang, driverCode[lang].trim()] as const)
+      .filter(([, code]) => code.length > 0);
+    if (entries.length === 0) return null;
+    return Object.fromEntries(entries) as Partial<Record<Language, string>>;
+  };
+
+  const validateDrivers = (): string | null => {
+    if (problemType === 'stdio') return null;
+    for (const lang of ['javascript', 'python', 'java', 'cpp'] as Language[]) {
+      const code = driverCode[lang].trim();
+      if (code.length > 0 && !code.includes('{{USER_CODE}}')) {
+        return `Custom driver override for ${LANGUAGE_LABELS[lang]} must include the {{USER_CODE}} placeholder.`;
+      }
+    }
+    return null;
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -205,6 +286,11 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
       setError('Please add at least one sample or hidden test case.');
       return;
     }
+    const driverErr = validateDrivers();
+    if (driverErr) {
+      setError(driverErr);
+      return;
+    }
 
     setSaving(true);
     try {
@@ -212,7 +298,10 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         title: title.trim(),
         difficulty,
         category,
-        tags: tagsText.split(',').map((t) => t.trim()).filter(Boolean),
+        tags: tagsText
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean),
         timeLimitMs: Number(timeLimitMs) || 2000,
         memoryLimitMb: Number(memoryLimitMb) || 256,
         complexityConstraint: complexityConstraint.trim() || undefined,
@@ -220,11 +309,18 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         battleTier: getBattleTier(problemRating).name,
         problemType,
         functionSignature: problemType === 'stdio' ? null : functionSignature,
+        driverCode: buildDriverPayload(),
         description,
         inputFormat,
         outputFormat,
-        constraints: constraintsText.split('\n').map((c) => c.trim()).filter(Boolean),
-        hints: hintsText.split('\n').map((h) => h.trim()).filter(Boolean),
+        constraints: constraintsText
+          .split('\n')
+          .map((c) => c.trim())
+          .filter(Boolean),
+        hints: hintsText
+          .split('\n')
+          .map((h) => h.trim())
+          .filter(Boolean),
         boilerplate,
         sampleTestCases: sampleCases,
         hiddenTestCases: hiddenCases,
@@ -248,6 +344,12 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
       setError('Add test cases before verifying a reference solution.');
       return;
     }
+    const driverErr = validateDrivers();
+    if (driverErr) {
+      setError(driverErr);
+      return;
+    }
+
     setVerifying(true);
     setVerifyResult(null);
     setError('');
@@ -260,6 +362,7 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         memoryLimitMb,
         problemType,
         functionSignature: problemType === 'stdio' ? null : functionSignature,
+        driverCode: buildDriverPayload(),
       });
       setVerifyResult(res);
     } catch (err) {
@@ -269,29 +372,70 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
     }
   };
 
+  const tierStyle = getWorkspaceTierStyle(problemRating);
+  const customDriverCount = (Object.values(driverCode) as string[]).filter(
+    (v) => v.trim().length > 0
+  ).length;
+  const activeEditorValue =
+    codeMode === 'driver' && problemType !== 'stdio'
+      ? driverCode[activeLangTab]
+      : boilerplate[activeLangTab];
+
   if (loading) {
     return (
-      <div className="cr-surface" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <Skeleton width={220} height={20} />
-        <div className="cr-grid-3">
-          <Skeleton width="100%" height={40} borderRadius={8} />
-          <Skeleton width="100%" height={40} borderRadius={8} />
-          <Skeleton width="100%" height={40} borderRadius={8} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="cr-adm-editor-bar">
+          <Skeleton width={140} height={34} borderRadius={8} />
+          <Skeleton width={160} height={34} borderRadius={8} />
         </div>
-        <Skeleton width="100%" height={140} borderRadius={8} />
+        <div className="cr-adm-section">
+          <div className="cr-adm-section-head">
+            <Skeleton width={210} height={16} />
+          </div>
+          <div className="cr-adm-section-body">
+            <div className="cr-adm-form-grid-3">
+              <Skeleton width="100%" height={36} borderRadius={8} />
+              <Skeleton width="100%" height={36} borderRadius={8} />
+              <Skeleton width="100%" height={36} borderRadius={8} />
+            </div>
+            <Skeleton width="100%" height={120} borderRadius={8} />
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-        <button type="button" onClick={onCancel} className="btn-secondary">
-          <ArrowLeft size={15} /> Back to Problems
-        </button>
+    <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {/* Top Action Bar & Section Jump Links */}
+      <div className="cr-adm-editor-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button type="button" onClick={onCancel} className="btn-secondary">
+            <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
+            Back to Problems
+          </button>
+
+          <nav className="cr-adm-jump-nav" aria-label="Problem editor sections">
+            <a href="#prob-sec-metadata" className="cr-adm-jump-link">
+              Metadata
+            </a>
+            <a href="#prob-sec-statement" className="cr-adm-jump-link">
+              Statement
+            </a>
+            <a href="#prob-sec-code" className="cr-adm-jump-link">
+              Code &amp; Driver
+            </a>
+            <a href="#prob-sec-testcases" className="cr-adm-jump-link">
+              Test Cases
+            </a>
+            <a href="#prob-sec-verifier" className="cr-adm-jump-link">
+              Verifier
+            </a>
+          </nav>
+        </div>
 
         <button type="submit" disabled={saving} className="btn-primary">
-          <Save size={15} />
+          <Save size={14} strokeWidth={1.6} aria-hidden="true" />
           {saving ? 'Saving...' : isEditMode ? 'Save Problem Changes' : 'Publish Problem'}
         </button>
       </div>
@@ -302,396 +446,532 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
         </InlineNotice>
       )}
 
-      {/* 1. Metadata & Limits */}
-      <div
-        className="cr-surface"
-        style={{
-          padding: '18px 20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-        }}
-      >
-        <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-          1. Problem Metadata, Structure &amp; Execution Limits
-        </h3>
-
-        <ProblemStructureSelector value={problemType} onChange={handleProblemTypeChange} />
-
-        <div className="cr-grid-bento">
+      {/* Problem Metadata, Structure & Limits */}
+      <section id="prob-sec-metadata" className="cr-adm-section">
+        <div className="cr-adm-section-head">
           <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              PROBLEM TITLE *
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. 53. Maximum Subarray Sum"
-              style={{ width: '100%' }}
-              required
+            <h2 className="cr-adm-section-title">Problem Metadata, Structure &amp; Limits</h2>
+            <p className="cr-adm-section-subtitle">
+              Configure execution harness, resource bounds, complexity threshold, and rating tier.
+            </p>
+          </div>
+          <span className={`cr-pl-tier ${tierStyle.toneClass}`}>
+            <span
+              className="cr-pl-tier-dot"
+              style={{ background: tierStyle.dotColor }}
+              aria-hidden="true"
             />
-          </div>
-
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              DIFFICULTY
-            </label>
-            <select
-              value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-              style={{ width: '100%' }}
-            >
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
-          </div>
-
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              CATEGORY
-            </label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: '100%' }}>
-              <option value="Algorithms">Algorithms</option>
-              <option value="Data Structures">Data Structures</option>
-              <option value="Dynamic Programming">Dynamic Programming</option>
-              <option value="Graphs">Graphs</option>
-              <option value="Math">Math</option>
-            </select>
-          </div>
+            <span>{tierStyle.label}</span>
+            <span className="cr-pl-tier-rating cr-tabular">{tierStyle.rating}</span>
+          </span>
         </div>
 
-        <div className="cr-grid-bento">
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              TAGS (comma-separated)
-            </label>
-            <input
-              type="text"
-              value={tagsText}
-              onChange={(e) => setTagsText(e.target.value)}
-              style={{ width: '100%' }}
-            />
+        <div className="cr-adm-section-body">
+          <ProblemStructureSelector value={problemType} onChange={handleProblemTypeChange} />
+
+          <div className="cr-adm-form-grid-title">
+            <div className="cr-adm-field">
+              <label htmlFor="prob-title" className="cr-adm-label">
+                Problem Title *
+              </label>
+              <input
+                id="prob-title"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Maximum Subarray Sum"
+                style={{ width: '100%' }}
+                required
+              />
+            </div>
+
+            <div className="cr-adm-field">
+              <label htmlFor="prob-difficulty" className="cr-adm-label">
+                Difficulty
+              </label>
+              <select
+                id="prob-difficulty"
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value as Difficulty)}
+                style={{ width: '100%' }}
+              >
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </div>
+
+            <div className="cr-adm-field">
+              <label htmlFor="prob-category" className="cr-adm-label">
+                Category
+              </label>
+              <select
+                id="prob-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                style={{ width: '100%' }}
+              >
+                <option value="Algorithms">Algorithms</option>
+                <option value="Data Structures">Data Structures</option>
+                <option value="Dynamic Programming">Dynamic Programming</option>
+                <option value="Graphs">Graphs</option>
+                <option value="Math">Math</option>
+              </select>
+            </div>
           </div>
 
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              TIME LIMIT (ms)
-            </label>
-            <input
-              type="number"
-              min={250}
-              max={15000}
-              step={250}
-              value={timeLimitMs}
-              onChange={(e) => setTimeLimitMs(Number(e.target.value))}
-              style={{ width: '100%' }}
-            />
+          <div className="cr-adm-form-grid-3">
+            <div className="cr-adm-field">
+              <label htmlFor="prob-tags" className="cr-adm-label">
+                Tags (comma-separated)
+              </label>
+              <input
+                id="prob-tags"
+                type="text"
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
+                placeholder="Array, Hash Table, Two Pointers"
+                style={{ width: '100%' }}
+              />
+            </div>
+
+            <div className="cr-adm-field">
+              <label htmlFor="prob-time-limit" className="cr-adm-label">
+                Time Limit (ms)
+              </label>
+              <input
+                id="prob-time-limit"
+                type="number"
+                min={250}
+                max={15000}
+                step={250}
+                value={timeLimitMs}
+                onChange={(e) => setTimeLimitMs(Number(e.target.value))}
+                className="cr-mono cr-tabular"
+                style={{ width: '100%' }}
+              />
+            </div>
+
+            <div className="cr-adm-field">
+              <label htmlFor="prob-memory-limit" className="cr-adm-label">
+                Memory Limit (MB)
+              </label>
+              <input
+                id="prob-memory-limit"
+                type="number"
+                min={32}
+                max={2048}
+                step={32}
+                value={memoryLimitMb}
+                onChange={(e) => setMemoryLimitMb(Number(e.target.value))}
+                className="cr-mono cr-tabular"
+                style={{ width: '100%' }}
+              />
+            </div>
           </div>
 
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              MEMORY LIMIT (MB)
-            </label>
-            <input
-              type="number"
-              min={32}
-              max={2048}
-              step={32}
-              value={memoryLimitMb}
-              onChange={(e) => setMemoryLimitMb(Number(e.target.value))}
-              style={{ width: '100%' }}
-            />
-          </div>
-        </div>
+          <div className="cr-adm-divider-row cr-adm-form-grid-2">
+            <div className="cr-adm-field">
+              <label htmlFor="prob-complexity" className="cr-adm-label">
+                <span>Complexity Threshold (Hybrid Judge)</span>
+                {complexityConstraint && (
+                  <button
+                    type="button"
+                    onClick={() => setComplexityConstraint('')}
+                    className="btn-ghost"
+                    style={{ padding: '1px 6px', fontSize: '11px' }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </label>
+              <input
+                id="prob-complexity"
+                type="text"
+                value={complexityConstraint}
+                onChange={(e) => setComplexityConstraint(e.target.value)}
+                placeholder="e.g. <= O(n log n) or < O(n^2)"
+                className="cr-mono"
+                style={{ width: '100%', fontSize: '12.5px' }}
+              />
+              <div className="cr-adm-preset-row">
+                {COMPLEXITY_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setComplexityConstraint(preset)}
+                    className={`cr-adm-preset-chip${
+                      complexityConstraint.trim() === preset ? ' is-active' : ''
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        {/* Hybrid Complexity Constraint & Intelligent Battle Rating */}
-        <div className="cr-grid-2" style={{ background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--accent-purple)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              COMPLEXITY THRESHOLD (OPTIONAL HYBRID JUDGE RULE)
-            </label>
-            <input
-              type="text"
-              value={complexityConstraint}
-              onChange={(e) => setComplexityConstraint(e.target.value)}
-              placeholder='e.g. lesser than O(n^2) or <= O(n log n)'
-              style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
-            />
-            <div style={{ display: 'flex', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
-              {['< O(n^2)', '<= O(n log n)', '<= O(n)', '< O(n)'].map((preset) => (
+            <div className="cr-adm-field">
+              <label htmlFor="prob-rating" className="cr-adm-label">
+                Battle Royale Rating ({getBattleTier(problemRating).label})
+              </label>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  id="prob-rating"
+                  type="number"
+                  min={800}
+                  max={3500}
+                  step={50}
+                  value={problemRating}
+                  onChange={(e) => setProblemRating(Number(e.target.value))}
+                  className="cr-mono cr-tabular"
+                  style={{ width: '110px', fontWeight: 700 }}
+                />
                 <button
-                  key={preset}
                   type="button"
-                  onClick={() => setComplexityConstraint(preset)}
+                  onClick={handleAutoRate}
+                  disabled={autoRatingBusy}
                   className="btn-secondary"
-                  style={{ padding: '2px 7px', fontSize: '10.5px', fontFamily: 'var(--font-mono)' }}
+                  style={{
+                    fontSize: '12px',
+                    padding: '6px 11px',
+                    borderColor: 'var(--accent-amber-border)',
+                  }}
                 >
-                  {preset}
+                  <Sparkles size={13} strokeWidth={1.6} color="var(--accent-amber)" aria-hidden="true" />
+                  {autoRatingBusy ? 'Rating...' : 'Auto-Rate'}
                 </button>
-              ))}
-              {complexityConstraint && (
-                <button
-                  type="button"
-                  onClick={() => setComplexityConstraint('')}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '10.5px', cursor: 'pointer' }}
-                >
-                  Clear
-                </button>
+              </div>
+              {autoRatingReason ? (
+                <div className="cr-adm-help">{autoRatingReason}</div>
+              ) : (
+                <div className="cr-adm-help">
+                  Range 800 (Recruit) to 3500 (Mythic). Auto-Rate infers tier from statement &amp; constraints.
+                </div>
               )}
             </div>
           </div>
 
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              BATTLE ROYALE PROBLEM RATING ({getBattleTier(problemRating).label})
-            </label>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <input
-                type="number"
-                min={800}
-                max={3500}
-                step={50}
-                value={problemRating}
-                onChange={(e) => setProblemRating(Number(e.target.value))}
-                style={{ width: '110px', fontWeight: 800, fontFamily: 'var(--font-mono)' }}
-              />
-              <button
-                type="button"
-                onClick={handleAutoRate}
-                disabled={autoRatingBusy}
-                className="btn-secondary"
-                style={{ fontSize: '11.5px', padding: '6px 10px', borderColor: 'var(--accent-amber-border)', color: 'var(--accent-amber)' }}
-              >
-                <Sparkles size={13} />
-                {autoRatingBusy ? 'Rating...' : 'Auto-Rate'}
-              </button>
-            </div>
-            {autoRatingReason && (
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '5px' }}>{autoRatingReason}</div>
-            )}
-          </div>
-        </div>
-
-        <FunctionSignatureBuilder
-          problemType={problemType}
-          signature={functionSignature}
-          onChange={setFunctionSignature}
-          onGenerateTemplates={() => regenerateTemplates(problemType, functionSignature)}
-          generating={generatingTemplates}
-        />
-      </div>
-
-      {/* 2. Statement, I/O Format, Constraints */}
-      <div
-        style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '12px',
-          padding: '20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-            2. Problem Statement &amp; Specification
-          </h3>
-          <button
-            type="button"
-            onClick={() => setDescPreview(!descPreview)}
-            className="btn-secondary"
-            style={{ fontSize: '12px', padding: '5px 10px' }}
-          >
-            {descPreview ? <Edit3 size={13} /> : <Eye size={13} />}
-            {descPreview ? 'Edit Markdown' : 'Preview Markdown'}
-          </button>
-        </div>
-
-        {descPreview ? (
-          <div
-            style={{
-              background: 'var(--bg-tertiary)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '8px',
-              padding: '16px',
-              minHeight: '140px',
-            }}
-          >
-            <MarkdownRenderer content={description || '*No description yet.*'} />
-          </div>
-        ) : (
-          <textarea
-            rows={6}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Write the problem statement in Markdown..."
-            style={{ width: '100%', fontFamily: 'var(--font-sans)' }}
+          <FunctionSignatureBuilder
+            problemType={problemType}
+            signature={functionSignature}
+            onChange={setFunctionSignature}
+            onGenerateTemplates={() => regenerateTemplates(problemType, functionSignature)}
+            generating={generatingTemplates}
           />
-        )}
-
-        <div className="cr-grid-2">
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              INPUT FORMAT
-            </label>
-            <textarea
-              rows={3}
-              value={inputFormat}
-              onChange={(e) => setInputFormat(e.target.value)}
-              placeholder="Describe arguments or input format..."
-              style={{ width: '100%', fontSize: '13px' }}
-            />
-          </div>
-
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              OUTPUT FORMAT
-            </label>
-            <textarea
-              rows={3}
-              value={outputFormat}
-              onChange={(e) => setOutputFormat(e.target.value)}
-              placeholder="Describe return value or stdout format..."
-              style={{ width: '100%', fontSize: '13px' }}
-            />
-          </div>
         </div>
+      </section>
 
-        <div className="cr-grid-2">
+      {/* Problem Statement & Specification */}
+      <section id="prob-sec-statement" className="cr-adm-section">
+        <div className="cr-adm-section-head">
           <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              CONSTRAINTS (one per line)
-            </label>
-            <textarea
-              rows={3}
-              value={constraintsText}
-              onChange={(e) => setConstraintsText(e.target.value)}
-              style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
-            />
+            <h2 className="cr-adm-section-title">Problem Statement &amp; Specification</h2>
+            <p className="cr-adm-section-subtitle">
+              Author Markdown narrative, argument/return formats, constraints, and optional hints.
+            </p>
           </div>
 
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              HINTS (one per line)
-            </label>
-            <textarea
-              rows={3}
-              value={hintsText}
-              onChange={(e) => setHintsText(e.target.value)}
-              style={{ width: '100%', fontSize: '13px' }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Starter Code Templates */}
-      <div
-        style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '12px',
-          padding: '20px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-            3. Starter Code Templates (Shown to Contestants)
-          </h3>
-
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {(['javascript', 'python', 'java', 'cpp'] as Language[]).map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => setActiveLangTab(lang)}
-                style={{
-                  background: activeLangTab === lang ? 'var(--accent-amber-bg)' : 'var(--bg-tertiary)',
-                  color: activeLangTab === lang ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                  border: activeLangTab === lang ? '1px solid var(--accent-amber-border)' : '1px solid var(--border-subtle)',
-                  padding: '5px 12px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                }}
-              >
-                {lang === 'javascript' ? 'JavaScript' : lang === 'python' ? 'Python 3' : lang === 'java' ? 'Java' : 'C++'}
-              </button>
-            ))}
-
+          <div className="cr-adm-seg" role="group" aria-label="Statement editor mode">
             <button
               type="button"
-              onClick={() => regenerateTemplates(problemType, problemType === 'stdio' ? null : functionSignature)}
-              className="btn-secondary"
-              style={{ fontSize: '11.5px', padding: '4px 10px' }}
+              aria-pressed={!descPreview}
+              onClick={() => setDescPreview(false)}
+              className="cr-adm-seg-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
             >
-              Regenerate All
+              <Edit3 size={12} strokeWidth={1.5} aria-hidden="true" />
+              Write Markdown
+            </button>
+            <button
+              type="button"
+              aria-pressed={descPreview}
+              onClick={() => setDescPreview(true)}
+              className="cr-adm-seg-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              <Eye size={12} strokeWidth={1.5} aria-hidden="true" />
+              Preview
             </button>
           </div>
         </div>
 
-        <div style={{ height: '220px', border: '1px solid var(--border-subtle)', borderRadius: '8px', overflow: 'hidden' }}>
-          <Editor
-            key={`${activeLangTab}-${templateVersion}`}
-            height="100%"
-            language={activeLangTab}
-            defaultValue={boilerplate[activeLangTab]}
-            theme={theme === 'dark' ? 'vs-dark' : 'vs'}
-            onChange={(val) => setBoilerplate((prev) => ({ ...prev, [activeLangTab]: val ?? '' }))}
-            options={{
-              fontSize: 13,
-              minimap: { enabled: false },
-              scrollBeyondLastLine: false,
-              automaticLayout: true,
-              autoIndent: 'advanced',
-              fontFamily: "'JetBrains Mono', Consolas, monospace",
-            }}
-          />
+        <div className="cr-adm-section-body">
+          <div className="cr-adm-field">
+            <label htmlFor="prob-description" className="cr-adm-label">
+              Statement Markdown
+            </label>
+            {descPreview ? (
+              <div
+                style={{
+                  background: 'var(--bg-code)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '8px',
+                  padding: '14px 16px',
+                  minHeight: '148px',
+                }}
+              >
+                <MarkdownRenderer content={description || '*No problem statement entered yet.*'} />
+              </div>
+            ) : (
+              <textarea
+                id="prob-description"
+                rows={6}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Write the problem statement in Markdown (no topic or algorithm spoilers)..."
+                style={{ width: '100%' }}
+              />
+            )}
+          </div>
+
+          <div className="cr-adm-form-grid-2">
+            <div className="cr-adm-field">
+              <label htmlFor="prob-input-format" className="cr-adm-label">
+                Input Format
+              </label>
+              <textarea
+                id="prob-input-format"
+                rows={3}
+                value={inputFormat}
+                onChange={(e) => setInputFormat(e.target.value)}
+                placeholder="Describe arguments or stdin lines..."
+                style={{ width: '100%', fontSize: '12.5px' }}
+              />
+            </div>
+
+            <div className="cr-adm-field">
+              <label htmlFor="prob-output-format" className="cr-adm-label">
+                Output Format
+              </label>
+              <textarea
+                id="prob-output-format"
+                rows={3}
+                value={outputFormat}
+                onChange={(e) => setOutputFormat(e.target.value)}
+                placeholder="Describe return value or stdout format..."
+                style={{ width: '100%', fontSize: '12.5px' }}
+              />
+            </div>
+          </div>
+
+          <div className="cr-adm-form-grid-2">
+            <div className="cr-adm-field">
+              <label htmlFor="prob-constraints" className="cr-adm-label">
+                Constraints (one per line)
+              </label>
+              <textarea
+                id="prob-constraints"
+                rows={3}
+                value={constraintsText}
+                onChange={(e) => setConstraintsText(e.target.value)}
+                className="cr-mono"
+                style={{ width: '100%', fontSize: '12.5px' }}
+              />
+            </div>
+
+            <div className="cr-adm-field">
+              <label htmlFor="prob-hints" className="cr-adm-label">
+                Hints (one per line)
+              </label>
+              <textarea
+                id="prob-hints"
+                rows={3}
+                value={hintsText}
+                onChange={(e) => setHintsText(e.target.value)}
+                placeholder="Keep algorithmic hints strictly here rather than in the statement..."
+                style={{ width: '100%', fontSize: '12.5px' }}
+              />
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* 4. Test Cases: Sample & Hidden */}
-      <div className="cr-grid-2">
-        <TestCaseSection
-          title="4A. Sample Test Cases"
-          subtitle="Visible to users in the problem workspace & Run Code."
-          isHidden={false}
-          problemType={problemType}
-          cases={sampleCases}
-          onChange={setSampleCases}
-        />
+      {/* Starter & Driver Code */}
+      <section id="prob-sec-code" className="cr-adm-section">
+        <div className="cr-adm-section-head">
+          <div>
+            <h2 className="cr-adm-section-title">Starter &amp; Driver Code</h2>
+            <p className="cr-adm-section-subtitle">
+              Edit contestant starter templates and optional per-language hidden I/O driver overrides.
+            </p>
+          </div>
 
-        <TestCaseSection
-          title="4B. Hidden Test Cases"
-          subtitle="Used exclusively on Submit grading. Never exposed to contestants."
-          isHidden={true}
-          problemType={problemType}
-          cases={hiddenCases}
-          onChange={setHiddenCases}
-        />
-      </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {customDriverCount > 0 && (
+              <span className="cr-adm-badge is-amber cr-mono cr-tabular">
+                <span className="cr-adm-dot" aria-hidden="true" />
+                {customDriverCount} custom driver{customDriverCount > 1 ? 's' : ''}
+              </span>
+            )}
 
-      {/* 5. Reference Solution Tester */}
-      <details
-        style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '12px',
-          padding: '16px 20px',
-        }}
-      >
-        <summary style={{ fontWeight: 700, fontSize: '14.5px', color: 'var(--text-primary)', cursor: 'pointer' }}>
-          5. Verify Reference Solution Against All Sample &amp; Hidden Cases (Optional)
+            {problemType !== 'stdio' && (
+              <div className="cr-adm-seg" role="group" aria-label="Code layer">
+                <button
+                  type="button"
+                  aria-pressed={codeMode === 'starter'}
+                  onClick={() => setCodeMode('starter')}
+                  className="cr-adm-seg-btn"
+                >
+                  Starter Code
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={codeMode === 'driver'}
+                  onClick={() => setCodeMode('driver')}
+                  className="cr-adm-seg-btn"
+                >
+                  Driver Override
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="cr-adm-section-body">
+          <div className="cr-adm-code-toolbar">
+            <div className="cr-adm-tabs" role="tablist" aria-label="Programming language">
+              {(['javascript', 'python', 'java', 'cpp'] as Language[]).map((lang) => {
+                const hasCustomDriver = driverCode[lang].trim().length > 0;
+                return (
+                  <button
+                    key={lang}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeLangTab === lang}
+                    onClick={() => setActiveLangTab(lang)}
+                    className="cr-adm-tab"
+                  >
+                    <span>{LANGUAGE_LABELS[lang]}</span>
+                    {hasCustomDriver && (
+                      <span
+                        className="cr-adm-lang-dot"
+                        title="Custom driver override configured"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {codeMode === 'driver' && problemType !== 'stdio' ? (
+              <button
+                type="button"
+                disabled={!driverCode[activeLangTab].trim()}
+                onClick={() => {
+                  setDriverCode((prev) => ({ ...prev, [activeLangTab]: '' }));
+                  setTemplateVersion((v) => v + 1);
+                }}
+                className="btn-secondary"
+                style={{ fontSize: '12px', padding: '5px 11px' }}
+              >
+                <RotateCcw size={12} strokeWidth={1.6} aria-hidden="true" />
+                Clear {LANGUAGE_LABELS[activeLangTab]} Override
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={generatingTemplates}
+                onClick={() =>
+                  regenerateTemplates(
+                    problemType,
+                    problemType === 'stdio' ? null : functionSignature
+                  )
+                }
+                className="btn-secondary"
+                style={{ fontSize: '12px', padding: '5px 11px' }}
+              >
+                <RotateCcw size={12} strokeWidth={1.6} aria-hidden="true" />
+                {generatingTemplates ? 'Regenerating...' : 'Regenerate All Starters'}
+              </button>
+            )}
+          </div>
+
+          {codeMode === 'driver' && problemType !== 'stdio' && (
+            <div className="cr-adm-help">
+              Leave empty to use the auto-generated hidden I/O harness for{' '}
+              <strong>{LANGUAGE_LABELS[activeLangTab]}</strong>. Custom drivers must include{' '}
+              <code>{'{{USER_CODE}}'}</code> and may wrap return output in{' '}
+              <code>__CR_RESULT_START__</code> / <code>__CR_RESULT_END__</code>.
+            </div>
+          )}
+
+          <div className="cr-adm-monaco-wrap">
+            <Editor
+              key={`${codeMode}-${activeLangTab}-${templateVersion}`}
+              height="100%"
+              language={activeLangTab}
+              defaultValue={activeEditorValue}
+              theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+              onChange={(val) => {
+                const next = val ?? '';
+                if (codeMode === 'driver' && problemType !== 'stdio') {
+                  setDriverCode((prev) => ({ ...prev, [activeLangTab]: next }));
+                } else {
+                  setBoilerplate((prev) => ({ ...prev, [activeLangTab]: next }));
+                }
+              }}
+              options={{
+                fontSize: 13,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                automaticLayout: true,
+                autoIndent: 'advanced',
+                fontFamily: "'JetBrains Mono', Consolas, monospace",
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Sample & Hidden Test Cases Workbench */}
+      <TestCaseWorkbench
+        id="prob-sec-testcases"
+        problemType={problemType}
+        sampleCases={sampleCases}
+        hiddenCases={hiddenCases}
+        onSampleChange={setSampleCases}
+        onHiddenChange={setHiddenCases}
+      />
+
+      {/* Reference Solution Verifier */}
+      <details id="prob-sec-verifier" className="cr-adm-section">
+        <summary
+          className="cr-adm-section-head"
+          style={{ cursor: 'pointer', listStyle: 'none' }}
+        >
+          <div>
+            <span className="cr-adm-section-title">
+              Verify Reference Solution (Optional)
+            </span>
+            <p className="cr-adm-section-subtitle">
+              Dry-run a solution against all{' '}
+              <span className="cr-mono cr-tabular">
+                {sampleCases.length + hiddenCases.length}
+              </span>{' '}
+              sample and hidden test cases before publishing.
+            </p>
+          </div>
+          <span className="cr-adm-badge is-neutral cr-mono cr-tabular">
+            {sampleCases.length + hiddenCases.length} cases
+          </span>
         </summary>
-        <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+
+        <div className="cr-adm-section-body">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+            }}
+          >
             <select
+              aria-label="Reference solution language"
               value={verifyLang}
               onChange={(e) => setVerifyLang(e.target.value as Language)}
-              style={{ height: '32px', fontSize: '12.5px', fontWeight: 600 }}
+              className="cr-adm-select"
             >
               <option value="javascript">JavaScript (Node.js)</option>
               <option value="python">Python 3</option>
@@ -705,43 +985,83 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
               disabled={verifying}
               className="btn-success"
             >
-              <Play size={14} />
-              {verifying ? 'Verifying...' : `Run Against ${sampleCases.length + hiddenCases.length} Cases`}
+              <Play size={14} strokeWidth={1.6} aria-hidden="true" />
+              {verifying
+                ? 'Verifying...'
+                : `Run Against ${sampleCases.length + hiddenCases.length} Cases`}
             </button>
           </div>
 
           <textarea
             rows={7}
+            aria-label="Reference solution code"
             value={verifyCode}
             onChange={(e) => setVerifyCode(e.target.value)}
             placeholder={
               problemType === 'stdio'
                 ? 'Paste your complete reference solution here (stdin -> stdout)...'
-                : 'Paste your function / Solution class here to verify all test cases...'
+                : 'Paste your function / Solution class here (defaults to Starter Code if left empty)...'
             }
-            style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: '12.5px' }}
+            className="cr-mono"
+            style={{ width: '100%', fontSize: '12.5px' }}
           />
 
           {verifyResult && (
             <div
               style={{
-                background: 'var(--bg-tertiary)',
+                background: 'var(--bg-primary)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: '8px',
-                padding: '12px',
+                padding: '12px 14px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '8px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
                 <VerdictBadge verdict={verifyResult.verdict} />
-                <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                  {verifyResult.passedTestCases}/{verifyResult.totalTestCases} passed • {verifyResult.runtimeMs} ms
-                </span>
+                <div
+                  className="cr-mono cr-tabular"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    fontSize: '12px',
+                    color: 'var(--text-secondary)',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span>
+                    {verifyResult.passedTestCases}/{verifyResult.totalTestCases} passed
+                  </span>
+                  <span>{verifyResult.runtimeMs} ms</span>
+                  <span>{verifyResult.memoryMb} MB</span>
+                  {verifyResult.complexityAnalysis && (
+                    <span>
+                      {verifyResult.complexityAnalysis.timeComplexity} /{' '}
+                      {verifyResult.complexityAnalysis.spaceComplexity}
+                    </span>
+                  )}
+                </div>
               </div>
               {verifyResult.errorMessage && (
-                <pre style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: 'var(--verdict-wa)', whiteSpace: 'pre-wrap' }}>
+                <pre
+                  className="cr-mono"
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--verdict-wa)',
+                    whiteSpace: 'pre-wrap',
+                    margin: 0,
+                  }}
+                >
                   {verifyResult.errorMessage}
                 </pre>
               )}
@@ -749,6 +1069,27 @@ export const ProblemEditor: React.FC<ProblemEditorProps> = ({
           )}
         </div>
       </details>
+
+      {/* Bottom Action Footer */}
+      <div className="cr-adm-action-foot">
+        <div
+          className="cr-mono cr-tabular"
+          style={{ fontSize: '12px', color: 'var(--text-secondary)' }}
+        >
+          {problemType.replace('_', ' ').toUpperCase()} · {sampleCases.length} sample /{' '}
+          {hiddenCases.length} hidden cases · {tierStyle.label} ({tierStyle.rating})
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" onClick={onCancel} className="btn-secondary">
+            Cancel
+          </button>
+          <button type="submit" disabled={saving} className="btn-primary">
+            <Save size={14} strokeWidth={1.6} aria-hidden="true" />
+            {saving ? 'Saving...' : isEditMode ? 'Save Problem Changes' : 'Publish Problem'}
+          </button>
+        </div>
+      </div>
     </form>
   );
 };

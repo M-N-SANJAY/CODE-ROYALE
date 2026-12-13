@@ -52,6 +52,7 @@ interface CodeRoyaleContextType {
   refreshSubmissions: () => Promise<void>;
   refreshProblemLists: () => Promise<void>;
   refreshProctoring: () => Promise<void>;
+  refreshGovernance: () => Promise<void>;
   fetchStandings: (contestId: string) => Promise<ContestStanding[]>;
 
   // Personal Lists
@@ -243,6 +244,15 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     ]);
     setAntiCheatEvents(evtRes.events);
     setPlagiarismReports(plagRes.reports);
+  }, [currentUser.role]);
+
+  const refreshGovernance = useCallback(async () => {
+    if (currentUser.role !== 'owner') {
+      return;
+    }
+    const [usersRes, logsRes] = await Promise.all([api.getAdminUsers(), api.getAuditLogs()]);
+    setUsers(usersRes.users);
+    setAuditLogs(logsRes.auditLogs);
   }, [currentUser.role]);
 
   const createProblemList = async (name: string, description?: string) => {
@@ -491,6 +501,7 @@ export const CodeRoyaleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         refreshSubmissions,
         refreshProblemLists,
         refreshProctoring,
+        refreshGovernance,
         fetchStandings,
         createProblemList,
         deleteProblemList,

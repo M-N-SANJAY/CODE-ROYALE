@@ -1,19 +1,20 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Save,
-  ArrowLeft,
-  Plus,
-  ArrowUp,
   ArrowDown,
-  Search,
+  ArrowLeft,
+  ArrowUp,
+  Check,
   KeyRound,
-  Award,
-  Clock,
-  CheckSquare,
+  Plus,
+  Save,
+  Search,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { useCodeRoyale } from '../../context/CodeRoyaleContext';
 import { api } from '../../services/api';
 import { AntiCheatStrictness, Contest, Language, Problem } from '../../types';
+import { getWorkspaceDifficultyStyle } from '../../utils/workspaceSemantics';
 import { AddProblemModal } from '../AddProblemModal';
 import { InlineNotice } from '../ui/InlineNotice';
 
@@ -21,7 +22,9 @@ function toLocalDateTimeInput(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(
+    d.getMinutes()
+  )}`;
 }
 
 const ALL_LANGUAGES: Array<{ id: Language; label: string }> = [
@@ -30,6 +33,16 @@ const ALL_LANGUAGES: Array<{ id: Language; label: string }> = [
   { id: 'java', label: 'Java 21' },
   { id: 'cpp', label: 'C++ 17' },
 ];
+
+const DURATION_PRESETS = [60, 90, 120, 180];
+const PENALTY_PRESETS = [0, 5, 10, 20];
+
+function formatStructureLabel(type?: Problem['problemType']): string {
+  if (type === 'linked_list') return 'Linked List';
+  if (type === 'binary_tree') return 'Binary Tree';
+  if (type === 'stdio') return 'Stdin/Stdout';
+  return 'Function';
+}
 
 interface ContestEditorProps {
   initialContest?: Contest | null;
@@ -46,7 +59,9 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
   const isEditMode = !!initialContest;
 
   const now = new Date();
-  const defaultStart = initialContest ? toLocalDateTimeInput(initialContest.startTime) : toLocalDateTimeInput(now.toISOString());
+  const defaultStart = initialContest
+    ? toLocalDateTimeInput(initialContest.startTime)
+    : toLocalDateTimeInput(now.toISOString());
   const defaultDuration = initialContest ? initialContest.durationMinutes : 90;
   const defaultEnd = initialContest
     ? toLocalDateTimeInput(initialContest.endTime)
@@ -54,7 +69,8 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
 
   const [title, setTitle] = useState(initialContest?.title || '');
   const [description, setDescription] = useState(
-    initialContest?.description || 'Solve algorithmic problems under real-time execution and Sentinel proctoring.'
+    initialContest?.description ||
+      'Solve algorithmic problems under real-time execution and Sentinel proctoring.'
   );
   const [isPrivate, setIsPrivate] = useState(initialContest ? initialContest.isPrivate : false);
   const [accessCode, setAccessCode] = useState(initialContest?.accessCode || 'ROYALE-2026');
@@ -64,11 +80,17 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
   const [strictness, setStrictness] = useState<AntiCheatStrictness>(
     initialContest?.antiCheatStrictness || 'strict'
   );
+  const [allowPaste, setAllowPaste] = useState<boolean>(
+    initialContest ? !!initialContest.allowPaste : false
+  );
+  const [maxTabSwitchesAllowed, setMaxTabSwitchesAllowed] = useState<number>(
+    initialContest?.maxTabSwitchesAllowed !== undefined ? initialContest.maxTabSwitchesAllowed : 3
+  );
   const [statusOverride, setStatusOverride] = useState<'AUTO' | 'UPCOMING' | 'LIVE' | 'ENDED'>(
     initialContest?.statusOverride || 'AUTO'
   );
 
-  // Tactical Contest Scoring & Rating Rules
+  // Scoring & Rating Rules
   const [penaltyMinutes, setPenaltyMinutes] = useState<number>(
     initialContest?.penaltyMinutes !== undefined ? initialContest.penaltyMinutes : 5
   );
@@ -84,7 +106,9 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
       : ['javascript', 'python', 'java', 'cpp']
   );
 
-  const [attachedProblems, setAttachedProblems] = useState<Array<{ problemId: string; points: number }>>(
+  const [attachedProblems, setAttachedProblems] = useState<
+    Array<{ problemId: string; points: number }>
+  >(
     initialContest
       ? initialContest.problems.map((p) => ({ problemId: p.problemId, points: p.points }))
       : []
@@ -119,6 +143,20 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
     const e = new Date(val).getTime();
     if (Number.isFinite(s) && Number.isFinite(e) && e > s) {
       setDurationMinutes(Math.max(5, Math.round((e - s) / 60000)));
+    }
+  };
+
+  const handleStrictnessChange = (next: AntiCheatStrictness) => {
+    setStrictness(next);
+    if (next === 'standard') {
+      setAllowPaste(true);
+      setMaxTabSwitchesAllowed(5);
+    } else if (next === 'strict') {
+      setAllowPaste(false);
+      setMaxTabSwitchesAllowed(3);
+    } else {
+      setAllowPaste(false);
+      setMaxTabSwitchesAllowed(1);
     }
   };
 
@@ -164,7 +202,11 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
 
     const startDate = new Date(startLocal);
     const endDate = new Date(endLocal);
-    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate <= startDate) {
+    if (
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(endDate.getTime()) ||
+      endDate <= startDate
+    ) {
       setError('End time must be after start time.');
       return;
     }
@@ -181,8 +223,8 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
         durationMinutes,
         statusOverride: statusOverride === 'AUTO' ? null : statusOverride,
         antiCheatStrictness: strictness,
-        allowPaste: strictness === 'standard',
-        maxTabSwitchesAllowed: strictness === 'extreme' ? 1 : strictness === 'strict' ? 3 : 5,
+        allowPaste,
+        maxTabSwitchesAllowed: Math.max(0, Math.min(20, Number(maxTabSwitchesAllowed) || 0)),
         penaltyMinutes: Math.max(0, Number(penaltyMinutes) || 0),
         allowPartialScoring,
         isRated,
@@ -202,24 +244,46 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
     }
   };
 
-  const filteredProblems = problems.filter((p) => {
-    const matchesSearch =
-      p.title.toLowerCase().includes(probSearch.toLowerCase()) ||
-      p.tags.some((t) => t.toLowerCase().includes(probSearch.toLowerCase()));
-    const matchesDiff = diffFilter === 'All' || p.difficulty === diffFilter;
-    return matchesSearch && matchesDiff;
-  });
+  const filteredProblems = useMemo(() => {
+    const q = probSearch.trim().toLowerCase();
+    return problems.filter((p) => {
+      const matchesSearch =
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q) ||
+        p.tags.some((t) => t.toLowerCase().includes(q));
+      const matchesDiff = diffFilter === 'All' || p.difficulty === diffFilter;
+      return matchesSearch && matchesDiff;
+    });
+  }, [problems, probSearch, diffFilter]);
+
+  const totalPoints = attachedProblems.reduce((sum, ap) => sum + (Number(ap.points) || 0), 0);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-          <button type="button" onClick={onCancel} className="btn-secondary">
-            <ArrowLeft size={15} /> Back to Contests
-          </button>
+    <div>
+      <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="cr-adm-editor-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button type="button" onClick={onCancel} className="btn-secondary">
+              <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
+              Back to Contests
+            </button>
 
-          <button type="submit" disabled={saving} className="btn-primary" style={{ padding: '10px 22px' }}>
-            <Save size={15} />
+            <nav className="cr-adm-jump-nav" aria-label="Contest builder sections">
+              <a href="#contest-sec-schedule" className="cr-adm-jump-link">
+                Schedule &amp; Access
+              </a>
+              <a href="#contest-sec-rules" className="cr-adm-jump-link">
+                Scoring &amp; Validation
+              </a>
+              <a href="#contest-sec-problems" className="cr-adm-jump-link">
+                Problems ({attachedProblems.length})
+              </a>
+            </nav>
+          </div>
+
+          <button type="submit" disabled={saving} className="btn-primary">
+            <Save size={14} strokeWidth={1.6} aria-hidden="true" />
             {saving ? 'Saving...' : isEditMode ? 'Update Contest' : 'Create & Launch Contest'}
           </button>
         </div>
@@ -230,459 +294,719 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
           </InlineNotice>
         )}
 
-        {/* 1. Contest Metadata & Schedule */}
-        <div
-          className="cr-surface"
-          style={{
-            padding: '18px 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-          }}
-        >
-          <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-            1. Contest Details &amp; Schedule
-          </h3>
-
-          <div className="cr-grid-2">
+        {/* Schedule & Access */}
+        <section id="contest-sec-schedule" className="cr-adm-section">
+          <div className="cr-adm-section-head">
             <div>
-              <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-                CONTEST TITLE *
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. CODE ROYALE Round #1"
-                style={{ width: '100%' }}
-                required
-              />
+              <h2 className="cr-adm-section-title">Contest Schedule &amp; Access</h2>
+              <p className="cr-adm-section-subtitle">
+                Configure round identity, start/end window, status override, and entry PIN.
+              </p>
             </div>
-
-            <div>
-              <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-                STATUS MODE
-              </label>
-              <select
-                value={statusOverride}
-                onChange={(e) => setStatusOverride(e.target.value as 'AUTO' | 'UPCOMING' | 'LIVE' | 'ENDED')}
-                style={{ width: '100%' }}
-              >
-                <option value="AUTO">Automatic (from Start &amp; End time)</option>
-                <option value="LIVE">Force LIVE</option>
-                <option value="UPCOMING">Force UPCOMING</option>
-                <option value="ENDED">Force ENDED</option>
-              </select>
-            </div>
+            <span className="cr-adm-badge is-neutral cr-mono cr-tabular">
+              {durationMinutes} min window
+            </span>
           </div>
 
-          <div>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-              DESCRIPTION
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              style={{ width: '100%' }}
-            />
-          </div>
-
-          <div className="cr-grid-3">
-            <div>
-              <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-                START TIME
-              </label>
-              <input
-                type="datetime-local"
-                value={startLocal}
-                onChange={(e) => handleStartChange(e.target.value)}
-                style={{ width: '100%' }}
-                required
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-                END TIME
-              </label>
-              <input
-                type="datetime-local"
-                value={endLocal}
-                onChange={(e) => handleEndChange(e.target.value)}
-                style={{ width: '100%' }}
-                required
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-                DURATION (min)
-              </label>
-              <input
-                type="number"
-                min={5}
-                max={1440}
-                value={durationMinutes}
-                onChange={(e) => handleDurationChange(Number(e.target.value))}
-                style={{ width: '100%' }}
-              />
-            </div>
-          </div>
-
-          <div className="cr-grid-2" style={{ alignItems: 'end' }}>
-            <div>
-              <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
-                SENTINEL ANTI-CHEAT LEVEL
-              </label>
-              <select
-                value={strictness}
-                onChange={(e) => setStrictness(e.target.value as AntiCheatStrictness)}
-                style={{ width: '100%' }}
-              >
-                <option value="standard">Standard (Max 5 tab switches, paste allowed)</option>
-                <option value="strict">Strict (Max 3 tab switches, fullscreen required, paste flagged)</option>
-                <option value="extreme">Extreme (Max 1 tab switch, strict proctoring)</option>
-              </select>
-            </div>
-
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+          <div className="cr-adm-section-body">
+            <div className="cr-adm-form-grid-2">
+              <div className="cr-adm-field">
+                <label htmlFor="contest-title" className="cr-adm-label">
+                  Contest Title *
+                </label>
                 <input
-                  type="checkbox"
-                  checked={isPrivate}
-                  onChange={(e) => setIsPrivate(e.target.checked)}
-                  style={{ width: '16px', height: '16px' }}
+                  id="contest-title"
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. CODE ROYALE Round #1"
+                  style={{ width: '100%' }}
+                  required
                 />
-                Private PIN
-              </label>
+              </div>
 
-              {isPrivate && (
-                <div style={{ display: 'flex', flex: 1, gap: '6px' }}>
-                  <input
-                    type="text"
-                    value={accessCode}
-                    onChange={(e) => setAccessCode(e.target.value.toUpperCase())}
-                    placeholder="ROYALE-2026"
-                    style={{ flex: 1, fontFamily: 'var(--font-mono)', fontWeight: 700, textTransform: 'uppercase' }}
-                  />
+              <div className="cr-adm-field">
+                <label htmlFor="contest-status-mode" className="cr-adm-label">
+                  Status Mode
+                </label>
+                <select
+                  id="contest-status-mode"
+                  value={statusOverride}
+                  onChange={(e) =>
+                    setStatusOverride(e.target.value as 'AUTO' | 'UPCOMING' | 'LIVE' | 'ENDED')
+                  }
+                  style={{ width: '100%' }}
+                >
+                  <option value="AUTO">Automatic (from Start &amp; End time)</option>
+                  <option value="LIVE">Force LIVE</option>
+                  <option value="UPCOMING">Force UPCOMING</option>
+                  <option value="ENDED">Force ENDED</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="cr-adm-field">
+              <label htmlFor="contest-description" className="cr-adm-label">
+                Description
+              </label>
+              <textarea
+                id="contest-description"
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                style={{ width: '100%', fontSize: '13px' }}
+              />
+            </div>
+
+            <div className="cr-adm-form-grid-3" style={{ alignItems: 'start' }}>
+              <div className="cr-adm-field">
+                <label htmlFor="contest-start" className="cr-adm-label">
+                  Start Time
+                </label>
+                <input
+                  id="contest-start"
+                  type="datetime-local"
+                  value={startLocal}
+                  onChange={(e) => handleStartChange(e.target.value)}
+                  className="cr-mono"
+                  style={{ width: '100%', fontSize: '12.5px' }}
+                  required
+                />
+              </div>
+
+              <div className="cr-adm-field">
+                <label htmlFor="contest-end" className="cr-adm-label">
+                  End Time
+                </label>
+                <input
+                  id="contest-end"
+                  type="datetime-local"
+                  value={endLocal}
+                  onChange={(e) => handleEndChange(e.target.value)}
+                  className="cr-mono"
+                  style={{ width: '100%', fontSize: '12.5px' }}
+                  required
+                />
+              </div>
+
+              <div className="cr-adm-field">
+                <label htmlFor="contest-duration" className="cr-adm-label">
+                  Duration (min)
+                </label>
+                <input
+                  id="contest-duration"
+                  type="number"
+                  min={5}
+                  max={1440}
+                  value={durationMinutes}
+                  onChange={(e) => handleDurationChange(Number(e.target.value))}
+                  className="cr-mono cr-tabular"
+                  style={{ width: '100%' }}
+                />
+                <div className="cr-adm-preset-row">
+                  {DURATION_PRESETS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => handleDurationChange(m)}
+                      className={`cr-adm-preset-chip${durationMinutes === m ? ' is-active' : ''}`}
+                    >
+                      {m}m
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="cr-adm-divider-row cr-adm-form-grid-2" style={{ alignItems: 'end' }}>
+              <div className="cr-adm-field">
+                <span className="cr-adm-label">Room Access Policy</span>
+                <div className="cr-adm-seg" role="group" aria-label="Contest access policy">
                   <button
                     type="button"
-                    onClick={() => setAccessCode(`CR-${Math.floor(100000 + Math.random() * 900000)}`)}
-                    className="btn-secondary"
-                    title="Generate random PIN"
-                    style={{ padding: '6px 10px' }}
+                    aria-pressed={!isPrivate}
+                    onClick={() => setIsPrivate(false)}
+                    className="cr-adm-seg-btn"
                   >
-                    <KeyRound size={14} />
+                    Public Contest
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={isPrivate}
+                    onClick={() => setIsPrivate(true)}
+                    className="cr-adm-seg-btn"
+                  >
+                    Private PIN Required
+                  </button>
+                </div>
+              </div>
+
+              {isPrivate ? (
+                <div className="cr-adm-field">
+                  <label htmlFor="contest-access-code" className="cr-adm-label">
+                    Access PIN
+                  </label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      id="contest-access-code"
+                      type="text"
+                      value={accessCode}
+                      onChange={(e) => setAccessCode(e.target.value.toUpperCase())}
+                      placeholder="ROYALE-2026"
+                      className="cr-mono"
+                      style={{
+                        flex: 1,
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAccessCode(`CR-${Math.floor(100000 + Math.random() * 900000)}`)
+                      }
+                      className="btn-secondary"
+                      title="Generate random PIN"
+                    >
+                      <KeyRound size={14} strokeWidth={1.6} aria-hidden="true" />
+                      Generate
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="cr-adm-help">
+                  Any authenticated user can join directly from the Contests directory.
                 </div>
               )}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* 2. Scoring, Penalty & Rating Rules */}
-        <div
-          style={{
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '12px',
-            padding: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-          }}
-        >
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Award size={17} color="var(--accent-amber)" />
-            2. Scoring, Penalty &amp; Rating Rules
-          </h3>
+        {/* Scoring, Penalties & Validation */}
+        <section id="contest-sec-rules" className="cr-adm-section">
+          <div className="cr-adm-section-head">
+            <div>
+              <h2 className="cr-adm-section-title">Scoring, Penalties &amp; Validation Rules</h2>
+              <p className="cr-adm-section-subtitle">
+                Tightly coupled scoring model, allowed languages, and Sentinel proctoring settings.
+              </p>
+            </div>
+            <span className={`cr-adm-badge ${isRated ? 'is-amber' : 'is-neutral'}`}>
+              <span className="cr-adm-dot" aria-hidden="true" />
+              {isRated ? 'Rated (Elo-MMR)' : 'Unrated'}
+            </span>
+          </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
-            {/* Wrong Submission Penalty */}
-            <div style={{ background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-              <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '6px' }}>
-                <Clock size={12} color="var(--accent-amber)" />
-                WRONG SUBMISSION PENALTY (MINUTES)
+          <div className="cr-adm-rule-matrix">
+            <div className="cr-adm-rule-cell">
+              <label htmlFor="contest-penalty" className="cr-adm-label">
+                Wrong Submission Penalty (min)
               </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <input
+                  id="contest-penalty"
                   type="number"
                   min={0}
                   max={120}
                   value={penaltyMinutes}
                   onChange={(e) => setPenaltyMinutes(Math.max(0, Number(e.target.value)))}
-                  style={{ width: '90px', fontWeight: 700, textAlign: 'center' }}
+                  className="cr-mono cr-tabular"
+                  style={{ width: '82px', fontWeight: 700, textAlign: 'center' }}
                 />
-                <div style={{ display: 'flex', gap: '4px' }}>
-                  {[0, 5, 10, 20].map((preset) => (
+                <div className="cr-adm-preset-row">
+                  {PENALTY_PRESETS.map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setPenaltyMinutes(preset)}
-                      className="btn-secondary"
-                      style={{
-                        padding: '4px 8px',
-                        fontSize: '11px',
-                        borderColor: penaltyMinutes === preset ? 'var(--accent-amber-border)' : undefined,
-                        color: penaltyMinutes === preset ? 'var(--accent-amber)' : undefined,
-                      }}
+                      className={`cr-adm-preset-chip${
+                        penaltyMinutes === preset ? ' is-active' : ''
+                      }`}
                     >
                       {preset}m
                     </button>
                   ))}
                 </div>
               </div>
-              <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px' }}>
+              <div className="cr-adm-help">
                 {penaltyMinutes === 0
-                  ? 'No penalty time added for wrong submissions.'
-                  : `Each wrong attempt before solving adds +${penaltyMinutes} min tiebreaker penalty.`}
-              </p>
+                  ? 'No time penalty added for wrong attempts.'
+                  : `+${penaltyMinutes} min tiebreaker penalty per wrong attempt before AC.`}
+              </div>
             </div>
 
-            {/* Partial Marking Toggle */}
-            <div style={{ background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '13.5px', color: 'var(--text-primary)' }}>
+            <div className="cr-adm-rule-cell">
+              <span className="cr-adm-label">Testcase Marking Mode</span>
+              <label className="cr-adm-toggle-row">
                 <input
                   type="checkbox"
                   checked={allowPartialScoring}
                   onChange={(e) => setAllowPartialScoring(e.target.checked)}
                   style={{ width: '16px', height: '16px' }}
                 />
-                Allow Partial Marking
+                <span>Allow Partial Marking</span>
               </label>
-              <p style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.45 }}>
+              <div className="cr-adm-help">
                 {allowPartialScoring
-                  ? 'Enabled: Contestants earn proportional points (maxPoints × passed / total testcases).'
-                  : 'Disabled: All-or-nothing scoring (points awarded only when all test cases pass).'}
-              </p>
+                  ? 'Proportional score: maxPoints x (passed / total test cases).'
+                  : 'All-or-nothing: points awarded only when 100% of test cases pass.'}
+              </div>
             </div>
 
-            {/* Rated Contest Toggle */}
-            <div style={{ background: 'var(--bg-tertiary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '13.5px', color: 'var(--text-primary)' }}>
+            <div className="cr-adm-rule-cell">
+              <span className="cr-adm-label">Rating Engine</span>
+              <label className="cr-adm-toggle-row">
                 <input
                   type="checkbox"
                   checked={isRated}
                   onChange={(e) => setIsRated(e.target.checked)}
                   style={{ width: '16px', height: '16px' }}
                 />
-                Rated Contest (Elo-MMR)
+                <span>Rated Contest (Elo-MMR)</span>
               </label>
-              <p style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.45 }}>
+              <div className="cr-adm-help">
                 {isRated
-                  ? 'Rated: Player ratings update after contest completion using our Elo-MMR engine.'
-                  : 'Unrated: Practice / fun round that does not affect player ratings.'}
-              </p>
+                  ? 'Updates official global Elo-MMR ratings when finalized.'
+                  : 'Practice / unrated round; global ratings remain untouched.'}
+              </div>
             </div>
           </div>
 
-          {/* Allowed Languages */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', paddingTop: '4px' }}>
-            <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <CheckSquare size={13} color="var(--accent-purple)" /> ALLOWED LANGUAGES:
-            </span>
-            {ALL_LANGUAGES.map((lang) => {
-              const checked = allowedLanguages.includes(lang.id);
-              return (
-                <label
-                  key={lang.id}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    background: checked ? 'var(--bg-tertiary)' : 'transparent',
-                    border: checked ? '1px solid var(--border-medium)' : '1px solid var(--border-subtle)',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleLanguage(lang.id)}
-                    style={{ width: '14px', height: '14px' }}
-                  />
-                  {lang.label}
+          <div className="cr-adm-section-body">
+            {/* Sentinel Validation Controls */}
+            <div className="cr-adm-form-grid-3">
+              <div className="cr-adm-field">
+                <label htmlFor="contest-strictness" className="cr-adm-label">
+                  Sentinel Validation Mode
                 </label>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 3. Attached Problems Order & Points */}
-        <div
-          style={{
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '12px',
-            padding: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                3. Contest Problems ({attachedProblems.length} Selected)
-              </h3>
-              <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Add problems directly from the platform bank below, or create a brand-new custom problem inline.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowAddProblemModal(true)}
-              className="btn-primary"
-              style={{ fontSize: '12.5px' }}
-            >
-              <Plus size={14} />
-              Create &amp; Attach Custom Problem
-            </button>
-          </div>
-
-          {attachedProblems.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {attachedProblems.map((ap, idx) => {
-                const prob = problems.find((p) => p.id === ap.problemId);
-                return (
-                  <div
-                    key={ap.problemId}
-                    style={{
-                      background: 'var(--bg-tertiary)',
-                      border: '1px solid var(--accent-amber-border)',
-                      borderRadius: '8px',
-                      padding: '10px 14px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontWeight: 800, color: 'var(--accent-amber)', fontSize: '13px' }}>
-                        Q{idx + 1}
-                      </span>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                          {prob?.title || ap.problemId}
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          {prob?.difficulty} • {prob?.problemType?.replace('_', ' ')} • {prob?.sampleTestCases.length || 0} sample / {prob?.hiddenTestCasesCount ?? prob?.hiddenTestCases.length ?? 0} hidden cases
-                        </div>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Points:</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={1000}
-                        value={ap.points}
-                        onChange={(e) => {
-                          const pts = Number(e.target.value);
-                          setAttachedProblems((prev) =>
-                            prev.map((item) => (item.problemId === ap.problemId ? { ...item, points: pts } : item))
-                          );
-                        }}
-                        style={{ width: '74px', textAlign: 'center', fontWeight: 700, padding: '4px 6px' }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => moveProblem(idx, -1)}
-                        disabled={idx === 0}
-                        className="btn-secondary"
-                        style={{ padding: '4px 6px' }}
-                      >
-                        <ArrowUp size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveProblem(idx, 1)}
-                        disabled={idx === attachedProblems.length - 1}
-                        className="btn-secondary"
-                        style={{ padding: '4px 6px' }}
-                      >
-                        <ArrowDown size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleProblem(ap.problemId)}
-                        className="btn-danger"
-                        style={{ padding: '4px 8px', fontSize: '11.5px' }}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Available Problem Picker */}
-          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '14px' }}>
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
-              <div style={{ position: 'relative', flex: 1, minWidth: '240px', maxWidth: '380px' }}>
-                <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '10px', top: '10px' }} />
-                <input
-                  type="text"
-                  value={probSearch}
-                  onChange={(e) => setProbSearch(e.target.value)}
-                  placeholder="Search platform problems to attach..."
-                  style={{ width: '100%', paddingLeft: '32px', height: '34px', fontSize: '12.5px' }}
-                />
+                <select
+                  id="contest-strictness"
+                  value={strictness}
+                  onChange={(e) =>
+                    handleStrictnessChange(e.target.value as AntiCheatStrictness)
+                  }
+                  style={{ width: '100%' }}
+                >
+                  <option value="standard">Standard (5 tabs, paste allowed)</option>
+                  <option value="strict">Strict (3 tabs, paste flagged)</option>
+                  <option value="extreme">Extreme (1 tab, lockdown)</option>
+                </select>
               </div>
 
-              <select value={diffFilter} onChange={(e) => setDiffFilter(e.target.value)} style={{ height: '34px', fontSize: '12.5px' }}>
-                <option value="All">All Difficulties</option>
-                <option value="Easy">Easy</option>
-                <option value="Medium">Medium</option>
-                <option value="Hard">Hard</option>
-              </select>
+              <div className="cr-adm-field">
+                <span className="cr-adm-label">Clipboard Paste Policy</span>
+                <div className="cr-adm-seg" role="group" aria-label="Clipboard paste policy">
+                  <button
+                    type="button"
+                    aria-pressed={!allowPaste}
+                    onClick={() => setAllowPaste(false)}
+                    className="cr-adm-seg-btn"
+                  >
+                    Blocked / Flagged
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={allowPaste}
+                    onClick={() => setAllowPaste(true)}
+                    className="cr-adm-seg-btn"
+                  >
+                    Allowed
+                  </button>
+                </div>
+              </div>
+
+              <div className="cr-adm-field">
+                <label htmlFor="contest-max-tabs" className="cr-adm-label">
+                  Max Tab Switches Allowed
+                </label>
+                <input
+                  id="contest-max-tabs"
+                  type="number"
+                  min={0}
+                  max={20}
+                  value={maxTabSwitchesAllowed}
+                  onChange={(e) =>
+                    setMaxTabSwitchesAllowed(
+                      Math.max(0, Math.min(20, Number(e.target.value) || 0))
+                    )
+                  }
+                  className="cr-mono cr-tabular"
+                  style={{ width: '100%' }}
+                />
+              </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
-              {filteredProblems.map((p) => {
-                const isAttached = attachedProblems.some((ap) => ap.problemId === p.id);
-                return (
-                  <div
-                    key={p.id}
-                    onClick={() => toggleProblem(p.id)}
-                    style={{
-                      padding: '9px 12px',
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      border: isAttached ? '1px solid var(--accent-amber-border)' : '1px solid var(--border-subtle)',
-                      background: isAttached ? 'var(--accent-amber-bg)' : 'var(--bg-tertiary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                    }}
-                  >
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {p.title}
-                      </div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        {p.difficulty} • {p.problemType === 'linked_list' ? 'Linked List' : p.problemType === 'binary_tree' ? 'Binary Tree' : p.problemType === 'stdio' ? 'Stdin/Stdout' : 'Function'}
-                      </div>
-                    </div>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: isAttached ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
-                      {isAttached ? 'Attached' : '+ Attach'}
-                    </span>
-                  </div>
-                );
-              })}
+            {/* Allowed Languages */}
+            <div className="cr-adm-divider-row">
+              <div className="cr-adm-field">
+                <span className="cr-adm-label">
+                  Allowed Languages (at least 1 required)
+                </span>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {ALL_LANGUAGES.map((lang) => {
+                    const checked = allowedLanguages.includes(lang.id);
+                    return (
+                      <label
+                        key={lang.id}
+                        className={`cr-adm-lang-pill${checked ? ' is-checked' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleLanguage(lang.id)}
+                          style={{ width: '14px', height: '14px' }}
+                        />
+                        <span>{lang.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
+          </div>
+        </section>
+
+        {/* Contest Problems Selection & Ordering */}
+        <section id="contest-sec-problems" className="cr-adm-section">
+          <div className="cr-adm-section-head">
+            <div>
+              <h2 className="cr-adm-section-title">
+                Contest Problems{' '}
+                <span className="cr-mono cr-tabular">({attachedProblems.length} selected)</span>
+              </h2>
+              <p className="cr-adm-section-subtitle">
+                Attach problems from the platform bank, configure point weights, or author a custom problem inline.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span
+                className="cr-mono cr-tabular"
+                style={{ fontSize: '12px', color: 'var(--text-secondary)' }}
+              >
+                Total: <strong style={{ color: 'var(--text-primary)' }}>{totalPoints}</strong> pts
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAddProblemModal(true)}
+                className="btn-secondary"
+              >
+                <Plus size={14} strokeWidth={1.6} color="var(--accent-amber)" aria-hidden="true" />
+                Create &amp; Attach Problem
+              </button>
+            </div>
+          </div>
+
+          <div className="cr-adm-section-body">
+            {attachedProblems.length === 0 ? (
+              <div className="cr-adm-help">
+                No problems attached yet. Select one or more problems from the bank below.
+              </div>
+            ) : (
+              <div className="cr-table-wrap">
+                <table className="cr-table cr-adm-table" aria-label="Selected contest problems">
+                  <thead>
+                    <tr>
+                      <th scope="col" style={{ width: '56px' }}>
+                        Slot
+                      </th>
+                      <th scope="col">Problem</th>
+                      <th scope="col" className="cr-adm-col-hide-sm" style={{ width: '120px' }}>
+                        Structure
+                      </th>
+                      <th scope="col" style={{ width: '110px' }}>
+                        Points
+                      </th>
+                      <th scope="col" style={{ width: '150px', textAlign: 'right' }}>
+                        Order &amp; Remove
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {attachedProblems.map((ap, idx) => {
+                      const prob = problems.find((p) => p.id === ap.problemId);
+                      const hiddenCnt =
+                        prob?.hiddenTestCasesCount ?? prob?.hiddenTestCases.length ?? 0;
+                      return (
+                        <tr key={ap.problemId}>
+                          <td
+                            className="cr-mono cr-tabular"
+                            style={{ fontWeight: 700, color: 'var(--accent-amber)' }}
+                          >
+                            Q{idx + 1}
+                          </td>
+                          <td>
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                fontSize: '13px',
+                                color: 'var(--text-primary)',
+                              }}
+                            >
+                              {prob?.title || ap.problemId}
+                            </div>
+                            <div
+                              className="cr-mono cr-tabular"
+                              style={{
+                                fontSize: '11px',
+                                color: 'var(--text-secondary)',
+                                marginTop: '2px',
+                              }}
+                            >
+                              {prob?.difficulty || '—'} · {prob?.sampleTestCases.length || 0}S /{' '}
+                              {hiddenCnt}H cases
+                            </div>
+                          </td>
+                          <td className="cr-adm-col-hide-sm cr-adm-cell-mono">
+                            {formatStructureLabel(prob?.problemType)}
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              aria-label={`Points for Q${idx + 1}`}
+                              min={1}
+                              max={1000}
+                              value={ap.points}
+                              onChange={(e) => {
+                                const pts = Number(e.target.value);
+                                setAttachedProblems((prev) =>
+                                  prev.map((item) =>
+                                    item.problemId === ap.problemId
+                                      ? { ...item, points: pts }
+                                      : item
+                                  )
+                                );
+                              }}
+                              className="cr-mono cr-tabular"
+                              style={{
+                                width: '78px',
+                                textAlign: 'center',
+                                fontWeight: 700,
+                                padding: '4px 6px',
+                              }}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'inline-flex', gap: '4px' }}>
+                              <button
+                                type="button"
+                                aria-label={`Move Q${idx + 1} up`}
+                                onClick={() => moveProblem(idx, -1)}
+                                disabled={idx === 0}
+                                className="btn-secondary"
+                                style={{ padding: '4px 6px' }}
+                              >
+                                <ArrowUp size={13} strokeWidth={1.6} aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Move Q${idx + 1} down`}
+                                onClick={() => moveProblem(idx, 1)}
+                                disabled={idx === attachedProblems.length - 1}
+                                className="btn-secondary"
+                                style={{ padding: '4px 6px' }}
+                              >
+                                <ArrowDown size={13} strokeWidth={1.6} aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Remove ${prob?.title || ap.problemId}`}
+                                onClick={() => toggleProblem(ap.problemId)}
+                                className="btn-danger"
+                                style={{ padding: '4px 8px', fontSize: '12px' }}
+                              >
+                                <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Bank Picker */}
+            <div className="cr-adm-divider-row" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="cr-adm-toolbar">
+                <div className="cr-adm-toolbar-left">
+                  <div className="cr-adm-search-wrap">
+                    <Search
+                      size={14}
+                      strokeWidth={1.5}
+                      color="var(--text-secondary)"
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: '10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                    <input
+                      type="text"
+                      aria-label="Search platform problems to attach"
+                      value={probSearch}
+                      onChange={(e) => setProbSearch(e.target.value)}
+                      placeholder="Search bank by ID, title, or tag..."
+                      className="cr-adm-search-input"
+                    />
+                    {probSearch && (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setProbSearch('')}
+                        className="cr-adm-search-clear"
+                      >
+                        <X size={13} strokeWidth={1.5} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+
+                  <select
+                    aria-label="Filter bank by difficulty"
+                    value={diffFilter}
+                    onChange={(e) => setDiffFilter(e.target.value)}
+                    className="cr-adm-select"
+                  >
+                    <option value="All">All Difficulties</option>
+                    <option value="Easy">Easy</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+                </div>
+
+                <div className="cr-adm-toolbar-right">
+                  <span className="cr-adm-count">
+                    {filteredProblems.length}/{problems.length} available
+                  </span>
+                </div>
+              </div>
+
+              <div className="cr-table-wrap" style={{ maxHeight: '270px', overflowY: 'auto' }}>
+                <table className="cr-table cr-adm-table" aria-label="Problem bank picker">
+                  <thead>
+                    <tr>
+                      <th scope="col">Problem</th>
+                      <th scope="col" className="cr-adm-col-hide-sm" style={{ width: '100px' }}>
+                        Difficulty
+                      </th>
+                      <th scope="col" className="cr-adm-col-hide-sm" style={{ width: '115px' }}>
+                        Structure
+                      </th>
+                      <th scope="col" style={{ width: '110px', textAlign: 'right' }}>
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredProblems.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          style={{
+                            textAlign: 'center',
+                            padding: '18px 12px',
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          No problems match your search query.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredProblems.map((p) => {
+                        const isAttached = attachedProblems.some((ap) => ap.problemId === p.id);
+                        const diffMeta = getWorkspaceDifficultyStyle(p.difficulty);
+                        return (
+                          <tr key={p.id}>
+                            <td>
+                              <div
+                                style={{
+                                  fontWeight: 600,
+                                  fontSize: '13px',
+                                  color: 'var(--text-primary)',
+                                }}
+                              >
+                                {p.title}
+                              </div>
+                              <div className="cr-adm-mobile-meta">
+                                <span className={`cr-pl-diff-text ${diffMeta.toneClass}`}>
+                                  {p.difficulty}
+                                </span>
+                                <span>·</span>
+                                <span>{formatStructureLabel(p.problemType)}</span>
+                              </div>
+                            </td>
+                            <td className="cr-adm-col-hide-sm">
+                              <span className={`cr-pl-diff-text ${diffMeta.toneClass}`}>
+                                {p.difficulty}
+                              </span>
+                            </td>
+                            <td className="cr-adm-col-hide-sm cr-adm-cell-mono">
+                              {formatStructureLabel(p.problemType)}
+                            </td>
+                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => toggleProblem(p.id)}
+                                className={isAttached ? 'btn-secondary' : 'btn-primary'}
+                                style={{
+                                  padding: '4px 10px',
+                                  fontSize: '12px',
+                                  borderColor: isAttached
+                                    ? 'var(--accent-amber-border)'
+                                    : undefined,
+                                }}
+                              >
+                                {isAttached ? (
+                                  <>
+                                    <Check
+                                      size={12}
+                                      strokeWidth={1.75}
+                                      color="var(--accent-amber)"
+                                      aria-hidden="true"
+                                    />
+                                    Attached
+                                  </>
+                                ) : (
+                                  <>
+                                    <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
+                                    Attach
+                                  </>
+                                )}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Bottom Action Footer */}
+        <div className="cr-adm-action-foot">
+          <div
+            className="cr-mono cr-tabular"
+            style={{ fontSize: '12px', color: 'var(--text-secondary)' }}
+          >
+            {attachedProblems.length} problem(s) · {totalPoints} pts · {durationMinutes}m ·{' '}
+            {penaltyMinutes}m penalty · {strictness.toUpperCase()}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" onClick={onCancel} className="btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary">
+              <Save size={14} strokeWidth={1.6} aria-hidden="true" />
+              {saving ? 'Saving...' : isEditMode ? 'Update Contest' : 'Create & Launch Contest'}
+            </button>
           </div>
         </div>
       </form>
@@ -692,7 +1016,10 @@ export const ContestEditor: React.FC<ContestEditorProps> = ({
         onClose={() => setShowAddProblemModal(false)}
         onProblemCreated={async (newProb: Problem) => {
           await refreshProblems();
-          setAttachedProblems((prev) => [...prev, { problemId: newProb.id, points: allowPartialScoring ? 100 : 10 }]);
+          setAttachedProblems((prev) => [
+            ...prev,
+            { problemId: newProb.id, points: allowPartialScoring ? 100 : 10 },
+          ]);
         }}
       />
     </div>
