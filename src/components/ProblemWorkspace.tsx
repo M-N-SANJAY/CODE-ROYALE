@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import Editor, { OnMount } from '@monaco-editor/react';
 import {
   AlertTriangle,
   Bookmark,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
+  ChevronDown,
   ChevronRight,
   ChevronUp,
   Code2,
@@ -29,6 +30,8 @@ import {
   StickyNote,
   Terminal as TerminalIcon,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useCodeRoyale } from '../context/CodeRoyaleContext';
@@ -44,12 +47,21 @@ import {
 import {
   CampaignNavContext,
   CampaignSector,
+  CampaignSummary,
+  CampaignXpSnapshot,
   Language,
   Problem,
   RuntimeStatusResponse,
   TestCase,
 } from '../types';
-import { getMilitaryVerdictMessage } from '../utils/militaryComms';
+import { getMilitaryVerdictMessage, getTacticalAlertLine } from '../utils/militaryComms';
+import {
+  playAcceptedChime,
+  playCountermeasureCue,
+  playMissionUnlock,
+  useTacticalAudio,
+} from '../utils/tacticalAudio';
+import { parseProblemNarrative } from '../utils/transmissionParser';
 import {
   formatBinaryTreeInput,
   formatLinkedListInput,
@@ -66,6 +78,8 @@ import { EmptyState } from './ui/EmptyState';
 import { InlineNotice } from './ui/InlineNotice';
 import { Skeleton } from './ui/Skeleton';
 import { getVerdictMeta, VerdictBadge } from './VerdictBadge';
+import { TacticalVictoryOverlay } from './warfare/TacticalVictoryOverlay';
+import { TransmissionBriefing } from './warfare/TransmissionBriefing';
 
 interface ProblemWorkspaceProps {
   problem: Problem;
@@ -300,6 +314,8 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     createProblemList,
   } = useCodeRoyale();
   const { theme } = useTheme();
+  const shouldReduceMotion = Boolean(useReducedMotion());
+  const { enabled: audioEnabled, toggle: toggleAudio } = useTacticalAudio();
 
   const contest = contestId ? contests.find((c) => c.id === contestId) : null;
   const isContestMode = !!contest;
@@ -354,7 +370,14 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const [mobilePane, setMobilePane] = useState<'description' | 'editor'>('description');
   const [showTags, setShowTags] = useState(false);
   const [campSector, setCampSector] = useState<CampaignSector | null>(null);
+  const [campSummary, setCampSummary] = useState<CampaignSummary | null>(null);
   const [showCaseFileModal, setShowCaseFileModal] = useState(false);
+  const [victoryOverlayState, setVictoryOverlayState] = useState<{
+    result: ExecutionResult;
+    xpSnapshot: CampaignXpSnapshot;
+  } | null>(null);
+  const taskSectionRef = useRef<HTMLDivElement | null>(null);
+  const unlockAudioTimerRef = useRef<number | null>(null);
 
   // Undo buffers for non-destructive workflows
   const [loadedCodeBackup, setLoadedCodeBackup] = useState<{
@@ -373,15 +396,17 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const loadCampSector = useCallback(async () => {
     if (!campaignSectorId || isContestMode) {
       setCampSector(null);
-      return null;
+      setCampSummary(null);
+      return { sector: null, summary: null };
     }
     try {
       const data = await api.getCampaign();
       const found = data.sectors.find((s) => s.id === campaignSectorId) || null;
       setCampSector(found);
-      return found;
+      setCampSummary(data.summary);
+      return { sector: found, summary: data.summary };
     } catch {
-      return null;
+      return { sector: null, summary: null };
     }
   }, [campaignSectorId, isContestMode]);
 
@@ -394,7 +419,16 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
     setConfirmingReset(false);
     setLoadedCodeBackup(null);
     setDeletedCaseBackup(null);
+    setVictoryOverlayState(null);
   }, [problem.id]);
+
+  useEffect(() => {
+    return () => {
+      if (unlockAudioTimerRef.current !== null) {
+        window.clearTimeout(unlockAudioTimerRef.current);
+      }
+    };
+  }, []);
 
   // Personal Revision Notes state
   const [noteContent, setNoteContent] = useState('');
@@ -767,14 +801,74 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const handleSubmitCode = useCallback(async () => {
     if (isRunning || isSubmitting) return;
     const currentCode = editorRef.current?.getValue() ?? codeRef.current;
+    const prevSector = campSector;
+    const prevSummary = campSummary;
+    const prevMission = prevSector?.missions.find((m) => m.problemId === problem.id) ?? null;
+    const prevBossWasRedacted = Boolean(prevSector?.missions.some((m) => m.isRedacted));
+    const wasAlreadySolved = prevMission?.status === 'solved';
+
     setIsSubmitting(true);
     setRunError(null);
     try {
       const res = await submitSolutionCode(problem, selectedLanguage, currentCode, contestId);
-      setSubmissionResult(res);
       await refreshSubmissions();
-      if (campaignSectorId) {
-        await loadCampSector();
+
+      if (campaignSectorId && !isContestMode) {
+        const updated = await loadCampSector();
+        if (res.verdict === 'ACCEPTED') {
+          playAcceptedChime();
+          const newSector = updated.sector ?? prevSector;
+          const newSummary = updated.summary ?? prevSummary;
+          const nowBossRedacted = Boolean(newSector?.missions.some((m) => m.isRedacted));
+          const bossJustDecrypted = prevBossWasRedacted && !nowBossRedacted;
+          const sectorJustConquered = Boolean(
+            prevSector && newSector && prevSector.status !== 'conquered' && newSector.status === 'conquered'
+          );
+
+          if (bossJustDecrypted || sectorJustConquered) {
+            if (unlockAudioTimerRef.current !== null) {
+              window.clearTimeout(unlockAudioTimerRef.current);
+            }
+            unlockAudioTimerRef.current = window.setTimeout(() => {
+              playMissionUnlock();
+              unlockAudioTimerRef.current = null;
+            }, 420);
+          }
+
+          const prevXp = prevSummary?.totalXp ?? 0;
+          const newXp = newSummary?.totalXp ?? prevXp;
+          const gainedXp = Math.max(
+            0,
+            newXp > prevXp ? newXp - prevXp : wasAlreadySolved ? 0 : prevMission?.xpReward ?? 0
+          );
+
+          setSubmissionResult(null);
+          setVictoryOverlayState({
+            result: res,
+            xpSnapshot: {
+              prevXp,
+              newXp,
+              gainedXp,
+              nextRankXp: newSummary?.nextRankXp ?? null,
+              rankTitle: newSummary?.rankTitle ?? prevSummary?.rankTitle ?? 'RECRUIT',
+              nextRankTitle: newSummary?.nextRankTitle ?? null,
+              prevSectorSolved: prevSector?.playableMainSolved ?? 0,
+              newSectorSolved: newSector?.playableMainSolved ?? prevSector?.playableMainSolved ?? 0,
+              sectorTotal: newSector?.playableMainTotal ?? prevSector?.playableMainTotal ?? 0,
+              bossJustDecrypted,
+              sectorJustConquered,
+              wasAlreadySolved,
+            },
+          });
+        } else {
+          playCountermeasureCue();
+          setSubmissionResult(res);
+        }
+      } else {
+        if (res.verdict === 'ACCEPTED') {
+          playAcceptedChime();
+        }
+        setSubmissionResult(res);
       }
       if (onSubmitted) onSubmitted();
     } catch (err) {
@@ -787,9 +881,12 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   }, [
     isRunning,
     isSubmitting,
+    campSector,
+    campSummary,
     problem,
     selectedLanguage,
     contestId,
+    isContestMode,
     refreshSubmissions,
     campaignSectorId,
     loadCampSector,
@@ -959,6 +1056,21 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
   const currentCampMissionObj =
     currentCampIndex >= 0 ? playableUnlockedMissions[currentCampIndex] : null;
   const displayProblemTitle = currentCampMissionObj?.problemTitle || problem.title;
+
+  const parsedNarrative = useMemo(
+    () =>
+      parseProblemNarrative(problem.description, {
+        missionHook: currentCampMissionObj?.storyHook,
+        sectorCode: campSector?.code,
+        missionCodename: currentCampMissionObj?.codename,
+      }),
+    [
+      problem.description,
+      currentCampMissionObj?.storyHook,
+      currentCampMissionObj?.codename,
+      campSector?.code,
+    ]
+  );
 
   const campaignNav: CampaignNavContext | null =
     campSector && onSelectCampaignProblem
@@ -1135,6 +1247,21 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
               >
                 <FolderKanban size={13} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
                 <span>Case File</span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={audioEnabled}
+                aria-label={audioEnabled ? 'Mute tactical audio' : 'Unmute tactical audio'}
+                title={audioEnabled ? 'Tactical Audio: On' : 'Tactical Audio: Off'}
+                onClick={toggleAudio}
+                className="btn-secondary cr-btn-compact"
+              >
+                {audioEnabled ? (
+                  <Volume2 size={13} strokeWidth={1.5} color="var(--accent-amber-text)" aria-hidden="true" />
+                ) : (
+                  <VolumeX size={13} strokeWidth={1.5} aria-hidden="true" />
+                )}
               </button>
             </div>
           )}
@@ -1490,7 +1617,31 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                       </div>
                     )}
 
-                    <MarkdownRenderer content={problem.description} />
+                    {parsedNarrative.hasTransmission ? (
+                      <>
+                        <div style={{ marginBottom: '14px' }}>
+                          <TransmissionBriefing
+                            transmissionKey={`${problem.id}-${campSector?.id ?? 'std'}`}
+                            channelLabel={parsedNarrative.channelLabel}
+                            beats={parsedNarrative.beats}
+                            mode="problem"
+                            defaultCollapsed={isContestMode}
+                            skipLabel="Skip / Deploy to Problem"
+                            onSkipOrDeploy={() => {
+                              taskSectionRef.current?.scrollIntoView({
+                                behavior: shouldReduceMotion ? 'auto' : 'smooth',
+                                block: 'start',
+                              });
+                            }}
+                          />
+                        </div>
+                        <div ref={taskSectionRef} style={{ scrollMarginTop: '12px' }}>
+                          <MarkdownRenderer content={parsedNarrative.taskMarkdown} />
+                        </div>
+                      </>
+                    ) : (
+                      <MarkdownRenderer content={problem.description} />
+                    )}
 
                     {problem.inputFormat && (
                       <div style={{ marginTop: '20px' }}>
@@ -2611,6 +2762,25 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
                             </span>
                           </div>
                           {(() => {
+                            if (campSector && !isContestMode && runResult.verdict !== 'ACCEPTED') {
+                              const tacticalAlert = getTacticalAlertLine(runResult.verdict, {
+                                seed: `${problem.id}-run-${runResult.runtimeMs}-${runResult.passedTestCases}`,
+                                sectorCode: campSector.code,
+                                isBoss:
+                                  currentCampMissionObj?.missionType === 'boss' ||
+                                  currentCampMissionObj?.isBossHidden,
+                              });
+                              return (
+                                <div className="cr-ws-tactical-alert">
+                                  <Radio size={12} strokeWidth={1.5} color={getVerdictMeta(runResult.verdict).color} aria-hidden="true" />
+                                  <span className="cr-mono cr-ws-tactical-alert-tag" style={{ color: getVerdictMeta(runResult.verdict).color }}>
+                                    {tacticalAlert.tag}
+                                  </span>
+                                  <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>—</span>
+                                  <span>{tacticalAlert.message}</span>
+                                </div>
+                              );
+                            }
                             const comms = getMilitaryVerdictMessage(runResult.verdict, {
                               seed: `${problem.id}-run-${runResult.runtimeMs}-${runResult.passedTestCases}`,
                               hybridOverride: runResult.complexityAnalysis?.hybridOverride,
@@ -2765,6 +2935,20 @@ export const ProblemWorkspace: React.FC<ProblemWorkspaceProps> = ({
         problemLists={problemLists}
         onToggleProblemInList={toggleProblemInList}
         onCreateProblemList={(name) => createProblemList(name)}
+      />
+
+      <TacticalVictoryOverlay
+        isOpen={Boolean(victoryOverlayState)}
+        result={victoryOverlayState?.result ?? null}
+        problemTitle={displayProblemTitle}
+        campaignNav={campaignNav}
+        xpSnapshot={victoryOverlayState?.xpSnapshot ?? null}
+        onClose={() => setVictoryOverlayState(null)}
+        onViewFullReport={() => {
+          const captured = victoryOverlayState?.result ?? null;
+          setVictoryOverlayState(null);
+          if (captured) setSubmissionResult(captured);
+        }}
       />
 
       <SubmissionModal

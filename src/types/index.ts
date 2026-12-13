@@ -539,3 +539,18 @@ export interface CampaignNavContext {
   onGoNext?: () => void;
   onReturnToMap?: () => void;
 }
+
+export interface CampaignXpSnapshot {
+  prevXp: number;
+  newXp: number;
+  gainedXp: number;
+  nextRankXp: number | null;
+  rankTitle: string;
+  nextRankTitle: string | null;
+  prevSectorSolved: number;
+  newSectorSolved: number;
+  sectorTotal: number;
+  bossJustDecrypted: boolean;
+  sectorJustConquered: boolean;
+  wasAlreadySolved: boolean;
+}

@@ -1,9 +1,12 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ArrowDown } from 'lucide-react';
 import { CampaignSector } from '../../types';
 import { TacticalNodeEmblem } from './TacticalNodeEmblem';
 import { hexPoints } from './hexGeometry';
 import { getSectorStatusMeta } from './warfareUtils';
+
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export type TrackTab = 'INTERVIEW' | 'ACT1' | 'ACT2' | 'ACT3' | 'BLACK_VAULT' | 'ARSENAL';
 
@@ -16,11 +19,14 @@ interface TacticalMapCanvasProps {
   mapSectors: CampaignSector[];
   sectorMap: Map<string, CampaignSector>;
   selectedSectorId: string | null;
+  recommendedSectorId: string | null;
   activeTrack: TrackTab;
   briefedSectors: Set<string>;
   onSelectSector: (sectorId: string) => void;
   onInspectOperations?: (sectorId: string) => void;
 }
+
+type EdgeState = 'completed' | 'frontier' | 'locked';
 
 interface StaticEdge {
   key: string;
@@ -33,6 +39,7 @@ interface StaticEdge {
   pathD: string;
   isLongRange: boolean;
   isPreConquered: boolean;
+  edgeState: EdgeState;
   matchesTrackPair: (track: TrackTab) => boolean;
 }
 
@@ -272,10 +279,11 @@ interface SupplyEdgesLayerProps {
   includeVaultOnMap: boolean;
   focusSectorId: string | null;
   activeTrack: TrackTab;
+  shouldReduceMotion: boolean;
 }
 
 const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
-  ({ mapSectors, sectorMap, includeVaultOnMap, focusSectorId, activeTrack }) => {
+  ({ mapSectors, sectorMap, includeVaultOnMap, focusSectorId, activeTrack, shouldReduceMotion }) => {
     const staticEdges = useMemo(() => {
       const visibleIds = new Set(mapSectors.map((s) => s.id));
       const outgoingBySrc = new Map<string, CampaignSector[]>();
@@ -323,6 +331,14 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
           const geom = buildPortDockedEdge(pre, sec, srcOffset, dstOffset);
           const isLongRange = Math.abs(sec.mapX - pre.mapX) > 640;
           const isPreConquered = pre.status === 'conquered' || pre.status === 'skipped';
+          const isTargetCleared = sec.status === 'conquered' || sec.status === 'skipped';
+          const isTargetActive = sec.status === 'unlocked' || sec.status === 'recon';
+          const edgeState: EdgeState =
+            isPreConquered && isTargetCleared
+              ? 'completed'
+              : isPreConquered && isTargetActive
+              ? 'frontier'
+              : 'locked';
 
           computed.push({
             key: `${pre.id}->${sec.id}`,
@@ -331,6 +347,7 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
             ...geom,
             isLongRange,
             isPreConquered,
+            edgeState,
             matchesTrackPair: (track) =>
               sectorMatchesTrack(sec, track) || sectorMatchesTrack(pre, track),
           });
@@ -362,31 +379,70 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
 
     return (
       <g pointerEvents="none" aria-hidden="true">
-        {passiveEdges.map((edge) => {
-          const stroke = edge.isPreConquered ? 'var(--map-edge-cleared)' : 'var(--map-edge-locked)';
+        {passiveEdges.map((edge, idx) => {
+          const isAnimatedRoute = !edge.isLongRange && edge.edgeState !== 'locked';
+          const stroke =
+            edge.edgeState === 'completed'
+              ? 'var(--map-edge-cleared)'
+              : edge.edgeState === 'frontier'
+              ? 'var(--accent-amber)'
+              : 'var(--map-edge-locked)';
+          const markerEnd =
+            edge.edgeState === 'completed'
+              ? 'url(#crArrowEmerald)'
+              : edge.edgeState === 'frontier'
+              ? 'url(#crArrowAmber)'
+              : 'url(#crArrowMuted)';
           const baseOpacity = edge.dimByTrack
             ? 0.14
             : edge.isLongRange
             ? 0.25
-            : edge.isPreConquered
-            ? 0.85
-            : 0.68;
+            : edge.edgeState === 'completed'
+            ? 0.88
+            : edge.edgeState === 'frontier'
+            ? 0.86
+            : 0.6;
+
           return (
             <g key={edge.key} opacity={baseOpacity}>
-              <path
-                d={edge.pathD}
-                fill="none"
-                stroke={stroke}
-                strokeWidth={edge.isLongRange ? 1.2 : edge.isPreConquered ? 1.75 : 1.5}
-                strokeDasharray={edge.isLongRange ? '4 6' : undefined}
-                markerEnd={edge.isPreConquered ? 'url(#crArrowEmerald)' : 'url(#crArrowMuted)'}
-              />
+              {isAnimatedRoute ? (
+                <motion.path
+                  key={`${edge.key}-${edge.edgeState}`}
+                  d={edge.pathD}
+                  fill="none"
+                  stroke={stroke}
+                  strokeWidth={edge.edgeState === 'completed' ? 2 : 1.85}
+                  markerEnd={markerEnd}
+                  initial={shouldReduceMotion ? false : { pathLength: 0, opacity: 0.35 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : 0.55,
+                    delay: shouldReduceMotion ? 0 : Math.min(idx * 0.018, 0.32),
+                    ease: EASE_OUT_EXPO,
+                  }}
+                />
+              ) : (
+                <path
+                  d={edge.pathD}
+                  fill="none"
+                  stroke={stroke}
+                  strokeWidth={edge.isLongRange ? 1.15 : 1.4}
+                  strokeDasharray={edge.isLongRange ? '4 6' : '5 5'}
+                  markerEnd={markerEnd}
+                />
+              )}
               {!edge.isLongRange && (
                 <circle
                   cx={edge.sx}
                   cy={edge.sy}
-                  r={2.2}
-                  fill={edge.isPreConquered ? 'var(--verdict-ac)' : 'var(--map-node-stroke-locked)'}
+                  r={2.4}
+                  fill={
+                    edge.edgeState === 'completed'
+                      ? 'var(--verdict-ac)'
+                      : edge.edgeState === 'frontier'
+                      ? 'var(--accent-amber)'
+                      : 'var(--map-node-stroke-locked)'
+                  }
                 />
               )}
             </g>
@@ -395,16 +451,34 @@ const SupplyEdgesLayer = memo<SupplyEdgesLayerProps>(
 
         {focusedEdges.map((edge) => {
           const stroke = edge.isIncoming ? 'var(--accent-blue)' : 'var(--accent-amber)';
+          const markerEnd = edge.isIncoming ? 'url(#crArrowInfo)' : 'url(#crArrowAmber)';
           return (
             <g key={`${edge.key}-focus`}>
-              <path
-                d={edge.pathD}
-                fill="none"
-                stroke={stroke}
-                strokeWidth={2.2}
-                strokeDasharray={edge.isIncoming ? '6 4' : undefined}
-                markerEnd={edge.isIncoming ? 'url(#crArrowInfo)' : 'url(#crArrowAmber)'}
-              />
+              {edge.isIncoming ? (
+                <path
+                  d={edge.pathD}
+                  fill="none"
+                  stroke={stroke}
+                  strokeWidth={2.2}
+                  strokeDasharray="6 4"
+                  markerEnd={markerEnd}
+                />
+              ) : (
+                <motion.path
+                  key={`${edge.key}-${focusSectorId || 'focus'}`}
+                  d={edge.pathD}
+                  fill="none"
+                  stroke={stroke}
+                  strokeWidth={2.2}
+                  markerEnd={markerEnd}
+                  initial={shouldReduceMotion ? false : { pathLength: 0, opacity: 0.45 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : 0.28,
+                    ease: EASE_OUT_EXPO,
+                  }}
+                />
+              )}
               <circle cx={edge.sx} cy={edge.sy} r={3} fill={stroke} />
             </g>
           );
@@ -498,19 +572,6 @@ const TacticalHexNode = memo<TacticalHexNodeProps>(
           stroke="var(--border-focus)"
           strokeWidth={2.5}
         />
-
-        {isSelected && (
-          <circle
-            cx={0}
-            cy={0}
-            r={52}
-            fill="none"
-            stroke="var(--accent-amber)"
-            strokeWidth={1.5}
-            strokeDasharray="6 5"
-            pointerEvents="none"
-          />
-        )}
 
         <circle
           cx={0}
@@ -710,13 +771,47 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
     mapSectors,
     sectorMap,
     selectedSectorId,
+    recommendedSectorId,
     activeTrack,
     briefedSectors,
     onSelectSector,
     onInspectOperations,
   }) => {
+    const shouldReduceMotion = Boolean(useReducedMotion());
     const [hoveredSectorId, setHoveredSectorId] = useState<string | null>(null);
     const [isPanning, setIsPanning] = useState(false);
+    const [isMapVisible, setIsMapVisible] = useState(true);
+
+    useEffect(() => {
+      const el = viewportRef.current;
+      let isIntersecting = true;
+      let isDocVisible = typeof document === 'undefined' ? true : !document.hidden;
+
+      const sync = () => setIsMapVisible(isIntersecting && isDocVisible);
+
+      let observer: IntersectionObserver | null = null;
+      if (el && typeof IntersectionObserver !== 'undefined') {
+        observer = new IntersectionObserver(
+          (entries) => {
+            isIntersecting = entries[0]?.isIntersecting ?? true;
+            sync();
+          },
+          { threshold: 0.05 }
+        );
+        observer.observe(el);
+      }
+
+      const handleVisibility = () => {
+        isDocVisible = !document.hidden;
+        sync();
+      };
+      document.addEventListener('visibilitychange', handleVisibility);
+
+      return () => {
+        observer?.disconnect();
+        document.removeEventListener('visibilitychange', handleVisibility);
+      };
+    }, [viewportRef]);
 
     const dragStateRef = useRef({
       active: false,
@@ -782,12 +877,6 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
         scrollTop: viewportRef.current.scrollTop,
         moved: false,
       };
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // ignore if pointer capture is unavailable
-      }
-      setIsPanning(true);
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -795,7 +884,15 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
       if (!d.active || d.pointerId !== e.pointerId || !viewportRef.current) return;
       const dx = e.clientX - d.startX;
       const dy = e.clientY - d.startY;
-      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) d.moved = true;
+      if (!d.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+        d.moved = true;
+        setIsPanning(true);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if pointer capture is unavailable
+        }
+      }
       if (d.moved) {
         viewportRef.current.scrollLeft = d.scrollLeft - dx;
         viewportRef.current.scrollTop = d.scrollTop - dy;
@@ -899,7 +996,90 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
               includeVaultOnMap={includeVaultOnMap}
               focusSectorId={focusSectorId}
               activeTrack={activeTrack}
+              shouldReduceMotion={shouldReduceMotion}
             />
+
+            {/* Non-interactive ring overlay layer (keeps interactive hex nodes bounding-box stable) */}
+            <g pointerEvents="none" aria-hidden="true">
+              {mapSectors.map((sec) => {
+                const isSelected = selectedSectorId === sec.id;
+                const isFrontierNode = recommendedSectorId === sec.id;
+                if (!isSelected && !isFrontierNode) return null;
+                const animatePulse = isFrontierNode && isMapVisible && !shouldReduceMotion;
+                return (
+                  <g key={`rings-${sec.id}`} transform={`translate(${sec.mapX}, ${sec.mapY})`}>
+                    {isFrontierNode &&
+                      (animatePulse ? (
+                        <>
+                          <motion.circle
+                            cx={0}
+                            cy={0}
+                            r={44}
+                            fill="none"
+                            stroke="var(--accent-amber)"
+                            strokeWidth={1.4}
+                            style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}
+                            animate={{ scale: [1, 1.48], opacity: [0.5, 0] }}
+                            transition={{
+                              duration: 2.4,
+                              repeat: Infinity,
+                              ease: EASE_OUT_EXPO,
+                              delay: 0,
+                            }}
+                          />
+                          <motion.circle
+                            cx={0}
+                            cy={0}
+                            r={44}
+                            fill="none"
+                            stroke="var(--accent-amber)"
+                            strokeWidth={1.2}
+                            style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}
+                            animate={{ scale: [1, 1.48], opacity: [0.42, 0] }}
+                            transition={{
+                              duration: 2.4,
+                              repeat: Infinity,
+                              ease: EASE_OUT_EXPO,
+                              delay: 1.2,
+                            }}
+                          />
+                        </>
+                      ) : (
+                        <circle
+                          cx={0}
+                          cy={0}
+                          r={50}
+                          fill="none"
+                          stroke="var(--accent-amber)"
+                          strokeOpacity={0.55}
+                          strokeWidth={1.3}
+                          strokeDasharray="4 4"
+                        />
+                      ))}
+
+                    <AnimatePresence>
+                      {isSelected && (
+                        <motion.circle
+                          key="selected-ring"
+                          cx={0}
+                          cy={0}
+                          r={52}
+                          fill="none"
+                          stroke="var(--accent-amber)"
+                          strokeWidth={1.5}
+                          strokeDasharray="6 5"
+                          style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}
+                          initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.94 }}
+                          transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: EASE_OUT_EXPO }}
+                        />
+                      )}
+                    </AnimatePresence>
+                  </g>
+                );
+              })}
+            </g>
 
             {mapSectors.map((sec) => {
               const isSelected = selectedSectorId === sec.id;
@@ -984,7 +1164,7 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
                 aria-hidden="true"
                 style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--accent-amber)' }}
               />
-              Active
+              Active Frontier
             </span>
             <span className="cr-wf-legend-item">
               <span
@@ -996,16 +1176,9 @@ export const TacticalMapCanvas = memo<TacticalMapCanvasProps>(
             <span className="cr-wf-legend-item">
               <span
                 aria-hidden="true"
-                style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--accent-blue)' }}
+                style={{ width: '14px', height: '0', borderTop: '2px dashed var(--map-node-stroke-locked)' }}
               />
-              Bypassed
-            </span>
-            <span className="cr-wf-legend-item">
-              <span
-                aria-hidden="true"
-                style={{ width: '8px', height: '8px', borderRadius: '999px', background: 'var(--map-node-stroke-locked)' }}
-              />
-              Locked
+              Locked Route
             </span>
             <span className="cr-wf-legend-item">
               <span

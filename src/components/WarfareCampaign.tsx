@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   BookOpen,
@@ -26,6 +27,8 @@ import {
   Tag,
   Trash2,
   Unlock,
+  Volume2,
+  VolumeX,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -39,6 +42,8 @@ import {
   Problem,
 } from '../types';
 import { BATTLE_TIERS } from '../utils/battleTiers';
+import { playMissionUnlock, playNodeSelect, useTacticalAudio } from '../utils/tacticalAudio';
+import { parseSectorTransmission } from '../utils/transmissionParser';
 import { getWorkspaceTierStyle } from '../utils/workspaceSemantics';
 import { AgentCaseFileModal } from './AgentCaseFileModal';
 import { EmptyState } from './ui/EmptyState';
@@ -46,6 +51,7 @@ import { InlineNotice } from './ui/InlineNotice';
 import { Skeleton, SkeletonTableRows } from './ui/Skeleton';
 import { NodeLocatorModal } from './warfare/NodeLocatorModal';
 import { TacticalMapCanvas, TrackTab } from './warfare/TacticalMapCanvas';
+import { TransmissionBriefing } from './warfare/TransmissionBriefing';
 import {
   getScrollBehavior,
   getSectorArcKey,
@@ -54,6 +60,8 @@ import {
   WARFARE_ARC_GROUPS,
   WarfareArcKey,
 } from './warfare/warfareUtils';
+
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 interface WarfareCampaignProps {
   onSelectProblem: (problem: Problem, sectorId?: string) => void;
@@ -135,6 +143,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
   onActiveSectorChange,
 }) => {
   const { currentUser, problems, refreshProblems } = useCodeRoyale();
+  const shouldReduceMotion = Boolean(useReducedMotion());
+  const { enabled: audioEnabled, toggle: toggleAudio } = useTacticalAudio();
+
   const [campaign, setCampaign] = useState<CampaignResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -145,9 +156,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
 
   const [selectedSectorId, setSelectedSectorId] = useState<string>(initialSectorId || '');
   const [activeTrack, setActiveTrack] = useState<TrackTab>('INTERVIEW');
-  const [viewMode, setViewMode] = useState<'campaign' | 'map'>('campaign');
+  const [viewMode, setViewMode] = useState<'campaign' | 'map'>('map');
   const [showBlackVault, setShowBlackVault] = useState(false);
-  const [mapZoomPct, setMapZoomPct] = useState<number>(100);
+  const [mapZoomPct, setMapZoomPct] = useState<number>(85);
   const [isFitZoom, setIsFitZoom] = useState(false);
   const [showMissionTags, setShowMissionTags] = useState(false);
   const [showStoryRibbon, setShowStoryRibbon] = useState(false);
@@ -157,13 +168,20 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
   const [launchingMissionId, setLaunchingMissionId] = useState<string | null>(null);
   const [confirmRemoveMissionId, setConfirmRemoveMissionId] = useState<string | null>(null);
   const [togglingSkip, setTogglingSkip] = useState(false);
+  const [stageFocusFlash, setStageFocusFlash] = useState(false);
 
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
   const opsPanelRef = useRef<HTMLDivElement | null>(null);
   const mapPanTimerRef = useRef<number | null>(null);
   const opsScrollTimerRef = useRef<number | null>(null);
+  const stageFlashTimerRef = useRef<number | null>(null);
   const initialScrolledRef = useRef(false);
+  const initialMapFramedRef = useRef(false);
   const mountedRef = useRef(true);
+  const prevUnlockedSnapshotRef = useRef<{
+    unlockedSectors: Set<string>;
+    decryptedBosses: Set<string>;
+  } | null>(null);
 
   const BRIEFED_KEY = `code_royale_briefed_sectors_${currentUser.id}`;
   const [briefedMap, setBriefedMap] = useState<Record<string, string[]>>({});
@@ -215,6 +233,10 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       window.clearTimeout(opsScrollTimerRef.current);
       opsScrollTimerRef.current = null;
     }
+    if (stageFlashTimerRef.current !== null) {
+      window.clearTimeout(stageFlashTimerRef.current);
+      stageFlashTimerRef.current = null;
+    }
   }, []);
 
   useEffect(() => {
@@ -226,6 +248,43 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
   }, [clearScheduledTimers]);
 
   const applyCampaignData = useCallback((data: CampaignResponse) => {
+    const nextUnlockedSectors = new Set<string>();
+    const nextDecryptedBosses = new Set<string>();
+    for (const sec of data.sectors) {
+      if (sec.status !== 'locked') nextUnlockedSectors.add(sec.id);
+      for (const m of sec.missions) {
+        if ((m.missionType === 'boss' || m.isBossHidden) && !m.isRedacted) {
+          nextDecryptedBosses.add(m.id);
+        }
+      }
+    }
+
+    const prev = prevUnlockedSnapshotRef.current;
+    if (prev) {
+      let hasNewUnlock = false;
+      for (const id of nextUnlockedSectors) {
+        if (!prev.unlockedSectors.has(id)) {
+          hasNewUnlock = true;
+          break;
+        }
+      }
+      if (!hasNewUnlock) {
+        for (const id of nextDecryptedBosses) {
+          if (!prev.decryptedBosses.has(id)) {
+            hasNewUnlock = true;
+            break;
+          }
+        }
+      }
+      if (hasNewUnlock) {
+        playMissionUnlock();
+      }
+    }
+    prevUnlockedSnapshotRef.current = {
+      unlockedSectors: nextUnlockedSectors,
+      decryptedBosses: nextDecryptedBosses,
+    };
+
     setCampaign(data);
     setSelectedSectorId((prev) => {
       if (prev && data.sectors.some((s) => s.id === prev)) return prev;
@@ -320,15 +379,23 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     [sectors, includeVaultOnMap]
   );
 
-  const scrollMapToX = useCallback(
-    (mapX: number, behavior?: ScrollBehavior) => {
+  const scrollMapToSector = useCallback(
+    (mapX: number, mapY?: number, behavior?: ScrollBehavior) => {
       const vp = mapViewportRef.current;
       if (!vp) return;
       const scale = mapZoomPct / 100;
-      const targetLeft = Math.max(0, mapX * scale - vp.clientWidth * 0.42);
-      vp.scrollTo({ left: targetLeft, behavior: behavior ?? getScrollBehavior() });
+      const targetLeft = Math.max(0, mapX * scale - vp.clientWidth * 0.45);
+      const targetTop =
+        typeof mapY === 'number'
+          ? Math.max(0, mapY * scale - vp.clientHeight * 0.45)
+          : vp.scrollTop;
+      vp.scrollTo({
+        left: targetLeft,
+        top: targetTop,
+        behavior: behavior ?? (shouldReduceMotion ? 'auto' : getScrollBehavior()),
+      });
     },
-    [mapZoomPct]
+    [mapZoomPct, shouldReduceMotion]
   );
 
   const syncTrackForSector = useCallback((sec: CampaignSector) => {
@@ -349,7 +416,13 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
   }, []);
 
   const selectDivision = useCallback(
-    (sectorId: string, options?: { panMap?: boolean; scrollToStage?: boolean }) => {
+    (
+      sectorId: string,
+      options?: { panMap?: boolean; scrollToStage?: boolean; silent?: boolean }
+    ) => {
+      if (!options?.silent) {
+        playNodeSelect();
+      }
       const sec = sectorMap.get(sectorId);
       setSelectedSectorId(sectorId);
       setBindSlotId('');
@@ -363,19 +436,47 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       clearScheduledTimers();
       if (sec && options?.panMap) {
         mapPanTimerRef.current = window.setTimeout(() => {
-          scrollMapToX(sec.mapX);
+          scrollMapToSector(sec.mapX, sec.mapY);
           mapPanTimerRef.current = null;
         }, 20);
       }
       if (options?.scrollToStage) {
+        setStageFocusFlash(true);
+        stageFlashTimerRef.current = window.setTimeout(() => {
+          setStageFocusFlash(false);
+          stageFlashTimerRef.current = null;
+        }, 550);
+
         opsScrollTimerRef.current = window.setTimeout(() => {
-          opsPanelRef.current?.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
+          opsPanelRef.current?.scrollIntoView({
+            behavior: shouldReduceMotion ? 'auto' : 'smooth',
+            block: 'start',
+          });
           opsScrollTimerRef.current = null;
-        }, 40);
+        }, 45);
       }
     },
-    [sectorMap, syncTrackForSector, onActiveSectorChange, clearScheduledTimers, scrollMapToX]
+    [
+      sectorMap,
+      syncTrackForSector,
+      onActiveSectorChange,
+      clearScheduledTimers,
+      scrollMapToSector,
+      shouldReduceMotion,
+    ]
   );
+
+  // Center tactical map viewport on the active frontier sector on initial load
+  useEffect(() => {
+    if (!campaign || viewMode !== 'map' || initialMapFramedRef.current) return;
+    const targetId = initialSectorId || resolveFrontierSectorId(campaign.sectors);
+    const sec = campaign.sectors.find((s) => s.id === targetId);
+    if (!sec) return;
+    initialMapFramedRef.current = true;
+    window.requestAnimationFrame(() => {
+      scrollMapToSector(sec.mapX, sec.mapY, 'auto');
+    });
+  }, [campaign, viewMode, initialSectorId, scrollMapToSector]);
 
   // If returning from a mission workspace, scroll cleanly to that division's operations
   useEffect(() => {
@@ -385,20 +486,24 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     if (sec) {
       opsScrollTimerRef.current = window.setTimeout(() => {
         if (viewMode === 'map') {
-          scrollMapToX(sec.mapX, 'auto');
+          scrollMapToSector(sec.mapX, sec.mapY, 'auto');
         }
-        opsPanelRef.current?.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
+        opsPanelRef.current?.scrollIntoView({
+          behavior: shouldReduceMotion ? 'auto' : getScrollBehavior(),
+          block: 'start',
+        });
         opsScrollTimerRef.current = null;
       }, 60);
     }
-  }, [initialSectorId, campaign, viewMode, scrollMapToX]);
+  }, [initialSectorId, campaign, viewMode, scrollMapToSector, shouldReduceMotion]);
 
   const handleTrackChange = (track: TrackTab) => {
+    playNodeSelect();
     setActiveTrack(track);
     if (track === 'BLACK_VAULT') setShowBlackVault(true);
 
     if (track === 'ARSENAL') {
-      selectDivision('ARSENAL', { panMap: viewMode === 'map' });
+      selectDivision('ARSENAL', { panMap: viewMode === 'map', silent: true });
       return;
     }
 
@@ -430,7 +535,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       if (jumpX !== undefined) {
         clearScheduledTimers();
         mapPanTimerRef.current = window.setTimeout(() => {
-          scrollMapToX(jumpX);
+          scrollMapToSector(jumpX, 420);
           mapPanTimerRef.current = null;
         }, 20);
       }
@@ -443,12 +548,12 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     const fitPct = Math.max(30, Math.min(100, Math.floor(((vp.clientWidth - 16) / mapWidth) * 100)));
     setMapZoomPct(fitPct);
     setIsFitZoom(true);
-    vp.scrollTo({ left: 0, behavior: getScrollBehavior() });
+    vp.scrollTo({ left: 0, top: 0, behavior: shouldReduceMotion ? 'auto' : getScrollBehavior() });
   };
 
   const handleCanvasSelectSector = useCallback(
     (sectorId: string) => {
-      selectDivision(sectorId, { panMap: true, scrollToStage: false });
+      selectDivision(sectorId, { panMap: true, scrollToStage: true });
     },
     [selectDivision]
   );
@@ -1038,6 +1143,23 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
         <div className="cr-wf-header-actions">
           <button
             type="button"
+            aria-pressed={audioEnabled}
+            aria-label={audioEnabled ? 'Mute tactical audio' : 'Unmute tactical audio'}
+            title={audioEnabled ? 'Tactical Audio: On (click to mute)' : 'Tactical Audio: Muted (click to enable)'}
+            onClick={toggleAudio}
+            className="btn-secondary"
+            style={{ fontSize: '12.5px' }}
+          >
+            {audioEnabled ? (
+              <Volume2 size={14} strokeWidth={1.5} className="cr-wf-text-amber" aria-hidden="true" />
+            ) : (
+              <VolumeX size={14} strokeWidth={1.5} aria-hidden="true" />
+            )}
+            <span>{audioEnabled ? 'Audio: On' : 'Audio: Off'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setLocatorOpen(true)}
             className="btn-secondary"
             style={{ fontSize: '12.5px' }}
@@ -1050,7 +1172,10 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           <button
             type="button"
             aria-expanded={showStoryRibbon}
-            onClick={() => setShowStoryRibbon((v) => !v)}
+            onClick={() => {
+              playNodeSelect();
+              setShowStoryRibbon((v) => !v);
+            }}
             className="btn-secondary"
             style={{ fontSize: '12.5px' }}
           >
@@ -1150,94 +1275,103 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
       )}
 
       {/* ==================== 3. COLLAPSIBLE CAMPAIGN BRIEF ==================== */}
-      {showStoryRibbon && (
-        <div className="cr-wf-story-panel cr-panel-fade">
-          <div className="cr-wf-story-head">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span className="cr-mono" style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                ENCRYPTED COMMS : TASK FORCE IRONHORIZON
+      <AnimatePresence initial={false}>
+        {showStoryRibbon && (
+          <motion.div
+            key="campaign-brief-ribbon"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: EASE_OUT_EXPO }}
+            className="cr-wf-story-panel"
+          >
+            <div className="cr-wf-story-head">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="cr-mono" style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  ENCRYPTED COMMS : TASK FORCE IRONHORIZON
+                </span>
+                <span className="cr-wf-badge cr-wf-tone-danger">Hostile: Viktor Kane · Obsidian Eclipse</span>
+              </div>
+              <span className="cr-mono" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                Squad: CPT. VANCE · LT. ARIA · SGT. KNOX · GHOST-7
               </span>
-              <span className="cr-wf-badge cr-wf-tone-danger">Hostile: Viktor Kane · Obsidian Eclipse</span>
             </div>
-            <span className="cr-mono" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-              Squad: CPT. VANCE · LT. ARIA · SGT. KNOX · GHOST-7
-            </span>
-          </div>
 
-          <div className="cr-wf-act-grid">
-            {[
-              {
-                track: 'ACT1' as TrackTab,
-                act: 'Act I — Border Breach',
-                summary:
-                  "Reboot darkened Outpost Zero, smash through Viktor Kane's Northern Border Wall, clear Bunker One and the flooded Red Dam, splice the tunnel cables, and crack the Outer Firewall guarding IronCore.",
-                ids: ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'N09'],
-              },
-              {
-                track: 'ACT2' as TrackTab,
-                act: 'Act II — Operation IronCore',
-                summary:
-                  "Rappel deep inside Kane's underground IronCore missile complex, break rotated blast locks and server trees, pull trapped Bravo Squad out of the flooded tunnels, and shatter the central command vault.",
-                ids: ['N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N17', 'N18', 'N19', 'N20', 'N21', 'N22'],
-              },
-              {
-                track: 'ACT3' as TrackTab,
-                act: 'Act III — Citadel Zero',
-                summary:
-                  "Storm the blizzard-lashed peak of Citadel Zero, patch hijacked missile firmware, outsmart Kane's counterfeit broadcasts, shatter the Mass Prime Shield Array, and pull the launch abort switch.",
-                ids: ['N23', 'N24', 'N25', 'N26', 'N27', 'N28', 'N29'],
-              },
-            ].map((stage) => {
-              const cleared = stage.ids.filter((id) => sectorMap.get(id)?.status === 'conquered').length;
-              const pct = Math.round((cleared / stage.ids.length) * 100);
-              return (
-                <button
-                  key={stage.act}
-                  type="button"
-                  aria-pressed={activeTrack === stage.track}
-                  onClick={() => handleTrackChange(stage.track)}
-                  className="cr-wf-act-cell"
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
-                    <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {stage.act}
-                    </span>
-                    <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                      {cleared}/{stage.ids.length}
-                    </span>
-                  </div>
-                  <div className="cr-wf-progress-track" style={{ width: '100%', height: '3px' }}>
-                    <div className="cr-wf-progress-fill is-success" style={{ width: `${pct}%` }} />
-                  </div>
-                  <div style={{ fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
-                    {stage.summary}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+            <div className="cr-wf-act-grid">
+              {[
+                {
+                  track: 'ACT1' as TrackTab,
+                  act: 'Act I — Border Breach',
+                  summary:
+                    "Reboot darkened Outpost Zero, smash through Viktor Kane's Northern Border Wall, clear Bunker One and the flooded Red Dam, splice the tunnel cables, and crack the Outer Firewall guarding IronCore.",
+                  ids: ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08', 'N09'],
+                },
+                {
+                  track: 'ACT2' as TrackTab,
+                  act: 'Act II — Operation IronCore',
+                  summary:
+                    "Rappel deep inside Kane's underground IronCore missile complex, break rotated blast locks and server trees, pull trapped Bravo Squad out of the flooded tunnels, and shatter the central command vault.",
+                  ids: ['N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N17', 'N18', 'N19', 'N20', 'N21', 'N22'],
+                },
+                {
+                  track: 'ACT3' as TrackTab,
+                  act: 'Act III — Citadel Zero',
+                  summary:
+                    "Storm the blizzard-lashed peak of Citadel Zero, patch hijacked missile firmware, outsmart Kane's counterfeit broadcasts, shatter the Mass Prime Shield Array, and pull the launch abort switch.",
+                  ids: ['N23', 'N24', 'N25', 'N26', 'N27', 'N28', 'N29'],
+                },
+              ].map((stage) => {
+                const cleared = stage.ids.filter((id) => sectorMap.get(id)?.status === 'conquered').length;
+                const pct = Math.round((cleared / stage.ids.length) * 100);
+                return (
+                  <button
+                    key={stage.act}
+                    type="button"
+                    aria-pressed={activeTrack === stage.track}
+                    onClick={() => handleTrackChange(stage.track)}
+                    className="cr-wf-act-cell"
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
+                      <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                        {stage.act}
+                      </span>
+                      <span className="cr-mono cr-tabular" style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                        {cleared}/{stage.ids.length}
+                      </span>
+                    </div>
+                    <div className="cr-wf-progress-track" style={{ width: '100%', height: '3px' }}>
+                      <div className="cr-wf-progress-fill is-success" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div style={{ fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+                      {stage.summary}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="cr-wf-transcript">
-            {renderDialogueLine('[FORWARD COMMAND : EASTERN DEFENSE GRID]', 'ribbon-0')}
-            {renderDialogueLine(
-              'CPT. VANCE: "Former defense chief Viktor Kane just turned our own security grid against us under Obsidian Eclipse. Three border outposts went dark in seconds, Bravo Squad is cut off behind the wall, and his missile clock at Citadel Zero is already ticking."',
-              'ribbon-1'
-            )}
-            {renderDialogueLine(
-              'LT. ARIA: "Every division between here and the mountain peak runs a different digital lock. Crack each sector in order and we can trace Kane straight from the border wall down into IronCore and up to the launch deck."',
-              'ribbon-2'
-            )}
-            {renderDialogueLine(
-              'SGT. KNOX: "Don\'t rely on chapter labels alone, Ghost-7. Drop into Hangar Delta\'s Live-Fire Range between acts—solving unmarked emergencies under pressure keeps your reflexes sharp when Kane throws curveballs."',
-              'ribbon-3'
-            )}
-            {renderDialogueLine(
-              'VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... so Vance finally brought Ghost-7 out of the shadows. Twenty-nine fortified zones stand between your little squad and my launch console. Come break them—if you can."',
-              'ribbon-4'
-            )}
-          </div>
-        </div>
-      )}
+            <div className="cr-wf-transcript">
+              {renderDialogueLine('[FORWARD COMMAND : EASTERN DEFENSE GRID]', 'ribbon-0')}
+              {renderDialogueLine(
+                'CPT. VANCE: "Former defense chief Viktor Kane just turned our own security grid against us under Obsidian Eclipse. Three border outposts went dark in seconds, Bravo Squad is cut off behind the wall, and his missile clock at Citadel Zero is already ticking."',
+                'ribbon-1'
+              )}
+              {renderDialogueLine(
+                'LT. ARIA: "Every division between here and the mountain peak runs a different digital lock. Crack each sector in order and we can trace Kane straight from the border wall down into IronCore and up to the launch deck."',
+                'ribbon-2'
+              )}
+              {renderDialogueLine(
+                'SGT. KNOX: "Don\'t rely on chapter labels alone, Ghost-7. Drop into Hangar Delta\'s Live-Fire Range between acts—solving unmarked emergencies under pressure keeps your reflexes sharp when Kane throws curveballs."',
+                'ribbon-3'
+              )}
+              {renderDialogueLine(
+                'VIKTOR KANE [INTERCEPT]: "Task Force IronHorizon... so Vance finally brought Ghost-7 out of the shadows. Twenty-nine fortified zones stand between your little squad and my launch console. Come break them—if you can."',
+                'ribbon-4'
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {error && (
         <InlineNotice variant="error" onDismiss={() => setError(null)}>
@@ -1334,23 +1468,14 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
             <button
               type="button"
               role="tab"
-              aria-selected={viewMode === 'campaign'}
-              onClick={() => setViewMode('campaign')}
-              className="cr-wf-seg-btn"
-            >
-              <ListTree size={14} strokeWidth={1.5} aria-hidden="true" />
-              Campaign
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={viewMode === 'map'}
               onClick={() => {
+                playNodeSelect();
                 setViewMode('map');
                 if (selectedSector) {
                   clearScheduledTimers();
                   mapPanTimerRef.current = window.setTimeout(() => {
-                    scrollMapToX(selectedSector.mapX, 'auto');
+                    scrollMapToSector(selectedSector.mapX, selectedSector.mapY, 'auto');
                     mapPanTimerRef.current = null;
                   }, 30);
                 }
@@ -1360,11 +1485,24 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               <MapIcon size={14} strokeWidth={1.5} aria-hidden="true" />
               Tactical Map
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'campaign'}
+              onClick={() => {
+                playNodeSelect();
+                setViewMode('campaign');
+              }}
+              className="cr-wf-seg-btn"
+            >
+              <ListTree size={14} strokeWidth={1.5} aria-hidden="true" />
+              Division List
+            </button>
           </div>
         </div>
       </div>
 
-      {/* ==================== 5. OPTIONAL TACTICAL MAP VIEW ==================== */}
+      {/* ==================== 5. INTERACTIVE TACTICAL MAP VIEW ==================== */}
       {viewMode === 'map' && (
         <TacticalMapCanvas
           viewportRef={mapViewportRef}
@@ -1375,6 +1513,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           mapSectors={mapSectors}
           sectorMap={sectorMap}
           selectedSectorId={selectedSector?.id || null}
+          recommendedSectorId={recommendedSectorId}
           activeTrack={activeTrack}
           briefedSectors={briefedSectors}
           onSelectSector={handleCanvasSelectSector}
@@ -1526,7 +1665,16 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
 
         {/* Right Active Division Stage */}
         {selectedSector ? (
-          <div ref={opsPanelRef} className="cr-wf-stage cr-panel-fade">
+          <div
+            ref={opsPanelRef}
+            className={`cr-wf-stage${stageFocusFlash ? ' is-focus-flash' : ''}`}
+          >
+            <motion.div
+              key={selectedSector.id}
+              initial={shouldReduceMotion ? false : { opacity: 0.35, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: EASE_OUT_EXPO }}
+            >
             {/* Division Header */}
             <div className="cr-wf-stage-header">
               <div className="cr-wf-stage-top">
@@ -1675,36 +1823,53 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
               </div>
             )}
 
-            {/* Field Briefing Section (Spoiler-Safe) */}
-            <div className="cr-wf-brief-section">
-              {selectedSector.storyBrief
-                .split('\n')
-                .map((line, idx) => renderDialogueLine(line, `brief-${selectedSector.id}-${idx}`))}
-
-              {(selectedSector.unlocksCrossMissions.length > 0 ||
-                (showMissionTags && !selectedSector.isStandalone && selectedSector.topics.length > 0)) && (
-                <div className="cr-wf-brief-meta">
-                  {showMissionTags &&
-                    !selectedSector.isStandalone &&
-                    selectedSector.topics.map((tp) => (
-                      <span key={tp} className="cr-wf-badge cr-wf-tone-neutral">
-                        {tp}
-                      </span>
-                    ))}
-                  {selectedSector.unlocksCrossMissions.map((u) => (
-                    <button
-                      key={`${u.sectorId}-${u.codename}`}
-                      type="button"
-                      onClick={() => selectDivision(u.sectorId, { panMap: viewMode === 'map' })}
-                      className="cr-wf-chip-btn is-success"
-                    >
-                      Unlocks <span className="cr-mono">{u.sectorCode}</span>
-                      <ArrowRight size={12} strokeWidth={1.5} aria-hidden="true" />
-                    </button>
-                  ))}
+            {/* Field Briefing Section (Spoiler-Safe Transmission Beats) */}
+            {(() => {
+              const secTx = parseSectorTransmission(selectedSector.storyBrief, selectedSector.code);
+              const hasFooterMeta =
+                selectedSector.unlocksCrossMissions.length > 0 ||
+                (showMissionTags && !selectedSector.isStandalone && selectedSector.topics.length > 0);
+              return (
+                <div className="cr-wf-brief-section">
+                  <TransmissionBriefing
+                    transmissionKey={`sector-${selectedSector.id}`}
+                    channelLabel={secTx.channelLabel}
+                    beats={secTx.beats}
+                    mode="sector"
+                    skipLabel="Skip Brief"
+                    footerMeta={
+                      hasFooterMeta ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          {showMissionTags &&
+                            !selectedSector.isStandalone &&
+                            selectedSector.topics.map((tp) => (
+                              <span key={tp} className="cr-wf-badge cr-wf-tone-neutral">
+                                {tp}
+                              </span>
+                            ))}
+                          {selectedSector.unlocksCrossMissions.map((u) => (
+                            <button
+                              key={`${u.sectorId}-${u.codename}`}
+                              type="button"
+                              onClick={() =>
+                                selectDivision(u.sectorId, {
+                                  panMap: viewMode === 'map',
+                                  scrollToStage: viewMode === 'map',
+                                })
+                              }
+                              className="cr-wf-chip-btn is-success"
+                            >
+                              Unlocks <span className="cr-mono">{u.sectorCode}</span>
+                              <ArrowRight size={12} strokeWidth={1.5} aria-hidden="true" />
+                            </button>
+                          ))}
+                        </div>
+                      ) : undefined
+                    }
+                  />
                 </div>
-              )}
-            </div>
+              );
+            })()}
 
             {/* Operations Progress & Filter Bar */}
             <div className="cr-wf-ops-bar">
@@ -2026,6 +2191,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
                 </div>
               </form>
             )}
+            </motion.div>
           </div>
         ) : (
           <EmptyState
@@ -2042,7 +2208,9 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
         sectors={orderedSectors}
         selectedSectorId={selectedSector?.id || null}
         recommendedSectorId={recommendedSectorId}
-        onSelectSector={(id) => selectDivision(id, { panMap: viewMode === 'map' })}
+        onSelectSector={(id) =>
+          selectDivision(id, { panMap: viewMode === 'map', scrollToStage: viewMode === 'map' })
+        }
         onOpenCaseFile={(id) => {
           const sec = sectorMap.get(id);
           if (sec) openCaseFileForSector(sec);

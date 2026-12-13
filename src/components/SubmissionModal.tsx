@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -13,12 +14,13 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { ExecutionResult } from '../services/codeRunner';
 import { CampaignNavContext, Problem } from '../types';
-import { getMilitaryVerdictMessage } from '../utils/militaryComms';
+import { getMilitaryVerdictMessage, getTacticalAlertLine } from '../utils/militaryComms';
 import { OutputDiff } from './OutputDiff';
 import { getVerdictMeta, VerdictBadge } from './VerdictBadge';
+
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 interface SubmissionModalProps {
   result: ExecutionResult | null;
@@ -35,43 +37,10 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
   onClose,
   onNextUnsolved,
 }) => {
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const isAccepted = result?.verdict === 'ACCEPTED';
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!isAccepted) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    try {
-      const colors = ['#f59e0b', '#fbbf24', '#22c55e'];
-      confetti({
-        particleCount: 55,
-        angle: 60,
-        spread: 55,
-        origin: { x: 0.16, y: 0.65 },
-        colors,
-      });
-      confetti({
-        particleCount: 55,
-        angle: 120,
-        spread: 55,
-        origin: { x: 0.84, y: 0.65 },
-        colors,
-      });
-      if (campaignNav?.isBoss || campaignNav?.sectorJustConquered) {
-        setTimeout(() => {
-          confetti({
-            particleCount: 85,
-            spread: 90,
-            origin: { x: 0.5, y: 0.52 },
-            colors,
-          });
-        }, 260);
-      }
-    } catch {
-      // ignore confetti failures
-    }
-  }, [isAccepted, result, campaignNav?.isBoss, campaignNav?.sectorJustConquered]);
 
   useEffect(() => {
     if (!result) return;
@@ -109,34 +78,57 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
     };
   }, [result, onClose]);
 
-  if (!result) return null;
-
-  const meta = getVerdictMeta(result.verdict);
+  const meta = result ? getVerdictMeta(result.verdict) : null;
   const progressPct =
-    result.totalTestCases > 0 ? Math.round((result.passedTestCases / result.totalTestCases) * 100) : 0;
-  const dispatch = getMilitaryVerdictMessage(result.verdict, {
-    seed: result.submissionId || `${problem.id}-${result.passedTestCases}-${result.runtimeMs}`,
-    isBoss: campaignNav?.isBoss,
-    hybridOverride: result.complexityAnalysis?.hybridOverride,
-  });
+    result && result.totalTestCases > 0
+      ? Math.round((result.passedTestCases / result.totalTestCases) * 100)
+      : 0;
+  const dispatch = result
+    ? getMilitaryVerdictMessage(result.verdict, {
+        seed: result.submissionId || `${problem.id}-${result.passedTestCases}-${result.runtimeMs}`,
+        isBoss: campaignNav?.isBoss,
+        hybridOverride: result.complexityAnalysis?.hybridOverride,
+      })
+    : null;
+  const tacticalAlert =
+    result && campaignNav && !isAccepted
+      ? getTacticalAlertLine(result.verdict, {
+          seed: result.submissionId || `${problem.id}-${result.passedTestCases}-${result.runtimeMs}`,
+          sectorCode: campaignNav.sectorCode,
+          isBoss: campaignNav.isBoss,
+        })
+      : null;
 
   return (
-    <div
-      className="cr-modal-overlay"
-      onClick={onClose}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Submission result for ${problem.title}`}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className="cr-modal-dialog"
-        style={{
-          border: `1px solid ${meta.border}`,
-        }}
-      >
+    <AnimatePresence>
+      {result && meta && dispatch && (
+        <motion.div
+          key="submission-modal-overlay"
+          initial={shouldReduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.14, ease: EASE_OUT_EXPO }}
+          className="cr-modal-overlay"
+          style={{ animation: 'none' }}
+          onClick={onClose}
+        >
+          <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Submission result for ${problem.title}`}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.97, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.98, y: 4 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: EASE_OUT_EXPO }}
+            className="cr-modal-dialog"
+            style={{
+              border: `1px solid ${meta.border}`,
+              animation: 'none',
+            }}
+          >
         {/* Header */}
         <div
           className="cr-modal-head"
@@ -164,34 +156,53 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
 
         {/* Body */}
         <div className="cr-modal-body">
-          {/* Military Radio Transmission Banner */}
-          <div
-            style={{
-              background: meta.bg,
-              border: `1px solid ${meta.border}`,
-              borderRadius: '8px',
-              padding: '11px 14px',
-            }}
-          >
+          {/* Restrained Tactical Alert Line (Campaign WA/TLE/RTE) or Military Radio Banner */}
+          {tacticalAlert ? (
             <div
+              className="cr-ws-tactical-alert"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '11px',
-                fontWeight: 700,
-                letterSpacing: '0.06em',
-                color: meta.color,
-                marginBottom: '4px',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                background: meta.bg,
+                border: `1px solid ${meta.border}`,
               }}
             >
-              <Radio size={13} strokeWidth={1.5} aria-hidden="true" />
-              <span>COMMS : {dispatch.callsign} — {dispatch.headline}</span>
+              <Radio size={13} strokeWidth={1.5} color={meta.color} aria-hidden="true" />
+              <span className="cr-mono cr-ws-tactical-alert-tag" style={{ color: meta.color }}>
+                {tacticalAlert.tag}
+              </span>
+              <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>—</span>
+              <span style={{ color: 'var(--text-primary)' }}>{tacticalAlert.message}</span>
             </div>
-            <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              {dispatch.body}
+          ) : (
+            <div
+              style={{
+                background: meta.bg,
+                border: `1px solid ${meta.border}`,
+                borderRadius: '8px',
+                padding: '11px 14px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  letterSpacing: '0.06em',
+                  color: meta.color,
+                  marginBottom: '4px',
+                }}
+              >
+                <Radio size={13} strokeWidth={1.5} aria-hidden="true" />
+                <span>COMMS : {dispatch.callsign} — {dispatch.headline}</span>
+              </div>
+              <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                {dispatch.body}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Testcases progress */}
           <div
@@ -235,11 +246,14 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
                 overflow: 'hidden',
               }}
             >
-              <div
-                className="cr-xp-bar-fill"
+              <motion.div
+                initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                animate={{ scaleX: progressPct / 100 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.45, ease: EASE_OUT_EXPO }}
                 style={{
-                  width: `${progressPct}%`,
+                  width: '100%',
                   height: '100%',
+                  transformOrigin: '0% 50%',
                   background: meta.color,
                   borderRadius: '999px',
                 }}
@@ -602,7 +616,9 @@ export const SubmissionModal: React.FC<SubmissionModalProps> = ({
             </div>
           </div>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

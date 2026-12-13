@@ -270,3 +270,123 @@ export function getMilitaryVerdictMessage(
   }
   return WRONG_ANSWER_DISPATCHES[idxSeed % WRONG_ANSWER_DISPATCHES.length];
 }
+
+export interface TacticalAlertLine {
+  tag: string;
+  message: string;
+  callsign: string;
+}
+
+const WA_ALERTS: TacticalAlertLine[] = [
+  {
+    callsign: 'FIRE CONTROL',
+    tag: 'COUNTERMEASURE TRIGGERED',
+    message: 'Output mismatch on verification probe.',
+  },
+  {
+    callsign: 'OVERWATCH',
+    tag: 'COUNTERMEASURE TRIGGERED',
+    message: 'Returned signature diverged from target spec.',
+  },
+  {
+    callsign: 'RECON SIX',
+    tag: 'COUNTERMEASURE TRIGGERED',
+    message: 'Edge probe rejected — inspect diff below.',
+  },
+];
+
+export function getTacticalAlertLine(
+  verdict: SubmissionVerdict | 'EXECUTED',
+  opts?: { seed?: string; sectorCode?: string; isBoss?: boolean }
+): TacticalAlertLine {
+  const idxSeed = hashSeed(opts?.seed || String(Date.now()));
+  if (verdict === 'ACCEPTED' || verdict === 'EXECUTED') {
+    return {
+      callsign: 'OVERWATCH',
+      tag: 'BREACH CONFIRMED',
+      message: 'All verification checks cleared.',
+    };
+  }
+  if (verdict === 'TIME_LIMIT_EXCEEDED') {
+    return {
+      callsign: 'CLOCKWORK',
+      tag: 'SIGNAL WINDOW EXPIRED',
+      message: 'Execution exceeded tactical time ceiling.',
+    };
+  }
+  if (verdict === 'RUNTIME_ERROR') {
+    return {
+      callsign: 'MEDIC LEAD',
+      tag: 'SYSTEM FAULT DETECTED',
+      message: 'Unhandled runtime exception terminated probe.',
+    };
+  }
+  if (verdict === 'MEMORY_LIMIT_EXCEEDED') {
+    return {
+      callsign: 'SUPPLY COMMAND',
+      tag: 'BUFFER OVERLOAD',
+      message: 'Memory ceiling breached during execution.',
+    };
+  }
+  if (verdict === 'COMPILE_ERROR') {
+    return {
+      callsign: 'ARMORY TECH',
+      tag: 'UPLINK REJECTED',
+      message: 'Payload failed pre-flight compilation.',
+    };
+  }
+  return WA_ALERTS[idxSeed % WA_ALERTS.length];
+}
+
+export function getCampaignVictoryPayoff(opts: {
+  seed: string;
+  sectorCode: string;
+  agentName: string;
+  isBoss?: boolean;
+  sectorJustConquered?: boolean;
+  nextMissionTitle?: string | null;
+  bossJustDecrypted?: boolean;
+}): { speaker: string; title: string; payoff: string } {
+  const h = hashSeed(opts.seed);
+  if (opts.sectorJustConquered) {
+    return {
+      speaker: 'CPT. VANCE',
+      title: 'SECTOR BREACHED',
+      payoff: `${opts.sectorCode} (${opts.agentName}) is under IronHorizon control. Downstream tactical routes are now open.`,
+    };
+  }
+  if (opts.isBoss) {
+    return {
+      speaker: 'CPT. VANCE',
+      title: 'SECTOR BREACHED',
+      payoff: `Final stronghold target neutralized in ${opts.sectorCode}. Forwarding clearance across the frontline.`,
+    };
+  }
+  if (opts.bossJustDecrypted) {
+    return {
+      speaker: 'LT. ARIA',
+      title: 'MISSION COMPLETE',
+      payoff: `All primary checks passed — ${opts.sectorCode} Final Boss telemetry is now decrypted and ready.`,
+    };
+  }
+  const payoffs = [
+    {
+      speaker: 'LT. ARIA',
+      payoff: `${opts.sectorCode} telemetry locked green. Stand by for next objective in ${opts.agentName}.`,
+    },
+    {
+      speaker: 'SGT. KNOX',
+      payoff: `Clean sweep, Ghost-7. Forward perimeter stabilized — push to the next objective.`,
+    },
+    {
+      speaker: 'CPT. VANCE',
+      payoff: `Signal verified under load. Command logged your clearance for ${opts.sectorCode}.`,
+    },
+  ];
+  const pick = payoffs[h % payoffs.length];
+  return {
+    speaker: pick.speaker,
+    title: 'MISSION COMPLETE',
+    payoff: pick.payoff,
+  };
+}

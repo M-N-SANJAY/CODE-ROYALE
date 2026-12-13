@@ -2545,7 +2545,12 @@ select:focus {
   border-radius: 10px;
   overflow: hidden;
   min-width: 0;
-  scroll-margin-top: 68px;
+  scroll-margin-top: 72px;
+  transition: border-color 380ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.cr-wf-stage.is-focus-flash {
+  border-color: var(--accent-amber-border);
 }
 
 .cr-wf-stage-header {
@@ -8290,6 +8295,505 @@ select:focus {
   }
 }
 
+/* ==========================================================================
+   Incoming Transmission Briefing (.cr-tx-*)
+   ========================================================================== */
+
+.cr-tx-wrapper {
+  min-width: 0;
+}
+
+.cr-tx-panel {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color var(--ease-fast);
+}
+
+.cr-tx-panel.is-streaming {
+  border-color: var(--accent-amber-border);
+}
+
+.cr-tx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cr-tx-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.cr-tx-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cr-tx-insignia {
+  flex-shrink: 0;
+  display: block;
+}
+
+.cr-tx-channel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.cr-tx-beat-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cr-tx-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.cr-tx-signal-bar {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text-dim);
+  height: 4px;
+}
+
+.cr-tx-signal-bar:nth-child(2) {
+  height: 7px;
+}
+
+.cr-tx-signal-bar:nth-child(3) {
+  height: 10px;
+}
+
+.cr-tx-signal.is-active .cr-tx-signal-bar {
+  background: var(--accent-amber);
+  animation: crTxBarPulse 680ms ease-in-out infinite;
+}
+
+.cr-tx-signal.is-active .cr-tx-signal-bar:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.cr-tx-signal.is-active .cr-tx-signal-bar:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+@keyframes crTxBarPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scaleY(0.55);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.cr-tx-body {
+  padding: 11px 14px;
+}
+
+.cr-tx-typewrap {
+  display: grid;
+  cursor: pointer;
+}
+
+.cr-tx-sizer,
+.cr-tx-live {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  max-width: 74ch;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cr-tx-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cr-tx-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  vertical-align: -0.14em;
+  margin-left: 2px;
+  background: var(--accent-amber);
+  animation: crTxCaretBlink 760ms steps(2, start) infinite;
+}
+
+@keyframes crTxCaretBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.cr-tx-all-beats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cr-tx-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  background: var(--bg-primary);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cr-tx-beat-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.cr-tx-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px;
+}
+
+.cr-tx-dot-btn {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background-color var(--ease-fast), transform var(--ease-fast);
+}
+
+.cr-tx-dot-btn[aria-selected="true"] {
+  background: var(--accent-amber);
+  transform: scale(1.2);
+}
+
+.cr-tx-meta-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cr-tx-collapsed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.cr-tx-collapsed-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cr-tx-collapsed-preview {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Tactical Victory Overlay (.cr-vo-*)
+   ========================================================================== */
+
+.cr-vo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2550;
+  background: var(--bg-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cr-vo-panel {
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-secondary);
+  border: 1px solid var(--verdict-ac-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+
+.cr-vo-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cr-vo-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cr-vo-check-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cr-vo-title {
+  margin: 6px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.cr-vo-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cr-vo-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.cr-vo-problem-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cr-vo-telemetry-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cr-vo-payoff {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: var(--verdict-ac-bg);
+  border: 1px solid var(--verdict-ac-border);
+}
+
+.cr-vo-payoff-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.cr-vo-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cr-vo-meter-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cr-vo-meter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cr-vo-meter-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.cr-vo-meter-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cr-vo-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  overflow: hidden;
+}
+
+.cr-vo-bar-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: 0% 50%;
+  border-radius: 999px;
+}
+
+.cr-vo-bar-fill.is-amber {
+  background: var(--accent-amber);
+}
+
+.cr-vo-bar-fill.is-success {
+  background: var(--verdict-ac);
+}
+
+.cr-vo-meter-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.cr-vo-unlock-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+}
+
+.cr-vo-unlock-chip.is-success {
+  background: var(--verdict-ac-bg);
+  border-color: var(--verdict-ac-border);
+  color: var(--verdict-ac-text);
+}
+
+.cr-vo-unlock-chip.is-amber {
+  background: var(--accent-amber-bg);
+  border-color: var(--accent-amber-border);
+  color: var(--accent-amber-text);
+}
+
+.cr-vo-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.cr-vo-actions-secondary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Restrained Tactical Alert Line (Campaign WA/TLE/RTE)
+   ========================================================================== */
+
+.cr-ws-tactical-alert {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.cr-ws-tactical-alert-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+@media (max-width: 540px) {
+  .cr-vo-payoff {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cr-vo-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .cr-vo-actions-secondary {
+    justify-content: space-between;
+  }
+  .cr-tx-collapsed-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -8306,7 +8810,9 @@ select:focus {
   .cr-popover-portal,
   .cr-dropdown-enter,
   .cr-drawer-backdrop,
-  .cr-drawer {
+  .cr-drawer,
+  .cr-tx-signal.is-active .cr-tx-signal-bar,
+  .cr-tx-caret {
     animation: none !important;
   }
   .cr-xp-bar-fill,
@@ -8315,6 +8821,9 @@ select:focus {
   .cr-ct-progress-fill,
   .cr-ls-progress-fill,
   .cr-sn-risk-fill,
+  .cr-wf-stage,
+  .cr-tx-panel,
+  .cr-tx-dot-btn,
   .cr-nav-tab::after {
     transition: none !important;
   }
