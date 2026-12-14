@@ -16,25 +16,8 @@
   --bg-elevated: #242731;
   --bg-code: #0b0c10;
   --bg-overlay: rgba(0, 0, 0, 0.62);
-  --map-grid-line: rgba(255, 255, 255, 0.03);
-  --map-surface: #0b0c10;
-  --map-zone-bg: rgba(255, 255, 255, 0.02);
-  --map-zone-border: rgba(255, 255, 255, 0.08);
-  --map-zone-label: #a1a1aa;
-  --map-edge-locked: rgba(161, 161, 170, 0.34);
-  --map-edge-cleared: rgba(34, 197, 94, 0.6);
-  --map-node-fill: #0f1014;
-  --map-node-fill-hover: #14151a;
-  --map-node-fill-selected: #1b1d24;
-  --map-node-stroke-locked: #64646f;
-  --map-node-inner-locked: rgba(255, 255, 255, 0.03);
-  --map-ring-track: rgba(255, 255, 255, 0.1);
-  --map-chip-bg: #14151a;
-  --map-label-primary: #f4f4f5;
-  --map-label-secondary: #a1a1aa;
-  --map-emblem-locked: #a1a1aa;
-  --map-emblem-accent: #f4f4f5;
-  --map-badge-stroke: #0b0c10;
+  --map-cleared: #22b8cf;
+  --map-gold: #d6a93b;
 
   /* Hairline 1px Borders */
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -136,25 +119,8 @@
   --bg-elevated: #e4e4e7;
   --bg-code: #f8f9fa;
   --bg-overlay: rgba(9, 9, 11, 0.36);
-  --map-grid-line: rgba(9, 9, 11, 0.05);
-  --map-surface: #f8f9fa;
-  --map-zone-bg: rgba(9, 9, 11, 0.02);
-  --map-zone-border: rgba(9, 9, 11, 0.1);
-  --map-zone-label: #52525b;
-  --map-edge-locked: rgba(82, 82, 91, 0.32);
-  --map-edge-cleared: rgba(22, 163, 74, 0.65);
-  --map-node-fill: #ffffff;
-  --map-node-fill-hover: #f4f4f5;
-  --map-node-fill-selected: #fef3c7;
-  --map-node-stroke-locked: #71717a;
-  --map-node-inner-locked: rgba(9, 9, 11, 0.03);
-  --map-ring-track: rgba(9, 9, 11, 0.1);
-  --map-chip-bg: #ffffff;
-  --map-label-primary: #09090b;
-  --map-label-secondary: #52525b;
-  --map-emblem-locked: #52525b;
-  --map-emblem-accent: #09090b;
-  --map-badge-stroke: #f8f9fa;
+  --map-cleared: #0e7490;
+  --map-gold: #a16207;
 
   /* Hairline 1px Borders */
   --border-subtle: rgba(9, 9, 11, 0.08);
@@ -2881,7 +2847,7 @@ select:focus {
   margin-bottom: 5px;
 }
 
-/* Precision Tactical Map Canvas (Theme-Aware Blueprint Grid) */
+/* Tactical Warfare Map Stage & Scroll Viewport */
 .cr-wf-map-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
@@ -2889,34 +2855,27 @@ select:focus {
   overflow: hidden;
 }
 
+.cr-wf-map-stage {
+  position: relative;
+  background-color: #04070a;
+  overflow: hidden;
+  --bg-app: #04070a;
+  --bg-elevated: #242731;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8b8b97;
+}
+
 .cr-wf-map-viewport {
   position: relative;
+  z-index: 1;
   overflow-x: auto;
   overflow-y: auto;
   max-height: 520px;
   touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
   user-select: none;
-  background-color: var(--map-surface);
-  background-image:
-    linear-gradient(to right, var(--map-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--map-grid-line) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
-.cr-wf-hex-node {
-  cursor: pointer;
-  outline: none;
-  transition: opacity var(--ease-fast);
-}
-
-.cr-wf-hex-focus-ring {
-  opacity: 0;
-  transition: opacity var(--ease-fast);
-  pointer-events: none;
-}
-
-.cr-wf-hex-node:focus-visible .cr-wf-hex-focus-ring {
-  opacity: 1;
+  background: transparent;
 }
 
 .cr-wf-map-footer {
@@ -8857,5 +8816,32 @@ select:focus {
   }
   .cr-spin {
     animation: none !important;
+  }
+  .cr-wf-conduit-pulse {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   Warfare Tactical Map — Energy Conduit Pulses
+   Animations only run under .cr-wf-anim (map visible and motion allowed).
+   ========================================================================== */
+.cr-wf-conduit-pulse {
+  opacity: 0;
+}
+
+.cr-wf-anim .cr-wf-conduit-pulse {
+  opacity: 1;
+  animation: cr-wf-conduit-flow var(--conduit-dur, 2.8s) linear infinite;
+  animation-delay: var(--conduit-delay, 0s);
+}
+
+@keyframes cr-wf-conduit-flow {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: -102;
   }
 }

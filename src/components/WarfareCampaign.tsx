@@ -565,6 +565,20 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
     [selectDivision]
   );
 
+  // Map bottom-boundary scroll handoff: glide the page to the active division's Mission Dossier.
+  const handleMapBottomHandoff = useCallback(() => {
+    const panel = opsPanelRef.current;
+    if (!panel) return;
+    if (stageFlashTimerRef.current !== null) window.clearTimeout(stageFlashTimerRef.current);
+    setStageFocusFlash(true);
+    stageFlashTimerRef.current = window.setTimeout(() => {
+      setStageFocusFlash(false);
+      stageFlashTimerRef.current = null;
+    }, 550);
+    // .cr-wf-stage scroll-margin-top accounts for the sticky navbar.
+    panel.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }, [shouldReduceMotion]);
+
   // Consecutive Navigation (< Prev / Next >)
   const navOrderedList = useMemo(
     () => (includeVaultOnMap ? orderedSectors : orderedSectors.filter((s) => s.track !== 'BLACK_VAULT')),
@@ -1541,6 +1555,7 @@ export const WarfareCampaign: React.FC<WarfareCampaignProps> = ({
           briefedSectors={briefedSectors}
           onSelectSector={handleCanvasSelectSector}
           onInspectOperations={(id) => selectDivision(id, { panMap: false, scrollToStage: true })}
+          onBottomBoundaryScroll={handleMapBottomHandoff}
         />
       )}
 
