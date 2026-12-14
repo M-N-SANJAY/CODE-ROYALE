@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CampaignSector, CampaignSectorStatus } from '../../types';
+import { CampaignMission, CampaignSector, CampaignSectorStatus } from '../../types';
 
 export type WarfareTone = 'amber' | 'success' | 'danger' | 'info' | 'neutral';
 
@@ -224,4 +224,143 @@ export function useDialogFocusTrap(
       }
     };
   }, [isOpen, containerRef, initialFocusRef]);
+}
+
+export type DivisionBossState = 'none' | 'locked' | 'redacted' | 'decrypted' | 'conquered';
+
+export function getDivisionBossState(sector: CampaignSector): DivisionBossState {
+  if (sector.isStandalone) return 'none';
+  const bossMissions = sector.missions.filter(
+    (m) => m.missionType === 'boss' || m.isBossHidden
+  );
+  const bossTotal = sector.bossTotal ?? bossMissions.length;
+  if (bossTotal === 0) return 'none';
+
+  if (sector.status === 'locked') return 'locked';
+
+  const bossSolved =
+    sector.bossSolved ?? bossMissions.filter((m) => m.status === 'solved').length;
+  if (sector.status === 'conquered' || bossSolved >= bossTotal) {
+    return 'conquered';
+  }
+
+  if (
+    sector.status === 'cleared' ||
+    bossMissions.some((m) => !m.isRedacted && !m.isBossHiddenForPlayers)
+  ) {
+    return 'decrypted';
+  }
+
+  return 'redacted';
+}
+
+export interface DivisionPrerequisiteLink {
+  key: string;
+  fromId: string;
+  toId: string;
+  satisfied: boolean;
+  targetStatus: CampaignSectorStatus;
+}
+
+export function extractPrerequisiteLinks(
+  sectors: readonly CampaignSector[]
+): DivisionPrerequisiteLink[] {
+  const sectorMap = new Map(sectors.map((s) => [s.id, s]));
+  const links: DivisionPrerequisiteLink[] = [];
+  for (const sec of sectors) {
+    for (const preId of sec.prerequisites) {
+      const pre = sectorMap.get(preId);
+      if (!pre) continue;
+      links.push({
+        key: `${pre.id}->${sec.id}`,
+        fromId: pre.id,
+        toId: sec.id,
+        satisfied: isSectorAdvanced(pre.status),
+        targetStatus: sec.status,
+      });
+    }
+  }
+  return links;
+}
+
+export interface JointOpDependencyLink {
+  key: string;
+  requiredSectorId: string;
+  targetSectorId: string;
+  missionId: string;
+  missionTitle: string;
+  codename: string;
+  satisfied: boolean;
+}
+
+export function extractJointOpLinks(
+  sectors: readonly CampaignSector[]
+): JointOpDependencyLink[] {
+  const sectorMap = new Map(sectors.map((s) => [s.id, s]));
+  const links: JointOpDependencyLink[] = [];
+  for (const sec of sectors) {
+    for (const m of sec.missions) {
+      if (!m.requiredSectors || m.requiredSectors.length === 0) continue;
+      for (const reqId of m.requiredSectors) {
+        const reqSec = sectorMap.get(reqId);
+        links.push({
+          key: `joint:${reqId}->${sec.id}:${m.id}`,
+          requiredSectorId: reqId,
+          targetSectorId: sec.id,
+          missionId: m.id,
+          missionTitle: m.problemTitle,
+          codename: m.codename,
+          satisfied: reqSec ? reqSec.status === 'conquered' : false,
+        });
+      }
+    }
+  }
+  return links;
+}
+
+export interface ArsenalReadinessLink {
+  key: string;
+  sourceId: 'ARSENAL';
+  targetSectorId: string;
+  requiredCount: number;
+  solvedCount: number;
+  missingCount: number;
+  satisfied: boolean;
+}
+
+export function extractArsenalReadinessLinks(
+  sectors: readonly CampaignSector[]
+): ArsenalReadinessLink[] {
+  const links: ArsenalReadinessLink[] = [];
+  for (const sec of sectors) {
+    if (sec.isStandalone || sec.arsenalRequiredCount <= 0) continue;
+    links.push({
+      key: `arsenal:${sec.id}`,
+      sourceId: 'ARSENAL',
+      targetSectorId: sec.id,
+      requiredCount: sec.arsenalRequiredCount,
+      solvedCount: Math.min(sec.userArsenalSolved, sec.arsenalRequiredCount),
+      missingCount: Math.max(0, sec.arsenalMissing),
+      satisfied: !sec.arsenalLocked && sec.arsenalMissing <= 0,
+    });
+  }
+  return links;
+}
+
+export function getNextDeployableMission(sector: CampaignSector): CampaignMission | null {
+  const playable = sector.missions.filter(
+    (m) => m.isPlayable && !m.isRedacted && !m.missionLocked
+  );
+  return (
+    playable.find((m) => m.status === 'attempted') ??
+    playable.find((m) => m.status !== 'solved') ??
+    null
+  );
+}
+
+export function isSectorInHiddenVault(
+  sector: Pick<CampaignSector, 'track'> | null | undefined,
+  includeVaultOnMap: boolean
+): boolean {
+  return Boolean(sector && sector.track === 'BLACK_VAULT' && !includeVaultOnMap);
 }
