@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { CodeRoyaleProvider, useCodeRoyale } from './context/CodeRoyaleContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Compass } from 'lucide-react';
@@ -19,6 +19,10 @@ import { AdminProctorHub } from './components/AdminProctorHub';
 import { OwnerSuperPanel } from './components/OwnerSuperPanel';
 import { LoginPage } from './components/LoginPage';
 import { Problem, Contest } from './types';
+
+const TerrainPrototypeCompare = import.meta.env.DEV
+  ? lazy(() => import('./components/warfare/TerrainPrototypeCompare'))
+  : null;
 
 const TAB_TITLES: Record<string, string> = {
   warfare: 'Warfare Campaign',
@@ -234,6 +238,20 @@ const MainApp: React.FC = () => {
 };
 
 export const App: React.FC = () => {
+  const isDevTerrainPreview =
+    import.meta.env.DEV &&
+    TerrainPrototypeCompare !== null &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('terrainPreview') === '1';
+
+  if (isDevTerrainPreview && TerrainPrototypeCompare) {
+    return (
+      <Suspense fallback={<div style={{ width: '100vw', height: '100vh', background: '#0b0e12' }} />}>
+        <TerrainPrototypeCompare />
+      </Suspense>
+    );
+  }
+
   return (
     <ThemeProvider>
       <ErrorBoundary>

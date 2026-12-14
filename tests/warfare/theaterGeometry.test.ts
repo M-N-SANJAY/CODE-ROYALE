@@ -39,14 +39,19 @@ function onSegment(ax: number, ay: number, bx: number, by: number, px: number, p
   );
 }
 
-function segmentsIntersect(a0: Point2D, a1: Point2D, b0: Point2D, b1: Point2D): boolean {
+function classifyIntersect(
+  a0: Point2D,
+  a1: Point2D,
+  b0: Point2D,
+  b1: Point2D
+): 'none' | 'proper' | 'collinear_overlap' | 'tangential_endpoint' {
   if (
-    Math.max(a0.x, a1.x) < Math.min(b0.x, b1.x) ||
-    Math.max(b0.x, b1.x) < Math.min(a0.x, a1.x) ||
-    Math.max(a0.y, a1.y) < Math.min(b0.y, b1.y) ||
-    Math.max(b0.y, b1.y) < Math.min(a0.y, a1.y)
+    Math.max(a0.x, a1.x) < Math.min(b0.x, b1.x) - 1e-9 ||
+    Math.max(b0.x, b1.x) < Math.min(a0.x, a1.x) - 1e-9 ||
+    Math.max(a0.y, a1.y) < Math.min(b0.y, b1.y) - 1e-9 ||
+    Math.max(b0.y, b1.y) < Math.min(a0.y, a1.y) - 1e-9
   ) {
-    return false;
+    return 'none';
   }
   const o1 = orient(a0.x, a0.y, a1.x, a1.y, b0.x, b0.y);
   const o2 = orient(a0.x, a0.y, a1.x, a1.y, b1.x, b1.y);
@@ -54,13 +59,32 @@ function segmentsIntersect(a0: Point2D, a1: Point2D, b0: Point2D, b1: Point2D): 
   const o4 = orient(b0.x, b0.y, b1.x, b1.y, a1.x, a1.y);
 
   if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) {
-    return true;
+    return 'proper';
   }
-  if (o1 === 0 && onSegment(a0.x, a0.y, a1.x, a1.y, b0.x, b0.y)) return true;
-  if (o2 === 0 && onSegment(a0.x, a0.y, a1.x, a1.y, b1.x, b1.y)) return true;
-  if (o3 === 0 && onSegment(b0.x, b0.y, b1.x, b1.y, a0.x, a0.y)) return true;
-  if (o4 === 0 && onSegment(b0.x, b0.y, b1.x, b1.y, a1.x, a1.y)) return true;
-  return false;
+  const hit1 = Math.abs(o1) < 1e-9 && onSegment(a0.x, a0.y, a1.x, a1.y, b0.x, b0.y);
+  const hit2 = Math.abs(o2) < 1e-9 && onSegment(a0.x, a0.y, a1.x, a1.y, b1.x, b1.y);
+  const hit3 = Math.abs(o3) < 1e-9 && onSegment(b0.x, b0.y, b1.x, b1.y, a0.x, a0.y);
+  const hit4 = Math.abs(o4) < 1e-9 && onSegment(b0.x, b0.y, b1.x, b1.y, a1.x, a1.y);
+  if (Math.abs(o1) < 1e-9 && Math.abs(o2) < 1e-9 && (hit1 || hit2 || hit3 || hit4)) {
+    return 'collinear_overlap';
+  }
+  if (hit1 || hit2 || hit3 || hit4) return 'tangential_endpoint';
+  return 'none';
+}
+
+function segmentsIntersect(a0: Point2D, a1: Point2D, b0: Point2D, b1: Point2D): boolean {
+  return classifyIntersect(a0, a1, b0, b1) !== 'none';
+}
+
+function naiveStrictCcw(a: Point2D, b: Point2D, c: Point2D): boolean {
+  return (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
+}
+
+function naiveIntersect(a0: Point2D, a1: Point2D, b0: Point2D, b1: Point2D): boolean {
+  return (
+    naiveStrictCcw(a0, b0, b1) !== naiveStrictCcw(a1, b0, b1) &&
+    naiveStrictCcw(a0, a1, b0) !== naiveStrictCcw(a0, a1, b1)
+  );
 }
 
 function distPointToSegment(p: Point2D, a: Point2D, b: Point2D): number {
@@ -148,7 +172,7 @@ test('minimum node-to-node spacing is at least 190 world units across all 595 pa
   assert.ok(minDist >= 190, `Expected min spacing >= 190, got ${minDist.toFixed(1)}`);
 });
 
-test('straight-line chord crossings drop from 215 (DB) to <= 42 and local <= 3', () => {
+test('straight-line chord crossings reconcile naive 194 vs authoritative 215 (DB) and 42 (new)', () => {
   const edges: Array<{ from: string; to: string }> = [];
   for (const s of WARFARE_SECTORS) {
     for (const p of s.prerequisites) edges.push({ from: p, to: s.id });
@@ -156,8 +180,11 @@ test('straight-line chord crossings drop from 215 (DB) to <= 42 and local <= 3',
   assert.equal(edges.length, 57);
 
   const countChords = (coords: Record<string, Point2D>, maxLocalDx: number) => {
-    let total = 0;
-    let local = 0;
+    let naiveTotal = 0;
+    let proper = 0;
+    let collinear = 0;
+    let tangential = 0;
+    let localTotal = 0;
     for (let i = 0; i < edges.length; i++) {
       for (let j = i + 1; j < edges.length; j++) {
         const e1 = edges[i];
@@ -169,28 +196,45 @@ test('straight-line chord crossings drop from 215 (DB) to <= 42 and local <= 3',
         const a1 = coords[e1.to];
         const b0 = coords[e2.from];
         const b1 = coords[e2.to];
-        if (segmentsIntersect(a0, a1, b0, b1)) {
-          total++;
-          if (Math.abs(a1.x - a0.x) <= maxLocalDx && Math.abs(b1.x - b0.x) <= maxLocalDx) {
-            local++;
-          }
+        if (naiveIntersect(a0, a1, b0, b1)) naiveTotal++;
+        const cls = classifyIntersect(a0, a1, b0, b1);
+        if (cls === 'proper') proper++;
+        else if (cls === 'collinear_overlap') collinear++;
+        else if (cls === 'tangential_endpoint') tangential++;
+        if (cls !== 'none' && Math.abs(a1.x - a0.x) <= maxLocalDx && Math.abs(b1.x - b0.x) <= maxLocalDx) {
+          localTotal++;
         }
       }
     }
-    return { total, local };
+    return {
+      naiveTotal,
+      authTotal: proper + collinear + tangential,
+      proper,
+      collinear,
+      tangential,
+      localTotal,
+    };
   };
 
   const dbCoords: Record<string, Point2D> = {};
   for (const s of WARFARE_SECTORS) dbCoords[s.id] = { x: s.mapX, y: s.mapY };
   const dbMetrics = countChords(dbCoords, 640);
-  assert.equal(dbMetrics.total, 215);
-  assert.equal(dbMetrics.local, 23);
+  assert.equal(dbMetrics.naiveTotal, 194);
+  assert.equal(dbMetrics.authTotal, 215);
+  assert.equal(dbMetrics.proper, 167);
+  assert.equal(dbMetrics.collinear, 3);
+  assert.equal(dbMetrics.tangential, 45);
+  assert.equal(dbMetrics.localTotal, 23);
 
   const newCoords: Record<string, Point2D> = {};
   for (const n of THEATER_NODE_LIST) newCoords[n.id] = { x: n.x, y: n.y };
   const newMetrics = countChords(newCoords, 850);
-  assert.ok(newMetrics.total <= 42, `Expected total chord crossings <= 42, got ${newMetrics.total}`);
-  assert.ok(newMetrics.local <= 3, `Expected local chord crossings <= 3, got ${newMetrics.local}`);
+  assert.equal(newMetrics.naiveTotal, 42);
+  assert.equal(newMetrics.authTotal, 42);
+  assert.equal(newMetrics.proper, 40);
+  assert.equal(newMetrics.collinear, 0);
+  assert.equal(newMetrics.tangential, 2);
+  assert.equal(newMetrics.localTotal, 3);
 });
 
 test('routed cubic Bezier corridors stay clear of non-endpoint markers and operational labels', () => {

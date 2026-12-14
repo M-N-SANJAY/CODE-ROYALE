@@ -11,7 +11,9 @@
     "build": "tsc -b && vite build",
     "typecheck:server": "tsc --noEmit -p tsconfig.server.json",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "generate:terrain": "node --import tsx scripts/generate-theater-terrain.ts",
+    "compose:terrain-poc-b": "node --import tsx scripts/compose-poc-b-terrain.ts"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -39,6 +41,7 @@
     "@vitejs/plugin-react": "^6.1.0",
     "concurrently": "^10.1.0",
     "oxlint": "^1.79.0",
+    "sharp": "0.35.6",
     "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "vite": "^8.2.2"

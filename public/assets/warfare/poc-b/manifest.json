@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "prototype": "poc-b",
+  "worldWidth": 3600,
+  "worldHeight": 1560,
+  "masterWidth": 5760,
+  "masterHeight": 2496,
+  "overviewWidth": 1800,
+  "overviewHeight": 780,
+  "cols": 4,
+  "rows": 2,
+  "tileWidth": 1440,
+  "tileHeight": 1248,
+  "overviewPath": "/assets/warfare/poc-b/overview.webp",
+  "tilePattern": "/assets/warfare/poc-b/tiles/tile-{col}-{row}.webp",
+  "cloudShadowPath": "/assets/warfare/poc-b/cloud-shadow-tile.webp"
+}
